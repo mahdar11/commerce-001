@@ -97,6 +97,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // FSD §1: timestamptz disimpan UTC. Tanpa ini, server PostgreSQL berzona lain (mis. Asia/Jakarta)
+            // membaca waktu dari Laravel (tanpa offset) sebagai waktu lokal sehingga bergeser.
+            'timezone' => 'UTC',
         ],
 
         'sqlsrv' => [
