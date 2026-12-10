@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Cart\Providers;
+
+use Illuminate\Auth\Events\Login;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Foundation\Exceptions\Handler;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\ValidationException;
+use Modules\Cart\Console\PruneExpiredCarts;
+use Modules\Cart\Domain\Exceptions\CartItemRejected;
+use Modules\Cart\Infrastructure\Listeners\MergeGuestCartOnLogin;
+
+final class CartServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
+        $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
+
+        Event::listen(Login::class, MergeGuestCartOnLogin::class);
+
+        // API publik 120/menit per IP (FSD §10); pembeli login dihitung per akun.
+        RateLimiter::for('cart', fn (Request $request) => Limit::perMinute(120)->by(
+            $request->user('web')?->getAuthIdentifier() ?? $request->ip(),
+        ));
+
+        $this->callAfterResolving(ExceptionHandler::class, function (ExceptionHandler $handler): void {
+            if ($handler instanceof Handler) {
+                $handler->renderable(function (CartItemRejected $e) {
+                    throw ValidationException::withMessages([$e->field => $e->getMessage()]);
+                });
+            }
+        });
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([PruneExpiredCarts::class]);
+
+            $this->app->booted(function (): void {
+                $this->app->make(Schedule::class)->command('cart:prune-expired')->weekly();
+            });
+        }
+    }
+}
