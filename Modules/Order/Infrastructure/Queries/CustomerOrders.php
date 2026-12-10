@@ -8,6 +8,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Modules\Order\Domain\Enums\OrderStatus;
 use Modules\Order\Infrastructure\Models\Order;
 use Modules\Order\Infrastructure\Models\OrderItem;
+use Modules\Shipping\Domain\Contracts\Shipments;
 
 /**
  * Order milik satu pembeli. Id internal tidak pernah keluar; URL dan API memakai ulid (FSD §1).
@@ -17,6 +18,8 @@ use Modules\Order\Infrastructure\Models\OrderItem;
 final class CustomerOrders
 {
     private const PER_PAGE = 20;
+
+    public function __construct(private readonly Shipments $shipments) {}
 
     /**
      * @return LengthAwarePaginator<int, OrderSummary>
@@ -74,6 +77,7 @@ final class CustomerOrders
             'can_cancel' => $order->status === OrderStatus::PendingPayment,
             // Sama dengan syarat POST /orders/{ulid}/payment; server tetap mengecek ulang.
             'can_pay' => $order->status === OrderStatus::PendingPayment && $order->payment_expires_at->isFuture(),
+            'shipment' => $this->shipment($order->id),
             'items' => $order->items->map(fn (OrderItem $item) => [
                 'variant_id' => $item->variant_id,
                 'product_name' => $item->product_name,
@@ -83,6 +87,19 @@ final class CustomerOrders
                 'qty' => $item->qty,
                 'line_total' => $item->line_total,
             ])->all(),
+        ];
+    }
+
+    /** @return array{service_name: string, awb_number: string|null, status: string, status_label: string}|null */
+    private function shipment(int $orderId): ?array
+    {
+        $shipment = $this->shipments->forOrder($orderId);
+
+        return $shipment === null ? null : [
+            'service_name' => $shipment->serviceName,
+            'awb_number' => $shipment->awbNumber,
+            'status' => $shipment->status,
+            'status_label' => $shipment->statusLabel(),
         ];
     }
 }

@@ -10,7 +10,10 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as Http;
 use Illuminate\Http\Client\RequestException;
 use Modules\SharedKernel\Domain\ValueObjects\Money;
+use Modules\Shipping\Domain\Contracts\AwbRequest;
+use Modules\Shipping\Domain\Contracts\Exceptions\AwbRejected;
 use Modules\Shipping\Domain\Contracts\Exceptions\ShippingUnavailable;
+use Modules\Shipping\Domain\Contracts\IssuedAwb;
 use Modules\Shipping\Domain\Contracts\QuoteRequest;
 use Modules\Shipping\Domain\Contracts\ShippingProvider;
 use Modules\Shipping\Domain\Contracts\ShippingQuote;
@@ -26,6 +29,19 @@ use Throwable;
 final class JneProvider implements ShippingProvider
 {
     private const PRICEDEV = '/tracing/api/pricedev';
+
+    private const GENERATECNOTE = '/tracing/api/generatecnote';
+
+    /** Panjang maksimal field teks generatecnote (dokumentasi publik; cocokkan dengan dokumen resmi JNE). */
+    private const MAX_NAME = 30;
+
+    private const MAX_ADDRESS_LINE = 30;
+
+    private const MAX_CITY = 20;
+
+    private const MAX_PHONE = 15;
+
+    private const MAX_GOODS_DESC = 60;
 
     /** Jeda sebelum percobaan ke-2 dan ke-3 (ms). */
     private const RETRY_BACKOFF_MS = [200, 500];
@@ -61,6 +77,85 @@ final class JneProvider implements ShippingProvider
     public function originCode(): string
     {
         return $this->credentials()['origin_code'];
+    }
+
+    public function createShipment(AwbRequest $request): IssuedAwb
+    {
+        $jne = $this->awbCredentials();
+        $shipper = $this->shipper();
+        // Baris ketiga penerima untuk kecamatan, agar kurir selalu melihatnya.
+        [$receiver1, $receiver2] = $this->addressLines($request->receiverAddress, 2);
+        $receiver3 = $this->clip($request->receiverDistrict, self::MAX_ADDRESS_LINE);
+        [$shipper1, $shipper2, $shipper3] = $this->addressLines($shipper['address'], 3);
+        $context = ['order' => $request->orderNumber, 'destination' => $request->destinationCode, 'service' => $request->service];
+
+        try {
+            // Tanpa retry di sini: job yang mengulang dengan backoff (FSD §6), agar satu kegagalan
+            // tidak memicu beberapa resi sekaligus.
+            $response = $this->http->baseUrl($jne['base_url'])
+                ->asForm()
+                ->acceptJson()
+                ->timeout((int) $this->config->get('services.jne.timeout', 5))
+                ->post(self::GENERATECNOTE, [
+                    'username' => $jne['username'],
+                    'api_key' => $jne['api_key'],
+                    'OLSHOP_BRANCH' => $jne['branch'],
+                    'OLSHOP_CUST' => $jne['cust_no'],
+                    'OLSHOP_ORDERID' => $request->orderNumber,
+                    'OLSHOP_SHIPPER_NAME' => $this->clip($shipper['name'], self::MAX_NAME),
+                    'OLSHOP_SHIPPER_ADDR1' => $shipper1,
+                    'OLSHOP_SHIPPER_ADDR2' => $shipper2,
+                    'OLSHOP_SHIPPER_ADDR3' => $shipper3,
+                    'OLSHOP_SHIPPER_CITY' => $this->clip($shipper['city'], self::MAX_CITY),
+                    'OLSHOP_SHIPPER_ZIP' => $shipper['zip'],
+                    'OLSHOP_SHIPPER_PHONE' => $this->clip($shipper['phone'], self::MAX_PHONE),
+                    'OLSHOP_RECEIVER_NAME' => $this->clip($request->receiverName, self::MAX_NAME),
+                    'OLSHOP_RECEIVER_ADDR1' => $receiver1,
+                    'OLSHOP_RECEIVER_ADDR2' => $receiver2,
+                    'OLSHOP_RECEIVER_ADDR3' => $receiver3,
+                    'OLSHOP_RECEIVER_CITY' => $this->clip($request->receiverCity, self::MAX_CITY),
+                    'OLSHOP_RECEIVER_ZIP' => $request->receiverZip,
+                    'OLSHOP_RECEIVER_PHONE' => $this->clip($request->receiverPhone, self::MAX_PHONE),
+                    'OLSHOP_QTY' => $request->qty,
+                    'OLSHOP_WEIGHT' => $request->billableKg(),
+                    'OLSHOP_GOODSDESC' => $this->clip((string) $this->config->get('shipping.goods_description'), self::MAX_GOODS_DESC),
+                    'OLSHOP_GOODSVALUE' => $request->goodsValue->amount,
+                    'OLSHOP_GOODSTYPE' => 2,
+                    'OLSHOP_INST' => '',
+                    'OLSHOP_INS_FLAG' => $request->insured ? 'Y' : 'N',
+                    'OLSHOP_ORIG' => $request->originCode,
+                    'OLSHOP_DEST' => $request->destinationCode,
+                    'OLSHOP_SERVICE' => $request->service,
+                    'OLSHOP_COD_FLAG' => 'N',
+                    'OLSHOP_COD_AMOUNT' => 0,
+                ])
+                ->throw();
+        } catch (RequestException $e) {
+            // Jangan log pesan exception/body request: berisi api_key dan data pribadi penerima.
+            $this->log->warning('JNE generatecnote gagal', [...$context, 'reason' => $e::class, 'status' => $e->response->status()]);
+            // 4xx (kredensial, format) tidak akan pulih dengan mengulang; 5xx boleh dicoba lagi.
+            throw $e->response->clientError() ? AwbRejected::because("HTTP {$e->response->status()}") : ShippingUnavailable::awb();
+        } catch (ConnectionException $e) {
+            $this->log->warning('JNE generatecnote gagal', [...$context, 'reason' => $e::class, 'status' => null]);
+            throw ShippingUnavailable::awb();
+        }
+
+        $body = $response->json();
+        $detail = is_array($body) && is_array($body['detail'] ?? null) ? ($body['detail'][0] ?? null) : null;
+
+        if (! is_array($detail)) {
+            $this->log->warning('JNE generatecnote gagal', [...$context, 'reason' => 'respons tidak dikenal', 'status' => $response->status()]);
+            throw ShippingUnavailable::awb();
+        }
+
+        $number = trim((string) ($detail['cnote_no'] ?? ''));
+        if (strtolower((string) ($detail['status'] ?? '')) !== 'sukses' || $number === '') {
+            $reason = (string) ($detail['reason'] ?? $detail['status'] ?? '');
+            $this->log->warning('JNE generatecnote ditolak', [...$context, 'reason' => mb_substr($reason, 0, 200)]);
+            throw AwbRejected::because($reason);
+        }
+
+        return new IssuedAwb($number, $body);
     }
 
     /**
@@ -168,6 +263,69 @@ final class JneProvider implements ShippingProvider
         }
 
         return is_string($value) && ctype_digit(trim($value)) ? (int) trim($value) : null;
+    }
+
+    /**
+     * Alamat dipecah per kata ke $count baris JNE; sisa yang tidak muat dipotong di baris terakhir.
+     *
+     * @return list<string>
+     */
+    private function addressLines(string $address, int $count): array
+    {
+        $lines = array_fill(0, $count, '');
+        $index = 0;
+
+        foreach (preg_split('/\s+/', trim($address)) ?: [] as $word) {
+            $candidate = $lines[$index] === '' ? $word : "{$lines[$index]} {$word}";
+            if (mb_strlen($candidate) > self::MAX_ADDRESS_LINE && $lines[$index] !== '' && $index < $count - 1) {
+                $candidate = $word;
+                $index++;
+            }
+            $lines[$index] = $candidate;
+        }
+
+        return array_values(array_map(fn (string $line) => $this->clip($line, self::MAX_ADDRESS_LINE), $lines));
+    }
+
+    private function clip(string $value, int $max): string
+    {
+        return mb_substr(trim($value), 0, $max);
+    }
+
+    /**
+     * @return array{base_url: string, username: string, api_key: string, branch: string, cust_no: string}
+     */
+    private function awbCredentials(): array
+    {
+        $jne = [];
+        foreach (['base_url', 'username', 'api_key', 'branch', 'cust_no'] as $key) {
+            $value = $this->config->get("services.jne.{$key}");
+            if (! is_string($value) || trim($value) === '') {
+                $this->log->warning('JNE belum dikonfigurasi', ['missing' => $key]);
+                throw ShippingUnavailable::awb();
+            }
+            $jne[$key] = trim($value);
+        }
+
+        return $jne;
+    }
+
+    /**
+     * @return array{name: string, phone: string, address: string, city: string, zip: string}
+     */
+    private function shipper(): array
+    {
+        $shipper = [];
+        foreach (['name', 'phone', 'address', 'city', 'zip'] as $key) {
+            $value = $this->config->get("shipping.shipper.{$key}");
+            if (! is_string($value) || trim($value) === '') {
+                $this->log->warning('Data pengirim JNE belum diisi', ['missing' => "shipping.shipper.{$key}"]);
+                throw ShippingUnavailable::awb();
+            }
+            $shipper[$key] = trim($value);
+        }
+
+        return $shipper;
     }
 
     /**

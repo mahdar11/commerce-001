@@ -46,6 +46,7 @@ export interface OrderDetail {
     created_at: string;
     can_cancel: boolean;
     can_pay: boolean;
+    shipment: { service_name: string; awb_number: string | null; status: string; status_label: string } | null;
     items: OrderItem[];
 }
 

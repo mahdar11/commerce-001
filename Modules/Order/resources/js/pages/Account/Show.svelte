@@ -139,7 +139,22 @@
         </section>
 
         <section class="grid gap-1 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-labelledby="judul-kirim">
-            <h2 id="judul-kirim" class="mb-1 font-semibold text-neutral-900">Dikirim ke</h2>
+            <h2 id="judul-kirim" class="mb-1 font-semibold text-neutral-900">Pengiriman</h2>
+            {#if order.shipment}
+                <dl class="mb-2 grid grid-cols-[8rem_1fr] gap-1">
+                    <dt class="text-neutral-600">Layanan</dt>
+                    <dd class="text-neutral-900">{order.shipment.service_name}</dd>
+                    {#if order.shipment.awb_number}
+                        <dt class="text-neutral-600">No. resi</dt>
+                        <dd class="font-medium text-neutral-900 select-all">{order.shipment.awb_number}</dd>
+                        <dt class="text-neutral-600">Status</dt>
+                        <dd class="text-neutral-900">{order.shipment.status_label}</dd>
+                    {:else if order.paid_at}
+                        <dt class="text-neutral-600">No. resi</dt>
+                        <dd class="text-neutral-700">Sedang dibuat</dd>
+                    {/if}
+                </dl>
+            {/if}
             <p class="text-neutral-900">{address.recipient_name} · {address.phone}</p>
             <p class="text-neutral-700">{address.address_line}</p>
             <p class="text-neutral-700">{address.district}, {address.city}, {address.province} {address.postal_code}</p>

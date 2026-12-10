@@ -108,6 +108,18 @@ Kode di file ini sengaja palsu (`DEV00001` dst.) sehingga tidak tertukar dengan 
 
 Untuk lokal tanpa akun API JNE, tambahkan `SHIPPING_DRIVER=flat` di `.env`, lalu `php artisan config:clear`. Tarif JNE di-cache 12 jam (`jne:tariff:{asal}:{tujuan}:{kg}`).
 
+**Resi otomatis.** Setelah order dibayar, `CreateJneAwbJob` di antrean `shipping` memanggil `generatecnote` JNE dan menyimpan nomor resi; pembeli melihatnya di halaman pesanan. Selain kredensial JNE (`JNE_BRANCH`, `JNE_CUST_NO` juga wajib), isi data pengirim di `.env`:
+
+```
+SHIPPING_SHIPPER_NAME=Toko Fashion
+SHIPPING_SHIPPER_PHONE=0221234567
+SHIPPING_SHIPPER_ADDRESS="Jl. Contoh No. 1, Kecamatan"
+SHIPPING_SHIPPER_CITY=Bandung
+SHIPPING_SHIPPER_ZIP=40111
+```
+
+Gangguan JNE diulang otomatis (1, 5, 15, 60, 180 menit). Bila tetap gagal, atau JNE menolak datanya, admin dengan izin input resi manual menerima email. Dengan `SHIPPING_DRIVER=flat`, resi tiruan berawalan `DEV` dibuat tanpa memanggil JNE.
+
 ### Pembayaran (Xendit)
 
 Checkout membuat invoice lewat Xendit Invoice API dan mengembalikan `payment_url`. Isi di `.env` lokal (jangan di-commit), dari dashboard Xendit mode **Test**:
@@ -121,10 +133,10 @@ Tanpa `XENDIT_SECRET_KEY`, order tetap dibuat tetapi `payment_url` kosong dengan
 
 **Callback.** Order hanya menjadi `paid` lewat callback Xendit yang tokennya cocok, lalu statusnya dikonfirmasi ulang ke `GET /v2/invoices/{id}`. Di dashboard Xendit, buka **Settings → Callbacks → Invoices**, isi URL `https://<domain>/api/v1/webhooks/xendit/invoice`, dan centang notifikasi untuk invoice kedaluwarsa. Untuk lokal, URL itu harus bisa dijangkau Xendit, misalnya lewat tunnel (ngrok/cloudflared).
 
-Callback diproses di antrean `payments` (Horizon sudah memprosesnya sebelum `default`), dan order yang tidak dibayar dikedaluwarsakan oleh scheduler. Jadi di lokal jalankan juga:
+Callback diproses di antrean `payments`, resi di `shipping`, dan email admin di `notifications` (Horizon memproses keempatnya, `default` terakhir). Order yang tidak dibayar dikedaluwarsakan oleh scheduler. Jadi di lokal jalankan juga:
 
 ```bash
-php artisan horizon          # atau: php artisan queue:work --queue=payments,default
+php artisan horizon          # atau: php artisan queue:work --queue=payments,shipping,notifications,default
 php artisan schedule:work    # orders:expire-unpaid tiap menit
 ```
 

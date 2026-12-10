@@ -6,6 +6,8 @@ namespace Modules\Shipping\Infrastructure\Couriers;
 
 use Illuminate\Contracts\Config\Repository as Config;
 use Modules\SharedKernel\Domain\ValueObjects\Money;
+use Modules\Shipping\Domain\Contracts\AwbRequest;
+use Modules\Shipping\Domain\Contracts\IssuedAwb;
 use Modules\Shipping\Domain\Contracts\QuoteRequest;
 use Modules\Shipping\Domain\Contracts\ShippingProvider;
 use Modules\Shipping\Domain\Contracts\ShippingQuote;
@@ -42,5 +44,13 @@ final class FlatRateProvider implements ShippingProvider
     public function originCode(): string
     {
         return 'FLAT';
+    }
+
+    /** Resi tiruan berawalan DEV agar tidak pernah tertukar dengan resi JNE sungguhan. */
+    public function createShipment(AwbRequest $request): IssuedAwb
+    {
+        $number = 'DEV'.str_pad((string) random_int(0, 999_999_999_999), 12, '0', STR_PAD_LEFT);
+
+        return new IssuedAwb($number, ['driver' => 'flat', 'cnote_no' => $number]);
     }
 }

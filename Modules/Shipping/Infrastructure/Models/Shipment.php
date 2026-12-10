@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Shipping\Infrastructure\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $etd_to
  * @property string|null $awb_number
  * @property string $status
+ * @property string|null $awb_error
+ * @property Carbon|null $awb_failed_at
  */
 final class Shipment extends Model
 {
@@ -31,6 +34,6 @@ final class Shipment extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['weight_g' => 'integer', 'cost' => 'integer', 'etd_from' => 'integer', 'etd_to' => 'integer', 'raw_response' => 'array'];
+        return ['weight_g' => 'integer', 'cost' => 'integer', 'etd_from' => 'integer', 'etd_to' => 'integer', 'raw_response' => 'array', 'awb_failed_at' => 'datetime'];
     }
 }

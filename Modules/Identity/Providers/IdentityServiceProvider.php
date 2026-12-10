@@ -6,13 +6,16 @@ namespace Modules\Identity\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Laravel\Fortify\Fortify;
+use Modules\Identity\Infrastructure\Listeners\NotifyAdminsOfFailedAwb;
 use Modules\Identity\Infrastructure\Models\AdminUser;
+use Modules\Shipping\Domain\Events\ShipmentAwbFailed;
 
 final class IdentityServiceProvider extends ServiceProvider
 {
@@ -20,6 +23,8 @@ final class IdentityServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
         $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
+
+        Event::listen(ShipmentAwbFailed::class, NotifyAdminsOfFailedAwb::class);
 
         // AC-11: maks 5 percobaan login per menit per email+IP.
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by(

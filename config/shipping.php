@@ -17,6 +17,18 @@ return [
 
     'tariff_cache_hours' => 12,
 
+    // Pengirim di resi JNE (gudang toko). Wajib diisi sebelum resi bisa dibuat.
+    'shipper' => [
+        'name' => env('SHIPPING_SHIPPER_NAME', ''),
+        'phone' => env('SHIPPING_SHIPPER_PHONE', ''),
+        'address' => env('SHIPPING_SHIPPER_ADDRESS', ''),
+        'city' => env('SHIPPING_SHIPPER_CITY', ''),
+        'zip' => env('SHIPPING_SHIPPER_ZIP', ''),
+    ],
+
+    // Isi paket di resi. Sengaja umum agar nama barang pembeli tidak tercetak di label.
+    'goods_description' => env('SHIPPING_GOODS_DESCRIPTION', 'Pakaian dan aksesori fashion'),
+
     // Tarif tetap per kg untuk SHIPPING_DRIVER=flat (bukan tarif JNE sungguhan).
     'flat' => [
         'REG' => ['per_kg' => 12_000, 'etd_from' => 2, 'etd_to' => 3],
