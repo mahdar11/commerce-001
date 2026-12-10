@@ -77,3 +77,17 @@ export interface AdminCategoryRow {
     requires_size_chart: boolean;
     products_count: number;
 }
+
+export interface SizeChartFormData {
+    name: string;
+    columns: string[];
+    rows: string[][];
+}
+
+export interface AdminSizeChartRow {
+    id: number;
+    name: string;
+    columns: string[];
+    sizes: string[];
+    products_count: number;
+}

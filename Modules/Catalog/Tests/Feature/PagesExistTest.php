@@ -9,7 +9,7 @@ declare(strict_types=1);
 it('has a Svelte file for every Catalog page component the server renders', function () {
     $base = dirname(__DIR__, 2).'/resources/js/pages';
 
-    foreach (['Product/Show', 'Admin/Products/Index', 'Admin/Products/Create', 'Admin/Products/Edit', 'Admin/Categories/Index', 'Admin/Categories/Create', 'Admin/Categories/Edit'] as $page) {
+    foreach (['Product/Show', 'Admin/Products/Index', 'Admin/Products/Create', 'Admin/Products/Edit', 'Admin/Categories/Index', 'Admin/Categories/Create', 'Admin/Categories/Edit', 'Admin/SizeCharts/Index', 'Admin/SizeCharts/Create', 'Admin/SizeCharts/Edit'] as $page) {
         expect(file_exists("{$base}/{$page}.svelte"))->toBeTrue("Halaman {$page} belum ada.");
     }
 });
