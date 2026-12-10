@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Catalog\Infrastructure\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Catalog\Database\Factories\ProductVariantFactory;
+
+/**
+ * SKU: satu kombinasi ukuran × warna (FSD bagian 2).
+ *
+ * @property int $id
+ * @property int $product_id
+ * @property string $sku
+ * @property int $price
+ * @property int $weight_g
+ * @property string $status
+ */
+final class ProductVariant extends Model
+{
+    /** @use HasFactory<ProductVariantFactory> */
+    use HasFactory, SoftDeletes;
+
+    protected $table = 'product_variants';
+
+    /** @var list<string> */
+    protected $fillable = ['product_id', 'sku', 'price', 'weight_g', 'status'];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['price' => 'integer', 'weight_g' => 'integer'];
+    }
+
+    protected static function newFactory(): ProductVariantFactory
+    {
+        return ProductVariantFactory::new();
+    }
+}
