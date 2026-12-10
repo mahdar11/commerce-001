@@ -1,0 +1,98 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    ci:
+        name: Pint, Larastan, Pest, lint, Vitest
+        runs-on: ubuntu-latest
+
+        services:
+            postgres:
+                image: postgres:16
+                env:
+                    POSTGRES_USER: shop
+                    POSTGRES_PASSWORD: secret
+                    POSTGRES_DB: shop
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U shop -d shop"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+
+            redis:
+                image: redis:7-alpine
+                ports:
+                    - 6379:6379
+                options: >-
+                    --health-cmd "redis-cli ping"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Setup PHP 8.4
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  extensions: pdo_pgsql, redis, intl, mbstring, bcmath, zip, sodium
+                  coverage: none
+
+            - name: Setup Node 22
+              uses: actions/setup-node@v4
+              with:
+                  node-version: '22'
+                  cache: npm
+
+            - name: Install PHP dependencies
+              run: composer install --no-interaction --prefer-dist --no-progress
+
+            - name: Install JS dependencies
+              run: npm ci
+
+            - name: Prepare environment
+              run: |
+                  cp .env.example .env
+                  php artisan key:generate
+
+            - name: Create test database
+              env:
+                  PGPASSWORD: secret
+              run: |
+                  psql -h 127.0.0.1 -U shop -d shop -c "CREATE DATABASE shop_test OWNER shop;"
+                  for db in shop shop_test; do
+                      psql -h 127.0.0.1 -U shop -d "$db" -c "CREATE EXTENSION IF NOT EXISTS citext; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;"
+                  done
+
+            # Urutan sesuai CLAUDE.md: Pint → Larastan → Pest → svelte-check + ESLint → Vitest.
+            - name: Pint
+              run: ./vendor/bin/pint --test
+
+            - name: Larastan (level 8)
+              run: ./vendor/bin/phpstan analyse --level=8 --memory-limit=1G
+
+            - name: Build frontend (Pest membutuhkan manifest Vite)
+              run: npm run build
+
+            - name: Pest
+              run: ./vendor/bin/pest --parallel
+
+            - name: ESLint
+              run: npm run lint
+
+            - name: svelte-check
+              run: npm run check
+
+            - name: Vitest
+              run: npm run test

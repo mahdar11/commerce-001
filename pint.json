@@ -1,0 +1,9 @@
+{
+    "preset": "laravel",
+    "exclude": [
+        "bootstrap/ssr",
+        "public",
+        "node_modules",
+        "vendor"
+    ]
+}

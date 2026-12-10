@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+
+/* Kelas Tailwind dari komponen tiap modul ikut terpindai. */
+@source '../../Modules';
+@source '../js';

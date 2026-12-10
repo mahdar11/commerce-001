@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Identity\Providers;
+
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Laravel\Fortify\Fortify;
+use Modules\Identity\Infrastructure\Models\AdminUser;
+
+final class IdentityServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
+        $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
+
+        // AC-11: maks 5 percobaan login per menit per email+IP.
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by(
+            Str::lower((string) $request->input('email')).'|'.$request->ip(),
+        ));
+
+        RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(5)->by(
+            (string) $request->session()->get('login.id'),
+        ));
+
+        Fortify::loginView(fn () => Inertia::render('Identity/Auth/AdminLogin'));
+        Fortify::twoFactorChallengeView(fn () => Inertia::render('Identity/Auth/TwoFactorChallenge'));
+
+        Fortify::authenticateUsing(function (Request $request): ?AdminUser {
+            $admin = AdminUser::query()->where('email', $request->input('email'))->first();
+
+            if ($admin === null || ! $admin->is_active) {
+                return null;
+            }
+
+            return Hash::check((string) $request->input('password'), $admin->password) ? $admin : null;
+        });
+    }
+}

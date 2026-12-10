@@ -1,0 +1,32 @@
+import js from '@eslint/js';
+import globals from 'globals';
+import eslintPluginSvelte from 'eslint-plugin-svelte';
+import tseslint from 'typescript-eslint';
+
+export default tseslint.config(
+    {
+        ignores: [
+            'vendor/**',
+            'node_modules/**',
+            'public/**',
+            'bootstrap/ssr/**',
+            'storage/**',
+        ],
+    },
+    js.configs.recommended,
+    tseslint.configs.recommended,
+    eslintPluginSvelte.configs['flat/recommended'],
+    {
+        languageOptions: {
+            globals: { ...globals.browser, ...globals.node },
+        },
+    },
+    {
+        files: ['**/*.svelte'],
+        languageOptions: {
+            parserOptions: {
+                parser: tseslint.parser,
+            },
+        },
+    },
+);

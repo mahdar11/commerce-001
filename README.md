@@ -1,1 +1,110 @@
-# commerce-001
+# Toko Fashion — commerce-001
+
+Toko online single-seller untuk fashion. Dibangun sebagai **modular monolith**: satu aplikasi Laravel 12, tiap domain berada di `Modules/<Nama>`.
+
+- Desain lengkap: [`docs/PRD.md`](docs/PRD.md), [`docs/FSD.md`](docs/FSD.md), [`docs/ERD.md`](docs/ERD.md)
+- Aturan kerja dan keputusan final: [`CLAUDE.md`](CLAUDE.md)
+
+## Stack
+
+| Lapisan | Teknologi |
+| --- | --- |
+| Backend | PHP 8.4, Laravel 12, Fortify (login + 2FA), spatie/laravel-permission, Horizon |
+| Frontend | Inertia.js v2, Svelte 5, Tailwind CSS 4, Vite 7, SSR |
+| Data | PostgreSQL 16 (`citext`, `pg_trgm`, `unaccent`), Redis 7 |
+| Kualitas | Pest 4 (+ arch test), Larastan level 8, Pint, ESLint, svelte-check, Vitest |
+
+## Menjalankan secara lokal
+
+Prasyarat: PHP 8.4 dengan `pdo_pgsql`, `redis`, `intl`, `mbstring`, `bcmath`, `zip`, `sodium`; Composer 2; Node 22; PostgreSQL 16 dengan ekstensi `citext`, `pg_trgm`, `unaccent`; Redis 7.
+
+Di macOS dengan Homebrew:
+
+```bash
+brew install postgresql@16 redis
+brew services start postgresql@16
+brew services start redis
+```
+
+Buat role dan database (sekali saja; lewati perintah yang error karena sudah ada):
+
+```bash
+createuser -s shop
+psql -d postgres -c "ALTER USER shop WITH PASSWORD 'secret';"
+psql -d postgres -c "CREATE DATABASE shop OWNER shop;"
+psql -d postgres -c "CREATE DATABASE shop_test OWNER shop;"
+psql -d shop -c "CREATE EXTENSION IF NOT EXISTS citext; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;"
+psql -d shop_test -c "CREATE EXTENSION IF NOT EXISTS citext; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;"
+```
+
+Lalu jalankan proyek:
+
+```bash
+cp .env.example .env
+composer install
+npm ci
+php artisan key:generate
+php artisan migrate
+php artisan db:seed
+npm run build
+php artisan serve
+```
+
+Opsional, untuk SSR halaman storefront (di terminal terpisah):
+
+```bash
+php artisan inertia:start-ssr
+```
+
+Konfigurasi default di `.env.example` mengarah ke PostgreSQL di `127.0.0.1:5432` (database `shop`, user `shop`) dan Redis di `127.0.0.1:6379`.
+
+### Akun admin pertama
+
+`db:seed` hanya menanam permission dan peran (`super-admin`, `catalog-admin`, `order-admin`, `warehouse-staff`). Akun admin dibuat lewat tinker:
+
+```bash
+php artisan tinker
+```
+
+```php
+$admin = Modules\Identity\Infrastructure\Models\AdminUser::create([
+    'name' => 'Super Admin',
+    'email' => 'admin@example.test',
+    'password' => 'ganti-dengan-kata-sandi-kuat',
+    'is_active' => true,
+]);
+$admin->assignRole('super-admin');
+```
+
+Login di `/admin/login`. Karena panel admin wajib 2FA (TOTP), admin baru diarahkan ke `/admin/two-factor/setup` untuk memindai QR dan mengonfirmasi kode sebelum masuk dasbor.
+
+## Perintah kualitas
+
+Sama dengan yang dijalankan CI (`.github/workflows/ci.yml`):
+
+```bash
+./vendor/bin/pint --test
+./vendor/bin/phpstan analyse --level=8
+./vendor/bin/pest --parallel
+npm run lint && npm run check && npm run test
+```
+
+Tes memakai PostgreSQL asli (bukan SQLite) dengan database `shop_test`. `Http::preventStrayRequests()` aktif, sehingga JNE dan Xendit wajib di-fake.
+
+## Struktur modul
+
+```
+Modules/<Nama>/
+  Domain/           entity, value object, enum, event, contract
+  Application/      action/use case, DTO
+  Infrastructure/   model Eloquent, adapter (JNE, Xendit), job
+  Http/             controller, middleware, route
+  Database/         migration, factory, seeder
+  Providers/        service provider modul
+  Tests/            Unit, Feature
+  resources/js/     halaman dan komponen Svelte milik modul
+```
+
+Batas modul dijaga oleh arch test di `tests/Arch/ArchitectureTest.php`: modul lain tidak boleh menyentuh `Infrastructure` modul lain, dan `Domain` tidak boleh bergantung pada HTTP atau Eloquent.
+
+Modul yang sudah ada di Fase 0: `SharedKernel` (`Money`) dan `Identity` (login admin, 2FA, RBAC). Modul lain menyusul sesuai roadmap.
