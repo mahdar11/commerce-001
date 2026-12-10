@@ -10,6 +10,10 @@ namespace Modules\Inventory\Domain\Contracts;
  */
 interface ReceivesStock
 {
-    /** @param int $qty harus lebih dari 0; selain itu InvalidArgumentException */
-    public function receive(int $variantId, int $qty, string $note): void;
+    /**
+     * @param  int  $qty  harus lebih dari 0; selain itu InvalidArgumentException
+     * @param  int|null  $adminId  admin yang mencatat, disimpan sebagai referensi mutasi
+     * @return int stok fisik (on_hand) setelah penambahan
+     */
+    public function receive(int $variantId, int $qty, string $note, ?int $adminId = null): int;
 }

@@ -150,12 +150,19 @@ php artisan schedule:work    # orders:expire-unpaid tiap menit
    php artisan db:seed --class=DemoStoreSeeder
    ```
 
-   Seeder membuat 13 kategori, 12 produk aktif dengan varian ukuran × warna, stok, dan foto polos, serta akun pembeli `pembeli@example.test` yang sudah terverifikasi dan punya alamat. Password-nya dicetak di terminal dan dibuat ulang setiap seeder dijalankan. Seeder menolak berjalan di luar `APP_ENV=local`. Produk sendiri tetap bisa dibuat lewat `/admin/products`, tetapi panel admin **belum punya form stok**, jadi produk baru dari admin tampil "Stok habis" sampai fitur stok masuk dibuat.
+   Seeder membuat 13 kategori, 12 produk aktif dengan varian ukuran × warna, stok, dan foto polos, serta akun pembeli `pembeli@example.test` yang sudah terverifikasi dan punya alamat. Password-nya dicetak di terminal dan dibuat ulang setiap seeder dijalankan. Seeder menolak berjalan di luar `APP_ENV=local`. Produk sendiri dibuat lewat `/admin/products`. Varian baru berstok 0; isi stoknya di `/admin/inventory` (menu **Stok**).
 3. Jalankan `php artisan serve`, `php artisan horizon`, dan `php artisan schedule:work`.
 4. Buka `/` (beranda), `/c/<slug-kategori>`, atau cari lewat kotak pencarian (`/search?q=`). Buka produk, pilih warna dan ukuran, tambah ke keranjang, lalu buka `/cart` → **Lanjut ke checkout**. Tamu diarahkan ke login/daftar (email wajib terverifikasi), keranjangnya digabung.
 5. Di `/checkout` pilih alamat dan layanan JNE, lalu **Buat pesanan & bayar**: browser dibawa ke halaman bayar Xendit (Test). Setelah bayar, Xendit mengembalikan ke `/account/orders/<ulid>`.
 
 Status order menjadi **Dibayar** hanya setelah callback Xendit masuk (butuh URL callback yang bisa dijangkau, lihat bagian Pembayaran). Tanpa tunnel, order tetap "Menunggu pembayaran" lalu kedaluwarsa setelah batas bayar.
+
+### Stok
+
+Menu **Stok** (`/admin/inventory`) untuk Super Admin dan Staf Gudang (izin `inventory.adjust`) menampilkan stok fisik, ditahan, dan tersedia per varian, dengan filter menipis (tersedia 1–3) dan habis, serta pencarian SKU atau nama produk. Per varian ada dua aksi, dan setiap perubahan tercatat di riwayat mutasi beserta nama admin:
+
+- **Barang masuk** menambah stok fisik (mutasi `in`).
+- **Stock opname** menyamakan stok fisik dengan hasil hitung (mutasi `adjust` berisi selisih dan alasan wajib). Ditolak bila hasil hitung lebih kecil dari stok yang ditahan pesanan belum dibayar, atau bila stok berubah sejak halaman dibuka.
 
 ### Katalog dan pencarian
 

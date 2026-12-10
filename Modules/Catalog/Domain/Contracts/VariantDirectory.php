@@ -15,4 +15,11 @@ interface VariantDirectory
      * @return array<int, VariantSnapshot> dikunci variant id; varian yang tidak ada dilewati
      */
     public function find(array $variantIds): array;
+
+    /**
+     * Varian (belum dihapus) yang SKU atau nama produknya memuat $term, tanpa membedakan huruf besar.
+     *
+     * @return list<int> id varian, terbaru dulu, paling banyak $limit
+     */
+    public function idsMatching(string $term, int $limit = 500): array;
 }

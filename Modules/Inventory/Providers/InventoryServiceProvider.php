@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Catalog\Domain\Events\VariantsGenerated;
 use Modules\Inventory\Console\ReleaseExpiredReservations;
+use Modules\Inventory\Domain\Contracts\AdjustsStock;
 use Modules\Inventory\Domain\Contracts\CommitsOrderReservations;
 use Modules\Inventory\Domain\Contracts\ReceivesStock;
 use Modules\Inventory\Domain\Contracts\ReleasesExpiredReservations;
@@ -16,6 +17,7 @@ use Modules\Inventory\Domain\Contracts\ReleasesOrderReservations;
 use Modules\Inventory\Domain\Contracts\ReservesStock;
 use Modules\Inventory\Domain\Contracts\StockAvailability;
 use Modules\Inventory\Infrastructure\Listeners\CreateStockForNewVariants;
+use Modules\Inventory\Infrastructure\Services\StockAdjuster;
 use Modules\Inventory\Infrastructure\Services\StockAvailabilityQuery;
 use Modules\Inventory\Infrastructure\Services\StockCommitter;
 use Modules\Inventory\Infrastructure\Services\StockReceiver;
@@ -32,11 +34,13 @@ final class InventoryServiceProvider extends ServiceProvider
         $this->app->bind(ReleasesOrderReservations::class, StockReleaser::class);
         $this->app->bind(StockAvailability::class, StockAvailabilityQuery::class);
         $this->app->bind(ReceivesStock::class, StockReceiver::class);
+        $this->app->bind(AdjustsStock::class, StockAdjuster::class);
     }
 
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
+        $this->loadRoutesFrom(__DIR__.'/../Http/admin.php');
 
         Event::listen(VariantsGenerated::class, CreateStockForNewVariants::class);
 

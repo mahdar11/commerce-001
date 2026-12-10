@@ -72,4 +72,19 @@ final class EloquentVariantDirectory implements VariantDirectory
 
         return $snapshots;
     }
+
+    public function idsMatching(string $term, int $limit = 500): array
+    {
+        $like = '%'.addcslashes(trim($term), '%_\\').'%';
+
+        return array_values(ProductVariant::query()
+            ->where(fn ($q) => $q
+                ->where('sku', 'ilike', $like)
+                ->orWhereIn('product_id', fn ($products) => $products->select('id')->from('products')->where('name', 'ilike', $like)))
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->pluck('id')
+            ->map(fn (mixed $id): int => (int) $id)
+            ->all());
+    }
 }

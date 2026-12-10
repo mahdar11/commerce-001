@@ -13,12 +13,19 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Laravel\Fortify\Fortify;
+use Modules\Identity\Domain\Contracts\AdminDirectory;
 use Modules\Identity\Infrastructure\Listeners\NotifyAdminsOfFailedAwb;
 use Modules\Identity\Infrastructure\Models\AdminUser;
+use Modules\Identity\Infrastructure\Services\EloquentAdminDirectory;
 use Modules\Shipping\Domain\Events\ShipmentAwbFailed;
 
 final class IdentityServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->bind(AdminDirectory::class, EloquentAdminDirectory::class);
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
