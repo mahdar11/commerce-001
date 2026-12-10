@@ -87,7 +87,8 @@ describe('placing the order', function () {
 
         expect(InventoryStock::find($gamis->id)->reserved)->toBe(2)
             ->and(InventoryStock::find($mukena->id)->reserved)->toBe(1)
-            ->and(StockReservation::where('order_id', $order->id)->pluck('expires_at')->map->toIso8601String()->unique()->all())->toBe(['2026-12-10T04:00:00+00:00']);
+            // Reservasi bertahan 30 menit setelah batas bayar; pelepasan normal lewat order kedaluwarsa.
+            ->and(StockReservation::where('order_id', $order->id)->pluck('expires_at')->map->toIso8601String()->unique()->all())->toBe(['2026-12-10T04:30:00+00:00']);
 
         expect((array) DB::table('shipments')->where('order_id', $order->id)->first(['courier', 'service_code', 'service_name', 'origin_code', 'destination_code', 'weight_g', 'cost', 'etd_from', 'etd_to', 'status']))->toBe([
             'courier' => 'jne', 'service_code' => 'REG', 'service_name' => 'JNE Reguler', 'origin_code' => 'FLAT', 'destination_code' => 'CGK10101',

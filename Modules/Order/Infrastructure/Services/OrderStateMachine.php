@@ -6,10 +6,13 @@ namespace Modules\Order\Infrastructure\Services;
 
 use Illuminate\Support\Facades\DB;
 use LogicException;
+use Modules\Inventory\Domain\Contracts\CommitsOrderReservations;
 use Modules\Inventory\Domain\Contracts\ReleasesOrderReservations;
 use Modules\Order\Domain\Contracts\Exceptions\InvalidOrderTransition;
 use Modules\Order\Domain\Enums\OrderStatus;
 use Modules\Order\Domain\Events\OrderCancelled;
+use Modules\Order\Domain\Events\OrderExpired;
+use Modules\Order\Domain\Events\OrderPaid;
 use Modules\Order\Infrastructure\Models\Order;
 use Modules\Order\Infrastructure\Models\OrderStatusHistory;
 
@@ -19,7 +22,10 @@ use Modules\Order\Infrastructure\Models\OrderStatusHistory;
  */
 final class OrderStateMachine
 {
-    public function __construct(private readonly ReleasesOrderReservations $reservations) {}
+    public function __construct(
+        private readonly ReleasesOrderReservations $releases,
+        private readonly CommitsOrderReservations $commits,
+    ) {}
 
     /**
      * @param  string  $actorType  customer, admin, payment, shipping, system
@@ -57,12 +63,22 @@ final class OrderStateMachine
             ]);
 
             if ($from === OrderStatus::PendingPayment && in_array($to, [OrderStatus::Cancelled, OrderStatus::Expired], true)) {
-                $this->reservations->releaseForOrder($orderId);
+                $this->releases->releaseForOrder($orderId);
             }
 
-            if ($to === OrderStatus::Cancelled) {
-                event(new OrderCancelled($orderId, (string) Order::query()->whereKey($orderId)->value('order_number'), $actorType));
+            // Aturan 3: stok dikurangi permanen hanya setelah pembayaran tervalidasi.
+            if ($to === OrderStatus::Paid) {
+                $this->commits->commitForOrder($orderId);
             }
+
+            $number = (string) Order::query()->whereKey($orderId)->value('order_number');
+
+            match ($to) {
+                OrderStatus::Paid => event(new OrderPaid($orderId, $number)),
+                OrderStatus::Expired => event(new OrderExpired($orderId, $number)),
+                OrderStatus::Cancelled => event(new OrderCancelled($orderId, $number, $actorType)),
+                default => null,
+            };
         });
     }
 

@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace Modules\Order\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Modules\Order\Console\ExpireUnpaidOrders;
+use Modules\Order\Domain\Contracts\OrderLifecycle;
 use Modules\Order\Domain\Contracts\PayableOrders;
 use Modules\Order\Domain\Contracts\PlacesOrders;
 use Modules\Order\Infrastructure\Services\EloquentPayableOrders;
 use Modules\Order\Infrastructure\Services\OrderPlacer;
+use Modules\Order\Infrastructure\Services\StateMachineOrderLifecycle;
 
 final class OrderServiceProvider extends ServiceProvider
 {
@@ -19,12 +23,21 @@ final class OrderServiceProvider extends ServiceProvider
     {
         $this->app->bind(PlacesOrders::class, OrderPlacer::class);
         $this->app->bind(PayableOrders::class, EloquentPayableOrders::class);
+        $this->app->bind(OrderLifecycle::class, StateMachineOrderLifecycle::class);
     }
 
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
         $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([ExpireUnpaidOrders::class]);
+
+            $this->app->booted(function (): void {
+                $this->app->make(Schedule::class)->command('orders:expire-unpaid')->everyMinute()->withoutOverlapping();
+            });
+        }
 
         RateLimiter::for('orders', fn (Request $request) => Limit::perMinute(60)->by(
             $request->user('web')?->getAuthIdentifier() ?? $request->ip(),

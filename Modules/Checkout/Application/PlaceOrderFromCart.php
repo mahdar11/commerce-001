@@ -99,7 +99,11 @@ final class PlaceOrderFromCart
             $placed = $this->orders->place($order);
 
             try {
-                $this->stock->reserve($placed->id, array_map(fn (CartLine $line) => new StockLine($line->variantId, $line->qty), $lines), $expiresAt);
+                $this->stock->reserve(
+                    $placed->id,
+                    array_map(fn (CartLine $line) => new StockLine($line->variantId, $line->qty), $lines),
+                    $expiresAt->copy()->addMinutes((int) $this->config->get('checkout.reservation_grace_minutes')),
+                );
             } catch (InsufficientStock $e) {
                 $name = array_values(array_filter($orderLines, fn (NewOrderLine $line) => $line->variantId === $e->variantId))[0]->productName ?? 'barang';
 
