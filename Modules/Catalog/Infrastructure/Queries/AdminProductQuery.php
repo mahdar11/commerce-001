@@ -11,7 +11,6 @@ use Modules\Catalog\Domain\Enums\ProductStatus;
 use Modules\Catalog\Domain\Services\VariantMatrix;
 use Modules\Catalog\Infrastructure\Models\Attribute;
 use Modules\Catalog\Infrastructure\Models\AttributeValue;
-use Modules\Catalog\Infrastructure\Models\Category;
 use Modules\Catalog\Infrastructure\Models\Product;
 use Modules\Catalog\Infrastructure\Models\ProductImage;
 use Modules\Catalog\Infrastructure\Models\ProductVariant;
@@ -29,6 +28,7 @@ final class AdminProductQuery
     public function __construct(
         private readonly FilesystemManager $storage,
         private readonly Config $config,
+        private readonly AdminCategoryQuery $categories,
     ) {}
 
     /**
@@ -64,27 +64,8 @@ final class AdminProductQuery
      */
     public function formOptions(): array
     {
-        // Kunci 0 = akar (id kategori dimulai dari 1).
-        $children = [];
-        foreach (Category::query()->orderBy('sort_order')->orderBy('name')->get() as $category) {
-            $children[$category->parent_id ?? 0][] = $category;
-        }
-        $categories = [];
-
-        $walk = function (?int $parentId, int $depth, array $seen) use (&$walk, $children, &$categories): void {
-            foreach ($children[$parentId ?? 0] ?? [] as $category) {
-                if (isset($seen[$category->id])) {
-                    continue;
-                }
-
-                $categories[] = ['id' => $category->id, 'label' => str_repeat('— ', $depth).$category->name];
-                $walk($category->id, $depth + 1, $seen + [$category->id => true]);
-            }
-        };
-        $walk(null, 0, []);
-
         return [
-            'categories' => $categories,
+            'categories' => $this->categories->parentOptions(),
             'size_charts' => array_values(SizeChart::query()->orderBy('name')->get(['id', 'name'])
                 ->map(fn (SizeChart $chart) => ['id' => $chart->id, 'name' => $chart->name])
                 ->all()),
