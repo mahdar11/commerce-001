@@ -49,6 +49,7 @@
         <dd class="text-neutral-900">{customer.group === 'reseller' ? 'Reseller' : 'Retail'}</dd>
     </dl>
 
+    <Link href="/account/addresses" class="text-sm font-medium text-neutral-900 underline underline-offset-2">Alamat saya</Link>
     <Link href="/account/reseller" class="text-sm font-medium text-neutral-900 underline underline-offset-2">
         {customer.group === 'reseller' ? 'Status reseller' : 'Ajukan jadi reseller'}
     </Link>

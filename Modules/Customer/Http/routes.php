@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Customer\Http\Controllers\AccountController;
+use Modules\Customer\Http\Controllers\AddressController;
 use Modules\Customer\Http\Controllers\EmailVerificationController;
 use Modules\Customer\Http\Controllers\LoginController;
 use Modules\Customer\Http\Controllers\PasswordResetController;
@@ -24,6 +25,13 @@ Route::middleware('web')->name('customer.')->group(function () {
     Route::middleware('auth:web')->group(function () {
         Route::get('account', [AccountController::class, 'show'])->name('account');
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+        Route::get('account/addresses', [AddressController::class, 'index'])->name('addresses.index');
+        Route::get('account/addresses/create', [AddressController::class, 'create'])->name('addresses.create');
+        Route::post('account/addresses', [AddressController::class, 'store'])->middleware('throttle:30,1')->name('addresses.store');
+        Route::get('account/addresses/{address}/edit', [AddressController::class, 'edit'])->whereNumber('address')->name('addresses.edit');
+        Route::put('account/addresses/{address}', [AddressController::class, 'update'])->whereNumber('address')->name('addresses.update');
+        Route::post('account/addresses/{address}/default', [AddressController::class, 'makeDefault'])->whereNumber('address')->name('addresses.default');
+        Route::delete('account/addresses/{address}', [AddressController::class, 'destroy'])->whereNumber('address')->name('addresses.destroy');
         Route::get('account/reseller', [ResellerApplicationController::class, 'show'])->name('reseller');
         // Pengaju wajib email terverifikasi (menahan pendaftaran palsu).
         Route::post('account/reseller', [ResellerApplicationController::class, 'store'])
