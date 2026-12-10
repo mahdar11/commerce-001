@@ -120,6 +120,15 @@ SHIPPING_SHIPPER_ZIP=40111
 
 Gangguan JNE diulang otomatis (1, 5, 15, 60, 180 menit). Bila tetap gagal, atau JNE menolak datanya, admin dengan izin input resi manual menerima email. Dengan `SHIPPING_DRIVER=flat`, resi tiruan berawalan `DEV` dibuat tanpa memanggil JNE.
 
+### Label pengiriman (A6)
+
+Begitu resi terbit, admin gudang (izin `shipping.label`: Super Admin, Admin Order/CS, Staf Gudang) bisa mencetak label A6 berisi barcode Code128 nomor resi, layanan, kode tujuan, penerima, pengirim, isi paket, berat, dan asuransi. Nama barang tidak dicetak; isi paket memakai `SHIPPING_GOODS_DESCRIPTION`.
+
+- Satu label: tombol **Cetak label A6** di halaman pesanan (`GET /admin/orders/{ulid}/label`).
+- Massal: centang pesanan di daftar pesanan, lalu **Cetak label terpilih** (`POST /admin/orders/labels`, maksimal 50, satu halaman per pesanan).
+
+Label satu pesanan disimpan di disk `SHIPPING_LABEL_DISK` (default `local`, yaitu `storage/app/private`) dan dipakai lagi saat dicetak ulang. Di production arahkan ke bucket S3 **privat**, karena label memuat alamat dan telepon pembeli. Ukuran kertas di dialog cetak: A6 (105 × 148 mm), skala 100%.
+
 ### Pelacakan paket (JNE)
 
 Setelah admin menandai paket **diserahkan ke kurir**, scheduler menjalankan `SyncJneTrackingJob` tiap 2 jam (antrean `shipping`). Setiap kiriman yang masih berjalan ditanya ke JNE (`list/v1/cnote/{AWB}`); riwayatnya tampil di halaman pesanan pembeli dan admin (waktu dalam WIB).

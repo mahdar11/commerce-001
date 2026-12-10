@@ -8,7 +8,9 @@ use Closure;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Order\Application\Admin\AdminOrderActions;
@@ -16,8 +18,12 @@ use Modules\Order\Domain\Enums\OrderStatus;
 use Modules\Order\Domain\Exceptions\AdminOrderActionRejected;
 use Modules\Order\Http\Requests\Admin\CancelOrderRequest;
 use Modules\Order\Http\Requests\Admin\ManualAwbRequest;
+use Modules\Order\Http\Requests\Admin\PrintLabelsRequest;
 use Modules\Order\Infrastructure\Models\Order;
 use Modules\Order\Infrastructure\Queries\AdminOrderQuery;
+use Modules\Shipping\Domain\Contracts\Exceptions\LabelUnavailable;
+use Modules\Shipping\Domain\Contracts\ShippingLabelPdf;
+use Modules\Shipping\Domain\Contracts\ShippingLabels;
 
 /**
  * Panel order admin (FSD §8). Izin tiap aksi dijaga middleware di route; flag "actions" hanya
@@ -28,6 +34,7 @@ final class AdminOrderController
     public function __construct(
         private readonly AdminOrderQuery $query,
         private readonly AdminOrderActions $actions,
+        private readonly ShippingLabels $labels,
     ) {}
 
     public function index(Request $request): Response
@@ -43,6 +50,7 @@ final class AdminOrderController
             'filters' => ['status' => $status, 'q' => $search],
             'orders' => $this->query->paginate($status, $search),
             'counts' => $this->query->counts(),
+            'can_print_labels' => ($admin = $request->user('admin')) instanceof Authorizable && $admin->can('shipping.label'),
         ]);
     }
 
@@ -59,9 +67,32 @@ final class AdminOrderController
                 'process' => $can('orders.process') && $model->status === OrderStatus::Paid,
                 'manual_awb' => $can('shipping.manual_awb') && ! $hasAwb && in_array($model->status, [OrderStatus::Paid, OrderStatus::Processing], true),
                 'ship' => $can('shipping.label') && $hasAwb && $model->status === OrderStatus::Processing,
+                'label' => $can('shipping.label') && $hasAwb && in_array($model->status, AdminOrderQuery::LABEL_STATUSES, true),
                 'cancel' => $can('orders.cancel') && $model->status === OrderStatus::PendingPayment,
             ],
         ]);
+    }
+
+    /** Label A6 satu pesanan (FSD §6), dibuka di tab baru untuk dicetak. */
+    public function label(string $order): HttpResponse|RedirectResponse
+    {
+        $model = $this->find($order);
+
+        try {
+            return $this->pdfResponse($this->labels->pdf([$model->id]));
+        } catch (LabelUnavailable $e) {
+            return back()->withErrors(['order' => $e->getMessage()]);
+        }
+    }
+
+    /** Cetak label massal: satu PDF, satu halaman per pesanan, urut sesuai pilihan admin. */
+    public function labels(PrintLabelsRequest $request): HttpResponse
+    {
+        try {
+            return $this->pdfResponse($this->labels->pdf($this->query->idsForUlids($request->ulids())));
+        } catch (LabelUnavailable $e) {
+            throw ValidationException::withMessages(['orders' => $e->getMessage()]);
+        }
     }
 
     public function process(Request $request, string $order): RedirectResponse
@@ -101,6 +132,16 @@ final class AdminOrderController
         }
 
         return back()->with('flash.success', $success);
+    }
+
+    private function pdfResponse(ShippingLabelPdf $pdf): HttpResponse
+    {
+        return new HttpResponse($pdf->content, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$pdf->filename.'"',
+            // Label memuat alamat dan telepon pembeli.
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     private function find(string $ulid): Order

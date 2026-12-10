@@ -16,7 +16,7 @@ export interface ApiResult<T> {
     data: T;
 }
 
-function xsrfToken(): string | null {
+export function xsrfToken(): string | null {
     const match = document.cookie.split('; ').find((part) => part.startsWith('XSRF-TOKEN='));
 
     return match ? decodeURIComponent(match.slice('XSRF-TOKEN='.length)) : null;

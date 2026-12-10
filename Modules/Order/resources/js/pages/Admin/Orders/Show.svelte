@@ -33,7 +33,7 @@
             shipment: AdminShipment | null;
             history: HistoryRow[];
         };
-        actions: { process: boolean; manual_awb: boolean; ship: boolean; cancel: boolean };
+        actions: { process: boolean; manual_awb: boolean; ship: boolean; label: boolean; cancel: boolean };
         errors?: { order?: string; awb_number?: string; reason?: string };
     }
 
@@ -90,7 +90,7 @@
         <p role="alert" class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{errors.order}</p>
     {/if}
 
-    {#if actions.process || actions.ship}
+    {#if actions.process || actions.ship || actions.label}
         <section class="flex flex-wrap gap-3 rounded-lg border border-neutral-200 bg-white p-4" aria-label="Aksi">
             {#if actions.process}
                 <button type="button" onclick={processOrder} disabled={busy}
@@ -103,6 +103,12 @@
                     class="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:bg-neutral-400">
                     Tandai diserahkan ke JNE
                 </button>
+            {/if}
+            {#if actions.label}
+                <a href="{base}/label" target="_blank" rel="noopener"
+                    class="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-100">
+                    Cetak label A6<span class="sr-only"> (membuka tab baru)</span>
+                </a>
             {/if}
         </section>
     {/if}

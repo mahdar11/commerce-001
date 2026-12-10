@@ -26,6 +26,12 @@ return [
         'zip' => env('SHIPPING_SHIPPER_ZIP', ''),
     ],
 
+    // Label A6 yang sudah dicetak disimpan di disk privat ini (production: bucket S3 privat), agar
+    // cetak ulang memakai file yang sama. Jangan pakai disk publik: label memuat alamat dan telepon pembeli.
+    'labels' => [
+        'disk' => env('SHIPPING_LABEL_DISK', 'local'),
+    ],
+
     // Isi paket di resi. Sengaja umum agar nama barang pembeli tidak tercetak di label.
     'goods_description' => env('SHIPPING_GOODS_DESCRIPTION', 'Pakaian dan aksesori fashion'),
 

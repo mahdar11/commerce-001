@@ -3,6 +3,7 @@
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
     import { formatDateTime } from '@/lib/datetime';
     import { formatRupiah } from '@/lib/money';
+    import { printLabels } from '../../../lib/labels';
     import { statusTone } from '../../../types';
 
     interface Row {
@@ -16,15 +17,35 @@
         item_count: number;
         awb_number: string | null;
         awb_failed: boolean;
+        label_ready: boolean;
     }
 
     interface Props {
         filters: { status: string | null; q: string };
         orders: { data: Row[]; total: number; current_page: number; last_page: number; prev_page_url: string | null; next_page_url: string | null };
         counts: Record<string, number>;
+        can_print_labels: boolean;
     }
 
-    let { filters, orders, counts }: Props = $props();
+    let { filters, orders, counts, can_print_labels }: Props = $props();
+
+    const MAX_LABELS = 50;
+    let selected = $state<string[]>([]);
+    let printing = $state(false);
+    let labelError = $state<string | null>(null);
+
+    let printable = $derived(orders.data.filter((order) => order.label_ready).map((order) => order.ulid));
+    let allSelected = $derived(printable.length > 0 && printable.every((ulid) => selected.includes(ulid)));
+
+    function toggleAll() {
+        selected = allSelected ? [] : printable.slice(0, MAX_LABELS);
+    }
+
+    async function printSelected() {
+        printing = true;
+        labelError = await printLabels(selected);
+        printing = false;
+    }
 
     // svelte-ignore state_referenced_locally
     let search = $state(filters.q);
@@ -74,6 +95,19 @@
         <button type="submit" class="rounded-md border border-neutral-300 px-3 py-2 text-sm font-medium hover:bg-neutral-100">Cari</button>
     </form>
 
+    {#if can_print_labels && printable.length > 0}
+        <div class="flex flex-wrap items-center gap-3 text-sm">
+            <button type="button" onclick={printSelected} disabled={selected.length === 0 || printing}
+                class="rounded-md bg-neutral-900 px-4 py-2 font-medium text-white hover:bg-neutral-800 disabled:bg-neutral-400">
+                {printing ? 'Menyiapkan label…' : `Cetak label terpilih (${selected.length})`}
+            </button>
+            <span class="text-neutral-600">Maksimal {MAX_LABELS} label sekali cetak. PDF dibuka di tab baru.</span>
+        </div>
+        {#if labelError}
+            <p role="alert" class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{labelError}</p>
+        {/if}
+    {/if}
+
     {#if orders.data.length === 0}
         <p class="rounded-lg border border-dashed border-neutral-300 bg-white p-8 text-center text-sm text-neutral-600">Tidak ada pesanan.</p>
     {:else}
@@ -81,6 +115,12 @@
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
                     <tr>
+                        {#if can_print_labels}
+                            <th scope="col" class="w-10 px-4 py-3">
+                                <input type="checkbox" checked={allSelected} onchange={toggleAll} disabled={printable.length === 0}
+                                    aria-label="Pilih semua pesanan yang labelnya siap" class="size-4" />
+                            </th>
+                        {/if}
                         <th scope="col" class="px-4 py-3 font-medium">Pesanan</th>
                         <th scope="col" class="px-4 py-3 font-medium">Penerima</th>
                         <th scope="col" class="px-4 py-3 font-medium">Status</th>
@@ -91,6 +131,15 @@
                 <tbody>
                     {#each orders.data as order (order.ulid)}
                         <tr class="border-b border-neutral-100 last:border-0">
+                            {#if can_print_labels}
+                                <td class="px-4 py-3">
+                                    {#if order.label_ready}
+                                        <input type="checkbox" value={order.ulid} bind:group={selected}
+                                            disabled={!selected.includes(order.ulid) && selected.length >= MAX_LABELS}
+                                            aria-label="Pilih {order.number} untuk cetak label" class="size-4" />
+                                    {/if}
+                                </td>
+                            {/if}
                             <td class="px-4 py-3">
                                 <Link href="/admin/orders/{order.ulid}" class="font-medium text-neutral-900 underline underline-offset-2">{order.number}</Link>
                                 <div class="text-neutral-600">{formatDateTime(order.created_at)} · {order.item_count} barang</div>
