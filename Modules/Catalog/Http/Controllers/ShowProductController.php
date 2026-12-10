@@ -4,29 +4,22 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Http\Controllers;
 
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\Catalog\Domain\Enums\ProductStatus;
-use Modules\Catalog\Infrastructure\Models\Product;
+use Modules\Catalog\Infrastructure\Queries\StorefrontProductQuery;
 
 final class ShowProductController
 {
-    public function __invoke(string $slug): Response
+    public function __invoke(Request $request, string $slug, StorefrontProductQuery $products): Response
     {
-        $product = Product::query()
-            ->where('slug', $slug)
-            ->where('status', ProductStatus::Active->value)
-            ->first();
+        $customer = $request->user('web');
+        $page = $products->find($slug, $customer === null ? null : (int) $customer->getAuthIdentifier());
 
-        if ($product === null) {
+        if ($page === null) {
             abort(404);
         }
 
-        return Inertia::render('Catalog/Product/Show', [
-            'product' => [
-                'name' => $product->name,
-                'slug' => $product->slug,
-            ],
-        ]);
+        return Inertia::render('Catalog/Product/Show', $page);
     }
 }
