@@ -71,6 +71,7 @@ final class ProductController
                 'missing' => array_map(fn (ActivationRequirement $r) => $r->label(), $activator->missingFor($product)),
             ],
             'variants' => $this->query->variantsFor($product),
+            'images' => $this->query->imagesFor($product),
             'attributes' => $this->query->attributeOptions(),
             'options' => $this->query->formOptions(),
         ]);

@@ -66,7 +66,7 @@
     <td class="px-4 py-3 text-right">
         <button type="button" onclick={save} disabled={$form.processing || !$form.isDirty}
             class="rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium hover:bg-neutral-100 disabled:opacity-50">
-            Simpan<span class="sr-only"> {variant.sku}</span>
+            Simpan <span class="sr-only">{variant.sku}</span>
         </button>
         {#if firstError}
             <p role="alert" class="mt-1 max-w-48 text-left text-xs text-red-700">{firstError}</p>
