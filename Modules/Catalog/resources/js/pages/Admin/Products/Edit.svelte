@@ -3,9 +3,10 @@
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
     import type { AdminSharedProps } from '@/types/admin';
     import ProductForm from '../../../components/ProductForm.svelte';
+    import ProductImages from '../../../components/ProductImages.svelte';
     import VariantGenerator from '../../../components/VariantGenerator.svelte';
     import VariantRow from '../../../components/VariantRow.svelte';
-    import type { AdminVariantRow, AttributeOption, ProductFormData, ProductFormOptions } from '../../../types';
+    import type { AdminProductImage, AdminVariantRow, AttributeOption, ProductFormData, ProductFormOptions } from '../../../types';
 
     interface Props {
         product: ProductFormData & {
@@ -18,11 +19,12 @@
         activation: { can_activate: boolean; missing: string[] };
         options: ProductFormOptions;
         variants: AdminVariantRow[];
+        images: AdminProductImage[];
         attributes: AttributeOption[];
-        errors?: { activation?: string };
+        errors?: { activation?: string; image?: string };
     }
 
-    let { product, activation, options, variants, attributes, errors = {} }: Props = $props();
+    let { product, activation, options, variants, images, attributes, errors = {} }: Props = $props();
 
     // Hanya untuk tampilan; server tetap memeriksa izin catalog.price.
     let canEditPrice = $derived(
@@ -92,6 +94,8 @@
             {/if}
         </aside>
     </div>
+
+    <ProductImages productId={product.id} {images} {variants} error={errors.image} />
 
     <section aria-labelledby="variants-heading" class="grid gap-3">
         <h2 id="variants-heading" class="text-lg font-semibold text-neutral-900">Varian ({variants.length})</h2>

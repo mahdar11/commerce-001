@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Infrastructure\Queries;
 
+use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Filesystem\FilesystemManager;
 use Modules\Catalog\Domain\Enums\ProductStatus;
 use Modules\Catalog\Domain\Services\VariantMatrix;
 use Modules\Catalog\Infrastructure\Models\Attribute;
 use Modules\Catalog\Infrastructure\Models\AttributeValue;
 use Modules\Catalog\Infrastructure\Models\Category;
 use Modules\Catalog\Infrastructure\Models\Product;
+use Modules\Catalog\Infrastructure\Models\ProductImage;
 use Modules\Catalog\Infrastructure\Models\ProductVariant;
 use Modules\Catalog\Infrastructure\Models\SizeChart;
 
@@ -22,6 +25,11 @@ use Modules\Catalog\Infrastructure\Models\SizeChart;
 final class AdminProductQuery
 {
     private const PER_PAGE = 20;
+
+    public function __construct(
+        private readonly FilesystemManager $storage,
+        private readonly Config $config,
+    ) {}
 
     /**
      * @return LengthAwarePaginator<int, AdminProductRow>
@@ -132,5 +140,28 @@ final class AdminProductQuery
                 'label' => $value->label,
             ])->all()),
         ])->all());
+    }
+
+    /**
+     * Foto produk sesuai urutan tampil di toko.
+     *
+     * @return list<array{id: int, url: string, alt: string, variant_id: int|null}>
+     */
+    public function imagesFor(Product $product): array
+    {
+        $disk = $this->storage->disk((string) $this->config->get('catalog.images.disk'));
+
+        return array_values(ProductImage::query()
+            ->where('product_id', $product->id)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (ProductImage $image) => [
+                'id' => $image->id,
+                'url' => $disk->url($image->path),
+                'alt' => $image->alt,
+                'variant_id' => $image->variant_id,
+            ])
+            ->all());
     }
 }

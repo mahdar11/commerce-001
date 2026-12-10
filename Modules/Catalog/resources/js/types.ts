@@ -37,3 +37,10 @@ export interface AttributeOption {
     name: string;
     values: { id: number; value: string; label: string }[];
 }
+
+export interface AdminProductImage {
+    id: number;
+    url: string;
+    alt: string;
+    variant_id: number | null;
+}

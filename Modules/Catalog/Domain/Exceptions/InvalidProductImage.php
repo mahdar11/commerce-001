@@ -38,4 +38,14 @@ final class InvalidProductImage extends DomainException
     {
         return new self("Varian {$variantId} bukan milik produk {$productId}.");
     }
+
+    public static function lastPhotoOfActiveProduct(): self
+    {
+        return new self('Produk aktif harus punya minimal satu foto. Unggah foto pengganti dulu.');
+    }
+
+    public static function orderMismatch(): self
+    {
+        return new self('Urutan foto tidak cocok dengan foto produk saat ini. Muat ulang halaman lalu coba lagi.');
+    }
 }

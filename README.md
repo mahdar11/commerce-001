@@ -46,6 +46,7 @@ npm ci
 php artisan key:generate
 php artisan migrate
 php artisan db:seed
+php artisan storage:link   # foto produk di disk "public" disajikan dari /storage
 npm run build
 php artisan serve
 ```
