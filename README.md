@@ -143,12 +143,20 @@ php artisan schedule:work    # orders:expire-unpaid tiap menit
 ### Mencoba alur belanja di lokal
 
 1. Di `.env`: `SHIPPING_DRIVER=flat`, isi `XENDIT_SECRET_KEY` dan `XENDIT_CALLBACK_TOKEN` mode Test, lalu `php artisan config:clear`.
-2. Impor kecamatan contoh (lihat di atas) dan buat produk lewat `/admin/products`: varian, harga, stok, foto, size chart, lalu aktifkan.
+2. Impor kecamatan contoh (lihat di atas), buat kategori di `/admin/categories`, lalu buat produk lewat `/admin/products`: kategori, varian, harga, stok, foto, size chart, lalu aktifkan.
 3. Jalankan `php artisan serve`, `php artisan horizon`, dan `php artisan schedule:work`.
-4. Buka `/p/<slug-produk>`, pilih warna dan ukuran, tambah ke keranjang, lalu buka `/cart` → **Lanjut ke checkout**. Tamu diarahkan ke login/daftar (email wajib terverifikasi), keranjangnya digabung.
+4. Buka `/` (beranda), `/c/<slug-kategori>`, atau cari lewat kotak pencarian (`/search?q=`). Buka produk, pilih warna dan ukuran, tambah ke keranjang, lalu buka `/cart` → **Lanjut ke checkout**. Tamu diarahkan ke login/daftar (email wajib terverifikasi), keranjangnya digabung.
 5. Di `/checkout` pilih alamat dan layanan JNE, lalu **Buat pesanan & bayar**: browser dibawa ke halaman bayar Xendit (Test). Setelah bayar, Xendit mengembalikan ke `/account/orders/<ulid>`.
 
 Status order menjadi **Dibayar** hanya setelah callback Xendit masuk (butuh URL callback yang bisa dijangkau, lihat bagian Pembayaran). Tanpa tunnel, order tetap "Menunggu pembayaran" lalu kedaluwarsa setelah batas bayar.
+
+### Katalog dan pencarian
+
+Beranda menampilkan kategori, produk terbaru, dan terlaris (unit terjual 90 hari terakhir dari order yang sudah dibayar). Halaman kategori dan `/search` memakai filter yang sama: ukuran, warna, rentang harga, dan stok tersedia; pencarian menambah kategori dan gender. Filter tersimpan di URL, misalnya `/c/gamis?size=M,L&color=HTM&sort=price_asc`, 24 produk per halaman.
+
+- Kata kunci dicocokkan ke nama dan kode produk (awal kata), nama kategori, awal SKU, dan salah ketik ringan pada nama (`pg_trgm`, misalnya "gamys" menemukan "Gamis").
+- Filter dan urutan harga memakai harga retail. Harga di kartu produk tetap mengikuti akun yang login, jadi reseller melihat harga reseller.
+- Menu kategori di header disimpan di cache dan diperbarui setiap kali kategori diubah di admin.
 
 ### Email ke pembeli
 

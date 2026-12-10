@@ -19,10 +19,15 @@ use Modules\Catalog\Infrastructure\Models\Product;
  */
 final class CategoryEditor
 {
+    public function __construct(private readonly CachedCategoryMenu $menu) {}
+
     public function create(CategoryData $data): Category
     {
         // Kategori baru belum punya anak, jadi induk mana pun tidak membuat putaran.
-        return Category::create($data->toAttributes());
+        $category = Category::create($data->toAttributes());
+        $this->menu->forget();
+
+        return $category;
     }
 
     public function update(Category $category, CategoryData $data): Category
@@ -38,6 +43,7 @@ final class CategoryEditor
 
             $category->update($data->toAttributes());
         });
+        $this->menu->forget();
 
         return $category;
     }
@@ -60,6 +66,7 @@ final class CategoryEditor
 
             $category->delete();
         });
+        $this->menu->forget();
     }
 
     /**

@@ -13,8 +13,7 @@ final class ShowProductController
 {
     public function __invoke(Request $request, string $slug, StorefrontProductQuery $products): Response
     {
-        $customer = $request->user('web');
-        $page = $products->find($slug, $customer === null ? null : (int) $customer->getAuthIdentifier());
+        $page = $products->find($slug, StorefrontCustomer::id($request));
 
         if ($page === null) {
             abort(404);

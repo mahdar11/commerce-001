@@ -9,6 +9,7 @@ use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
+use Modules\Catalog\Domain\Contracts\CategoryMenu;
 use Modules\Catalog\Domain\Contracts\PriceResolver;
 use Modules\Catalog\Domain\Contracts\VariantDirectory;
 use Modules\Catalog\Domain\Enums\ActivationRequirement;
@@ -20,6 +21,7 @@ use Modules\Catalog\Domain\Exceptions\InvalidStatusTransition;
 use Modules\Catalog\Domain\Exceptions\InvalidVariantSelection;
 use Modules\Catalog\Domain\Exceptions\ProductCannotBeActivated;
 use Modules\Catalog\Domain\Exceptions\SizeChartInUse;
+use Modules\Catalog\Infrastructure\Services\CachedCategoryMenu;
 use Modules\Catalog\Infrastructure\Services\EloquentVariantDirectory;
 use Modules\Catalog\Infrastructure\Services\TieredPriceResolver;
 
@@ -29,6 +31,7 @@ final class CatalogServiceProvider extends ServiceProvider
     {
         $this->app->bind(VariantDirectory::class, EloquentVariantDirectory::class);
         $this->app->bind(PriceResolver::class, TieredPriceResolver::class);
+        $this->app->bind(CategoryMenu::class, CachedCategoryMenu::class);
     }
 
     public function boot(): void

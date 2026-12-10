@@ -1,6 +1,3 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-
-// Storefront belum dibangun (Fase 1B). Sementara root mengarah ke panel admin.
-Route::redirect('/', '/admin');
+// Halaman storefront didaftarkan oleh modul masing-masing (Modules/*/Http/routes.php).
