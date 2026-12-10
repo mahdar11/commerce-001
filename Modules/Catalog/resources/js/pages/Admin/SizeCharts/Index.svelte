@@ -1,0 +1,70 @@
+<script lang="ts">
+    import { Link, router } from '@inertiajs/svelte';
+    import AdminLayout from '@/components/admin/AdminLayout.svelte';
+    import type { AdminSizeChartRow } from '../../../types';
+
+    interface Props {
+        sizeCharts: AdminSizeChartRow[];
+        errors?: { size_chart?: string };
+    }
+
+    let { sizeCharts, errors = {} }: Props = $props();
+
+    function remove(chart: AdminSizeChartRow) {
+        if (!window.confirm(`Hapus size chart ${chart.name}?`)) {
+            return;
+        }
+
+        router.delete(`/admin/size-charts/${chart.id}`, { preserveScroll: true });
+    }
+</script>
+
+<AdminLayout title="Size chart">
+    {#snippet actions()}
+        <Link href="/admin/size-charts/create"
+            class="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800">
+            Tambah size chart
+        </Link>
+    {/snippet}
+
+    {#if errors.size_chart}
+        <p role="alert" class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{errors.size_chart}</p>
+    {/if}
+
+    {#if sizeCharts.length === 0}
+        <p class="rounded-lg border border-dashed border-neutral-300 bg-white p-8 text-center text-sm text-neutral-600">Belum ada size chart.</p>
+    {:else}
+        <div class="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
+                    <tr>
+                        <th scope="col" class="px-4 py-3 font-medium">Nama</th>
+                        <th scope="col" class="px-4 py-3 font-medium">Ukuran</th>
+                        <th scope="col" class="px-4 py-3 font-medium">Kolom (cm)</th>
+                        <th scope="col" class="px-4 py-3 text-right font-medium">Produk</th>
+                        <th scope="col" class="px-4 py-3"><span class="sr-only">Aksi</span></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-100">
+                    {#each sizeCharts as chart (chart.id)}
+                        <tr>
+                            <td class="px-4 py-3 font-medium text-neutral-900">{chart.name}</td>
+                            <td class="px-4 py-3 text-neutral-700">{chart.sizes.join(', ')}</td>
+                            <td class="px-4 py-3 text-neutral-700">{chart.columns.slice(1).join(', ')}</td>
+                            <td class="px-4 py-3 text-right tabular-nums text-neutral-700">{chart.products_count}</td>
+                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                <Link href="/admin/size-charts/{chart.id}/edit" class="font-medium text-neutral-900 underline-offset-2 hover:underline">
+                                    Ubah <span class="sr-only">{chart.name}</span>
+                                </Link>
+                                <button type="button" onclick={() => remove(chart)}
+                                    class="ml-3 font-medium text-red-700 underline-offset-2 hover:underline">
+                                    Hapus <span class="sr-only">{chart.name}</span>
+                                </button>
+                            </td>
+                        </tr>
+                    {/each}
+                </tbody>
+            </table>
+        </div>
+    {/if}
+</AdminLayout>

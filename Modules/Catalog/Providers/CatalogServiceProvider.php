@@ -15,6 +15,7 @@ use Modules\Catalog\Domain\Exceptions\InvalidProductImage;
 use Modules\Catalog\Domain\Exceptions\InvalidStatusTransition;
 use Modules\Catalog\Domain\Exceptions\InvalidVariantSelection;
 use Modules\Catalog\Domain\Exceptions\ProductCannotBeActivated;
+use Modules\Catalog\Domain\Exceptions\SizeChartInUse;
 
 final class CatalogServiceProvider extends ServiceProvider
 {
@@ -54,6 +55,10 @@ final class CatalogServiceProvider extends ServiceProvider
 
             $handler->renderable(function (InvalidCategoryChange $e, Request $request) {
                 throw ValidationException::withMessages([$e->field => $e->getMessage()]);
+            });
+
+            $handler->renderable(function (SizeChartInUse $e, Request $request) {
+                throw ValidationException::withMessages(['size_chart' => $e->getMessage()]);
             });
 
             $handler->renderable(function (InvalidProductImage $e, Request $request) {
