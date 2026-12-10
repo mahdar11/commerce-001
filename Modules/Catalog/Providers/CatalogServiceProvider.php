@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Domain\Enums\ActivationRequirement;
+use Modules\Catalog\Domain\Exceptions\AttributeValueInUse;
 use Modules\Catalog\Domain\Exceptions\InvalidCategoryChange;
 use Modules\Catalog\Domain\Exceptions\InvalidProductImage;
 use Modules\Catalog\Domain\Exceptions\InvalidStatusTransition;
@@ -55,6 +56,10 @@ final class CatalogServiceProvider extends ServiceProvider
 
             $handler->renderable(function (InvalidCategoryChange $e, Request $request) {
                 throw ValidationException::withMessages([$e->field => $e->getMessage()]);
+            });
+
+            $handler->renderable(function (AttributeValueInUse $e, Request $request) {
+                throw ValidationException::withMessages(['attribute_value' => $e->getMessage()]);
             });
 
             $handler->renderable(function (SizeChartInUse $e, Request $request) {
