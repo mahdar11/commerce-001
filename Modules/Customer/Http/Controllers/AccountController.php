@@ -22,6 +22,7 @@ final class AccountController
                 'email' => $customer->email,
                 'phone' => $customer->phone,
                 'group' => $customer->group()->value,
+                'email_verified' => $customer->hasVerifiedEmail(),
             ],
         ]);
     }

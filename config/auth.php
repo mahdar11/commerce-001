@@ -123,6 +123,11 @@ return [
     |
     */
 
+    // Link verifikasi email pembeli berlaku 24 jam (menit).
+    'verification' => [
+        'expire' => 1440,
+    ],
+
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
 ];

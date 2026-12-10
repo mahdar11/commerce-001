@@ -169,7 +169,7 @@ it('shows the account page to the customer', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('Customer/Account/Show')
-            ->where('customer', ['name' => 'Siti Aminah', 'email' => 'siti@example.com', 'phone' => $customer->phone, 'group' => 'retail'])
+            ->where('customer', ['name' => 'Siti Aminah', 'email' => 'siti@example.com', 'phone' => $customer->phone, 'group' => 'retail', 'email_verified' => true])
         );
 });
 

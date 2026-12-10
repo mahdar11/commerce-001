@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Infrastructure\Models;
 
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use Modules\Customer\Database\Factories\CustomerFactory;
 use Modules\Customer\Domain\Enums\CustomerGroupCode;
+use Modules\Customer\Infrastructure\Notifications\ResetCustomerPassword;
+use Modules\Customer\Infrastructure\Notifications\VerifyCustomerEmail;
 
 /**
  * Pembeli (guard web).
@@ -24,10 +28,10 @@ use Modules\Customer\Domain\Enums\CustomerGroupCode;
  * @property string $password
  * @property-read CustomerGroup $customerGroup
  */
-final class Customer extends Authenticatable
+final class Customer extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<CustomerFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, Notifiable, SoftDeletes;
 
     protected $table = 'customers';
 
@@ -64,6 +68,19 @@ final class Customer extends Authenticatable
     public function group(): CustomerGroupCode
     {
         return CustomerGroupCode::from($this->customerGroup->code);
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new VerifyCustomerEmail);
+    }
+
+    /**
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetCustomerPassword($token));
     }
 
     protected static function newFactory(): CustomerFactory
