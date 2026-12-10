@@ -13,6 +13,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Customer\Domain\Contracts\PriceGroups;
+use Modules\Customer\Domain\Exceptions\AddressLimitReached;
 use Modules\Customer\Domain\Exceptions\InvalidResellerApplication;
 use Modules\Customer\Infrastructure\Services\EloquentPriceGroups;
 
@@ -33,6 +34,9 @@ final class CustomerServiceProvider extends ServiceProvider
             if ($handler instanceof Handler) {
                 $handler->renderable(function (InvalidResellerApplication $e) {
                     throw ValidationException::withMessages(['application' => $e->getMessage()]);
+                });
+                $handler->renderable(function (AddressLimitReached $e) {
+                    throw ValidationException::withMessages(['address' => $e->getMessage()]);
                 });
             }
         });

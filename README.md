@@ -79,6 +79,16 @@ $admin->assignRole('super-admin');
 
 Login di `/admin/login`. Karena panel admin wajib 2FA (TOTP), admin baru diarahkan ke `/admin/two-factor/setup` untuk memindai QR dan mengonfirmasi kode sebelum masuk dasbor.
 
+### Data kecamatan dan kode JNE
+
+Alamat pembeli memilih kecamatan dari tabel `shipping_locations`, yang menentukan kode tujuan JNE. Data ini diimpor dari CSV (sumbernya file kode lokasi dari JNE) dan aman diimpor ulang:
+
+```bash
+php artisan shipping:import-locations /path/ke/lokasi-jne.csv
+```
+
+Header CSV: `province,city,district,postal_code,jne_destination_code` (kolom ke-6 `jne_origin_code` opsional). Baris yang tidak valid dilewati dan dilaporkan nomor barisnya.
+
 ### Email development (Brevo)
 
 Tanpa pengaturan apa pun, email ditulis ke `storage/logs/laravel.log` (`MAIL_MAILER=log`). Untuk mengirim sungguhan lewat Brevo:
