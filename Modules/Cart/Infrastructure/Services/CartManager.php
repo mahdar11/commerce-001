@@ -255,7 +255,7 @@ final class CartManager
             throw CartItemRejected::unavailable();
         }
 
-        return $price->amount;
+        return $price->price->amount;
     }
 
     private function maxQty(): int

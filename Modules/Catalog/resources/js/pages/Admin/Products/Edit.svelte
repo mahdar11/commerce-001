@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { page, router, useForm } from '@inertiajs/svelte';
+    import { Link, page, router, useForm } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
     import type { AdminSharedProps } from '@/types/admin';
     import ProductForm from '../../../components/ProductForm.svelte';
@@ -29,6 +29,9 @@
     // Hanya untuk tampilan; server tetap memeriksa izin catalog.price.
     let canEditPrice = $derived(
         ($page.props as unknown as AdminSharedProps).auth?.admin?.permissions.includes('catalog.price') ?? false,
+    );
+    let canEditResellerPrice = $derived(
+        ($page.props as unknown as AdminSharedProps).auth?.admin?.permissions.includes('resellers.price') ?? false,
     );
 
     // svelte-ignore state_referenced_locally
@@ -98,7 +101,14 @@
     <ProductImages productId={product.id} {images} {variants} error={errors.image} />
 
     <section aria-labelledby="variants-heading" class="grid gap-3">
-        <h2 id="variants-heading" class="text-lg font-semibold text-neutral-900">Varian ({variants.length})</h2>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="variants-heading" class="text-lg font-semibold text-neutral-900">Varian ({variants.length})</h2>
+            {#if canEditResellerPrice && variants.length > 0}
+                <Link href="/admin/products/{product.id}/group-prices" class="text-sm font-medium text-neutral-900 underline underline-offset-2">
+                    Atur harga reseller
+                </Link>
+            {/if}
+        </div>
         {#if variants.length === 0}
             <p class="rounded-lg border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
                 Belum ada varian. Buat dari pilihan ukuran dan warna di bawah.

@@ -12,10 +12,17 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\Customer\Domain\Contracts\PriceGroups;
 use Modules\Customer\Domain\Exceptions\InvalidResellerApplication;
+use Modules\Customer\Infrastructure\Services\EloquentPriceGroups;
 
 final class CustomerServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->scoped(PriceGroups::class, EloquentPriceGroups::class);
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');

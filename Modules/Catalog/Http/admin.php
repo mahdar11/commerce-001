@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Catalog\Http\Controllers\Admin\ActivateProductController;
 use Modules\Catalog\Http\Controllers\Admin\AttributeController;
 use Modules\Catalog\Http\Controllers\Admin\CategoryController;
+use Modules\Catalog\Http\Controllers\Admin\GroupPriceController;
 use Modules\Catalog\Http\Controllers\Admin\ProductController;
 use Modules\Catalog\Http\Controllers\Admin\ProductImageController;
 use Modules\Catalog\Http\Controllers\Admin\SizeChartController;
@@ -28,4 +29,13 @@ Route::middleware(['web', 'auth:admin', 'admin.2fa', 'admin.permission:catalog.m
         Route::put('products/{product}/images/order', [ProductImageController::class, 'reorder'])->name('products.images.reorder');
         Route::patch('images/{image}', [ProductImageController::class, 'update'])->name('images.update');
         Route::delete('images/{image}', [ProductImageController::class, 'destroy'])->name('images.destroy');
+    });
+
+// FSD §8: harga reseller = Super Admin dan Admin Katalog (izin resellers.price), terpisah dari catalog.price.
+Route::middleware(['web', 'auth:admin', 'admin.2fa', 'admin.permission:resellers.price'])
+    ->prefix('admin')
+    ->name('admin.catalog.')
+    ->group(function () {
+        Route::get('products/{product}/group-prices', [GroupPriceController::class, 'edit'])->name('products.group-prices.edit');
+        Route::put('products/{product}/group-prices', [GroupPriceController::class, 'update'])->name('products.group-prices.update');
     });
