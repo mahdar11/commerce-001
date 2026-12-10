@@ -82,9 +82,19 @@ XENDIT_CALLBACK_TOKEN=
 
 ## Status & langkah berikutnya
 
-Desain selesai (PRD, FSD, ERD). Belum ada kode.
+Desain selesai (PRD, FSD, ERD). Update terakhir: 2026-12-10 (`main` @ `17e9ed1`).
 
-1. Fase 0 (minggu 1–2): scaffold Laravel 12 + modul + Inertia/Svelte 5 SSR, Docker (Postgres, Redis), Pest/Larastan/Pint/ESLint/Vitest, arch test, CI GitHub Actions, modul Identity (login, RBAC admin, 2FA).
+Sudah ada:
+- Scaffold Laravel 12 modular (`Modules/Identity`, `Modules/SharedKernel`), Inertia/Svelte 5 SSR, Tailwind, Vite.
+- Tooling: Pest + `tests/Arch`, Larastan, Pint, ESLint, Vitest, CI GitHub Actions (`.github/workflows/ci.yml`, Postgres 16 + Redis 7).
+- Modul Identity: login admin, 2FA TOTP wajib untuk admin, RBAC via spatie/laravel-permission (FR-02, AC-11).
+
+Keputusan: development lokal tanpa Docker. Postgres 16 dan Redis 7 dipasang langsung di mesin (lihat README).
+
+Belum ada:
+- Modul Catalog, Inventory, dan modul lain di luar Identity/SharedKernel.
+
+1. Fase 0 (minggu 1–2): selesai.
 2. Fase 1A (minggu 3–5): Catalog + Inventory, mulai dari AC-01 (reservasi stok tanpa overselling).
 3. Fase 1B (minggu 6–8): Cart, Checkout, Xendit, harga reseller.
 4. Fase 1C (minggu 9–11): JNE (tarif, resi, label, tracking), Order, panel admin, email.
