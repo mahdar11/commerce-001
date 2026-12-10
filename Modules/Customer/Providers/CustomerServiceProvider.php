@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Modules\Customer\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Modules\Customer\Domain\Exceptions\InvalidResellerApplication;
 
 final class CustomerServiceProvider extends ServiceProvider
 {
@@ -16,6 +20,15 @@ final class CustomerServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
         $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
+        $this->loadRoutesFrom(__DIR__.'/../Http/admin.php');
+
+        $this->callAfterResolving(ExceptionHandler::class, function (ExceptionHandler $handler): void {
+            if ($handler instanceof Handler) {
+                $handler->renderable(function (InvalidResellerApplication $e) {
+                    throw ValidationException::withMessages(['application' => $e->getMessage()]);
+                });
+            }
+        });
 
         // FSD §10: login 5/menit per email+IP, sama dengan admin (AC-11).
         RateLimiter::for('customer-login', fn (Request $request) => Limit::perMinute(5)->by(
