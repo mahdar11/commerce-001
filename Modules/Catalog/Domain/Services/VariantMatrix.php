@@ -63,9 +63,17 @@ final class VariantMatrix
             $groups[$option->attributeCode][] = $option;
         }
 
-        uksort($groups, fn (string $a, string $b): int => self::rank($a) <=> self::rank($b) ?: strcmp($a, $b));
+        uksort($groups, self::compareAttributes(...));
 
         return array_values($groups);
+    }
+
+    /**
+     * Urutan atribut di SKU dan label varian: warna, ukuran, lalu kode atribut lain secara alfabet.
+     */
+    public static function compareAttributes(string $a, string $b): int
+    {
+        return self::rank($a) <=> self::rank($b) ?: strcmp($a, $b);
     }
 
     private static function rank(string $attributeCode): int

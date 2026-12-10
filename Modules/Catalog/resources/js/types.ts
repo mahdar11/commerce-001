@@ -20,3 +20,20 @@ export interface AdminProductRow {
     category: string | null;
     variants_count: number;
 }
+
+export interface AdminVariantRow {
+    id: number;
+    sku: string;
+    label: string;
+    price: number;
+    compare_at_price: number | null;
+    weight_g: number;
+    status: 'active' | 'inactive';
+}
+
+export interface AttributeOption {
+    id: number;
+    code: string;
+    name: string;
+    values: { id: number; value: string; label: string }[];
+}

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Modules\Catalog\Database\Seeders\CatalogAttributeSeeder;
 use Modules\Identity\Database\Seeders\AdminRbacSeeder;
 
 class DatabaseSeeder extends Seeder
@@ -12,6 +13,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(AdminRbacSeeder::class);
+        $this->call([
+            AdminRbacSeeder::class,
+            CatalogAttributeSeeder::class,
+        ]);
     }
 }

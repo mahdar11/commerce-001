@@ -1,8 +1,11 @@
 <script lang="ts">
-    import { router, useForm } from '@inertiajs/svelte';
+    import { page, router, useForm } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
+    import type { AdminSharedProps } from '@/types/admin';
     import ProductForm from '../../../components/ProductForm.svelte';
-    import type { ProductFormData, ProductFormOptions } from '../../../types';
+    import VariantGenerator from '../../../components/VariantGenerator.svelte';
+    import VariantRow from '../../../components/VariantRow.svelte';
+    import type { AdminVariantRow, AttributeOption, ProductFormData, ProductFormOptions } from '../../../types';
 
     interface Props {
         product: ProductFormData & {
@@ -14,10 +17,17 @@
         };
         activation: { can_activate: boolean; missing: string[] };
         options: ProductFormOptions;
+        variants: AdminVariantRow[];
+        attributes: AttributeOption[];
         errors?: { activation?: string };
     }
 
-    let { product, activation, options, errors = {} }: Props = $props();
+    let { product, activation, options, variants, attributes, errors = {} }: Props = $props();
+
+    // Hanya untuk tampilan; server tetap memeriksa izin catalog.price.
+    let canEditPrice = $derived(
+        ($page.props as unknown as AdminSharedProps).auth?.admin?.permissions.includes('catalog.price') ?? false,
+    );
 
     // svelte-ignore state_referenced_locally
     const form = useForm<ProductFormData>({
@@ -82,4 +92,35 @@
             {/if}
         </aside>
     </div>
+
+    <section aria-labelledby="variants-heading" class="grid gap-3">
+        <h2 id="variants-heading" class="text-lg font-semibold text-neutral-900">Varian ({variants.length})</h2>
+        {#if variants.length === 0}
+            <p class="rounded-lg border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
+                Belum ada varian. Buat dari pilihan ukuran dan warna di bawah.
+            </p>
+        {:else}
+            <div class="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
+                <table class="w-full text-left text-sm">
+                    <thead class="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
+                        <tr>
+                            <th scope="col" class="px-4 py-3 font-medium">SKU</th>
+                            <th scope="col" class="px-4 py-3 font-medium">Harga (Rp)</th>
+                            <th scope="col" class="px-4 py-3 font-medium">Harga coret (Rp)</th>
+                            <th scope="col" class="px-4 py-3 font-medium">Berat (g)</th>
+                            <th scope="col" class="px-4 py-3 font-medium">Status</th>
+                            <th scope="col" class="px-4 py-3"><span class="sr-only">Aksi</span></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-neutral-100">
+                        {#each variants as variant (variant.id)}
+                            <VariantRow {variant} {canEditPrice} />
+                        {/each}
+                    </tbody>
+                </table>
+            </div>
+        {/if}
+    </section>
+
+    <VariantGenerator productId={product.id} {attributes} canSetPrice={canEditPrice} />
 </AdminLayout>

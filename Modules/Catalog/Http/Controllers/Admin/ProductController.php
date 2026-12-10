@@ -70,6 +70,8 @@ final class ProductController
                 'can_activate' => $status->canTransitionTo(ProductStatus::Active),
                 'missing' => array_map(fn (ActivationRequirement $r) => $r->label(), $activator->missingFor($product)),
             ],
+            'variants' => $this->query->variantsFor($product),
+            'attributes' => $this->query->attributeOptions(),
             'options' => $this->query->formOptions(),
         ]);
     }

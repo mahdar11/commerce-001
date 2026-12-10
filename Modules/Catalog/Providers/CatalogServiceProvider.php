@@ -11,6 +11,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Domain\Enums\ActivationRequirement;
 use Modules\Catalog\Domain\Exceptions\InvalidStatusTransition;
+use Modules\Catalog\Domain\Exceptions\InvalidVariantSelection;
 use Modules\Catalog\Domain\Exceptions\ProductCannotBeActivated;
 
 final class CatalogServiceProvider extends ServiceProvider
@@ -43,6 +44,10 @@ final class CatalogServiceProvider extends ServiceProvider
 
             $handler->renderable(function (InvalidStatusTransition $e, Request $request) {
                 throw ValidationException::withMessages(['activation' => $e->getMessage()]);
+            });
+
+            $handler->renderable(function (InvalidVariantSelection $e, Request $request) {
+                throw ValidationException::withMessages(['variants' => $e->getMessage()]);
             });
         });
     }
