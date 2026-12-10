@@ -47,6 +47,8 @@
         <env name="JNE_USERNAME" value="" force="true"/>
         <env name="JNE_API_KEY" value="" force="true"/>
         <env name="JNE_ORIGIN_CODE" value="" force="true"/>
+        <env name="XENDIT_SECRET_KEY" value="" force="true"/>
+        <env name="XENDIT_CALLBACK_TOKEN" value="" force="true"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

@@ -39,6 +39,14 @@ return [
         'timeout' => 5,
     ],
 
+    // Xendit Invoice API (FSD §5). Mode test memakai secret key xnd_development_...
+    'xendit' => [
+        'base_url' => env('XENDIT_BASE_URL', 'https://api.xendit.co'),
+        'secret_key' => env('XENDIT_SECRET_KEY'),
+        'callback_token' => env('XENDIT_CALLBACK_TOKEN'),
+        'timeout' => 10,
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

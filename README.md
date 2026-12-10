@@ -108,6 +108,17 @@ Kode di file ini sengaja palsu (`DEV00001` dst.) sehingga tidak tertukar dengan 
 
 Untuk lokal tanpa akun API JNE, tambahkan `SHIPPING_DRIVER=flat` di `.env`, lalu `php artisan config:clear`. Tarif JNE di-cache 12 jam (`jne:tariff:{asal}:{tujuan}:{kg}`).
 
+### Pembayaran (Xendit)
+
+Checkout membuat invoice lewat Xendit Invoice API dan mengembalikan `payment_url`. Isi di `.env` lokal (jangan di-commit), dari dashboard Xendit mode **Test**:
+
+```
+XENDIT_SECRET_KEY=xnd_development_...   # Settings → API Keys (Secret key, izin Money-in write)
+XENDIT_CALLBACK_TOKEN=...               # Settings → Callbacks → Verification token
+```
+
+Tanpa `XENDIT_SECRET_KEY`, order tetap dibuat tetapi `payment_url` kosong dengan pesan "Link pembayaran belum bisa dibuat". Pembeli bisa meminta link lagi lewat `POST /api/v1/orders/{ulid}/payment`; invoice aktif dipakai ulang dan invoice baru hanya berlaku sampai batas bayar order.
+
 ### Email development (Brevo)
 
 Tanpa pengaturan apa pun, email ditulis ke `storage/logs/laravel.log` (`MAIL_MAILER=log`). Untuk mengirim sungguhan lewat Brevo:

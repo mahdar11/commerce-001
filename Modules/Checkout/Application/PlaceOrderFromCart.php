@@ -19,6 +19,9 @@ use Modules\Inventory\Domain\Contracts\StockLine;
 use Modules\Order\Domain\Contracts\NewOrder;
 use Modules\Order\Domain\Contracts\NewOrderLine;
 use Modules\Order\Domain\Contracts\PlacesOrders;
+use Modules\Payment\Domain\Contracts\Exceptions\PaymentNotAllowed;
+use Modules\Payment\Domain\Contracts\Exceptions\PaymentUnavailable;
+use Modules\Payment\Domain\Contracts\StartsPayments;
 use Modules\SharedKernel\Domain\ValueObjects\Money;
 use Modules\Shipping\Domain\Contracts\Exceptions\ShippingUnavailable;
 use Modules\Shipping\Domain\Contracts\Shipments;
@@ -30,7 +33,7 @@ use Modules\Shipping\Domain\Contracts\ShippingQuoter;
  * PriceResolver, ongkir dari kurir. Order, reservasi stok, dan snapshot pengiriman dalam satu
  * transaksi: satu gagal, semua batal (AC-01).
  *
- * @phpstan-type CheckoutResult array{ulid: string, number: string, status: string, subtotal: int, discount_total: int, shipping_cost: int, insurance_cost: int, grand_total: int, payment_expires_at: string, payment_url: null}
+ * @phpstan-type CheckoutResult array{ulid: string, number: string, status: string, subtotal: int, discount_total: int, shipping_cost: int, insurance_cost: int, grand_total: int, payment_expires_at: string, payment_url: string|null, payment_error: string|null}
  */
 final class PlaceOrderFromCart
 {
@@ -44,6 +47,7 @@ final class PlaceOrderFromCart
         private readonly PlacesOrders $orders,
         private readonly ReservesStock $stock,
         private readonly Shipments $shipments,
+        private readonly StartsPayments $payments,
         private readonly Config $config,
     ) {}
 
@@ -108,6 +112,14 @@ final class PlaceOrderFromCart
             return $placed;
         });
 
+        // Setelah commit: order tetap ada walau Xendit gagal; pembeli bisa meminta link lagi dari halaman pesanan.
+        try {
+            $link = $this->payments->linkFor($placed->id);
+            [$paymentUrl, $paymentError] = [$link->url, null];
+        } catch (PaymentUnavailable|PaymentNotAllowed $e) {
+            [$paymentUrl, $paymentError] = [null, PaymentUnavailable::gateway()->getMessage()];
+        }
+
         return [
             'ulid' => $placed->ulid,
             'number' => $placed->number,
@@ -118,8 +130,8 @@ final class PlaceOrderFromCart
             'insurance_cost' => $order->insuranceCost->amount,
             'grand_total' => $placed->grandTotal->amount,
             'payment_expires_at' => $expiresAt->toIso8601String(),
-            // Link bayar Xendit menyusul (PR Payment).
-            'payment_url' => null,
+            'payment_url' => $paymentUrl,
+            'payment_error' => $paymentError,
         ];
     }
 
