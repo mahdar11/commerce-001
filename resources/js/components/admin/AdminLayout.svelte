@@ -18,6 +18,7 @@
         { href: '/admin/categories', label: 'Kategori', permission: 'catalog.manage' },
         { href: '/admin/size-charts', label: 'Size chart', permission: 'catalog.manage' },
         { href: '/admin/attributes', label: 'Atribut', permission: 'catalog.manage' },
+        { href: '/admin/resellers', label: 'Reseller', permission: 'resellers.approve' },
     ];
 
     let shared = $derived($page.props as unknown as AdminSharedProps);

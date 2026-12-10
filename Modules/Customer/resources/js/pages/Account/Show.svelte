@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { page, router } from '@inertiajs/svelte';
+    import { Link, page, router } from '@inertiajs/svelte';
 
     interface Props {
         customer: { name: string; email: string; phone: string | null; group: 'retail' | 'reseller'; email_verified: boolean };
@@ -48,4 +48,8 @@
         <dt class="text-neutral-600">Jenis akun</dt>
         <dd class="text-neutral-900">{customer.group === 'reseller' ? 'Reseller' : 'Retail'}</dd>
     </dl>
+
+    <Link href="/account/reseller" class="text-sm font-medium text-neutral-900 underline underline-offset-2">
+        {customer.group === 'reseller' ? 'Status reseller' : 'Ajukan jadi reseller'}
+    </Link>
 </main>
