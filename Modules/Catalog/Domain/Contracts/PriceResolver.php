@@ -18,4 +18,13 @@ interface PriceResolver
      * @return array<int, UnitPrice> dikunci variant id; varian yang tidak ada tidak ikut
      */
     public function unitPrices(array $lines, ?int $customerId): array;
+
+    /**
+     * Harga retail dan tier grup per varian, untuk halaman produk. Varian yang tidak ada dilewati.
+     *
+     * @param  list<int>  $variantIds
+     * @param  int|null  $customerId  pembeli yang login; null untuk tamu (tanpa tier)
+     * @return array<int, PriceTable> dikunci variant id
+     */
+    public function priceTables(array $variantIds, ?int $customerId): array;
 }

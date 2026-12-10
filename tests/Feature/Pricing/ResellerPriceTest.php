@@ -11,22 +11,8 @@ use Modules\Catalog\Infrastructure\Models\Product;
 use Modules\Catalog\Infrastructure\Models\ProductVariant;
 use Modules\Customer\Domain\Contracts\PriceGroups;
 use Modules\Customer\Infrastructure\Models\Customer;
-use Modules\Customer\Infrastructure\Models\CustomerGroup;
 use Modules\Customer\Infrastructure\Models\ResellerApplication;
 use Modules\Inventory\Infrastructure\Models\InventoryStock;
-
-/** Tier harga grup reseller untuk varian: [min_qty => harga]. */
-function resellerTiers(ProductVariant $variant, array $tiers): void
-{
-    $groupId = CustomerGroup::where('code', 'reseller')->value('id');
-
-    foreach ($tiers as $minQty => $price) {
-        DB::table('variant_group_prices')->insert([
-            'variant_id' => $variant->id, 'customer_group_id' => $groupId, 'min_qty' => $minQty, 'price' => $price,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-    }
-}
 
 /** Dua ukuran dari satu produk, retail Rp150.000, tier reseller Rp120.000 (≥1) dan Rp110.000 (≥12). */
 function gamisSizes(): array
@@ -170,4 +156,17 @@ it('lets the database keep one price per tier and refuse invalid tiers', functio
         ->toThrow(QueryException::class, 'variant_group_prices_min_qty_check')
         ->and($attempt(fn () => resellerTiers($variant, [5 => -1])))
         ->toThrow(QueryException::class, 'variant_group_prices_price_check');
+});
+
+it('leaves out of the price table a tier that costs more than retail', function () {
+    $variant = sellableVariant(price: 100_000);
+    resellerTiers($variant, [1 => 120_000, 6 => 95_000]);
+
+    $table = app(PriceResolver::class)->priceTables([$variant->id], Customer::factory()->reseller()->create()->id)[$variant->id];
+
+    expect($table->tiers)->toHaveCount(1)
+        ->and($table->tiers[0]->minQty)->toBe(6)
+        ->and($table->unitPriceFor(1)->amount)->toBe(100_000)
+        ->and($table->unitPriceFor(6)->amount)->toBe(95_000)
+        ->and($table->priceGroup)->toBe('reseller');
 });

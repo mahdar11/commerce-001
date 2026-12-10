@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Modules\Customer\Infrastructure\Models\Customer;
 use Modules\Identity\Infrastructure\Models\AdminUser;
 
 class HandleInertiaRequests extends Middleware
@@ -45,6 +46,10 @@ class HandleInertiaRequests extends Middleware
                     'name' => $admin->name,
                     'email' => $admin->email,
                     'permissions' => $admin->getAllPermissions()->pluck('name')->values()->all(),
+                ] : null,
+                // Header storefront: tautan Akun atau Masuk. Hanya nama, tanpa email.
+                'customer' => ($customer = $request->user('web')) instanceof Customer ? [
+                    'name' => $customer->name,
                 ] : null,
             ],
             'flash' => fn () => [
