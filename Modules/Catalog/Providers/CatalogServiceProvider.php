@@ -14,20 +14,21 @@ use Modules\Catalog\Domain\Contracts\VariantDirectory;
 use Modules\Catalog\Domain\Enums\ActivationRequirement;
 use Modules\Catalog\Domain\Exceptions\AttributeValueInUse;
 use Modules\Catalog\Domain\Exceptions\InvalidCategoryChange;
+use Modules\Catalog\Domain\Exceptions\InvalidGroupPrice;
 use Modules\Catalog\Domain\Exceptions\InvalidProductImage;
 use Modules\Catalog\Domain\Exceptions\InvalidStatusTransition;
 use Modules\Catalog\Domain\Exceptions\InvalidVariantSelection;
 use Modules\Catalog\Domain\Exceptions\ProductCannotBeActivated;
 use Modules\Catalog\Domain\Exceptions\SizeChartInUse;
 use Modules\Catalog\Infrastructure\Services\EloquentVariantDirectory;
-use Modules\Catalog\Infrastructure\Services\RetailPriceResolver;
+use Modules\Catalog\Infrastructure\Services\TieredPriceResolver;
 
 final class CatalogServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->bind(VariantDirectory::class, EloquentVariantDirectory::class);
-        $this->app->bind(PriceResolver::class, RetailPriceResolver::class);
+        $this->app->bind(PriceResolver::class, TieredPriceResolver::class);
     }
 
     public function boot(): void
@@ -74,6 +75,10 @@ final class CatalogServiceProvider extends ServiceProvider
 
             $handler->renderable(function (SizeChartInUse $e, Request $request) {
                 throw ValidationException::withMessages(['size_chart' => $e->getMessage()]);
+            });
+
+            $handler->renderable(function (InvalidGroupPrice $e, Request $request) {
+                throw ValidationException::withMessages([$e->field => $e->getMessage()]);
             });
 
             $handler->renderable(function (InvalidProductImage $e, Request $request) {

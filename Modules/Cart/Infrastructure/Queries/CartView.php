@@ -56,7 +56,7 @@ final class CartView
         foreach ($items as $item) {
             $snapshot = $snapshots[$item->variant_id] ?? null;
             $stock = $available[$item->variant_id] ?? 0;
-            $unit = isset($prices[$item->variant_id]) ? $prices[$item->variant_id]->amount : $item->added_unit_price;
+            $unit = isset($prices[$item->variant_id]) ? $prices[$item->variant_id]->price->amount : $item->added_unit_price;
 
             $status = match (true) {
                 $snapshot === null || ! $snapshot->purchasable => 'unavailable',
