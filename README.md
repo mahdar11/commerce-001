@@ -79,6 +79,31 @@ $admin->assignRole('super-admin');
 
 Login di `/admin/login`. Karena panel admin wajib 2FA (TOTP), admin baru diarahkan ke `/admin/two-factor/setup` untuk memindai QR dan mengonfirmasi kode sebelum masuk dasbor.
 
+### Email development (Brevo)
+
+Tanpa pengaturan apa pun, email ditulis ke `storage/logs/laravel.log` (`MAIL_MAILER=log`). Untuk mengirim sungguhan lewat Brevo:
+
+1. Di Brevo, buka **Senders, Domains & Dedicated IPs** dan verifikasi alamat pengirim (cukup satu alamat email untuk development; untuk produksi verifikasi domain beserta DKIM/DMARC).
+2. Buka **SMTP & API > SMTP**, buat **SMTP key**, dan catat SMTP login-nya.
+3. Isi `.env` lokal (jangan di-commit):
+
+   ```
+   MAIL_MAILER=smtp
+   MAIL_HOST=smtp-relay.brevo.com
+   MAIL_PORT=587
+   MAIL_USERNAME=<SMTP login Brevo>
+   MAIL_PASSWORD=<SMTP key>
+   MAIL_FROM_ADDRESS=<alamat pengirim terverifikasi>
+   ```
+
+4. `php artisan config:clear`, lalu kirim email uji ke alamat Anda sendiri:
+
+   ```bash
+   php artisan tinker --execute "Mail::raw('Tes email dari toko.', fn (\$m) => \$m->to('alamat-anda@example.com')->subject('Tes Brevo'));"
+   ```
+
+Test otomatis dan CI selalu memakai mailer `array` (lihat `phpunit.xml`), jadi tidak pernah mengirim lewat Brevo. Paket gratis Brevo dibatasi sekitar 300 email per hari.
+
 ## Perintah kualitas
 
 Sama dengan yang dijalankan CI (`.github/workflows/ci.yml`):
