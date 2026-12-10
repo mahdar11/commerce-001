@@ -44,3 +44,36 @@ export interface AdminProductImage {
     alt: string;
     variant_id: number | null;
 }
+
+export type CategoryGender = 'women' | 'men' | 'kids' | 'unisex';
+
+export const categoryGenderLabels: Record<CategoryGender, string> = {
+    women: 'Wanita',
+    men: 'Pria',
+    kids: 'Anak',
+    unisex: 'Unisex',
+};
+
+export interface CategoryFormData {
+    name: string;
+    slug: string;
+    parent_id: number | null;
+    gender: CategoryGender;
+    sort_order: number | string;
+    is_active: boolean;
+    requires_size_chart: boolean;
+}
+
+export interface AdminCategoryRow {
+    id: number;
+    name: string;
+    slug: string;
+    label: string;
+    depth: number;
+    parent_id: number | null;
+    gender: CategoryGender;
+    sort_order: number;
+    is_active: boolean;
+    requires_size_chart: boolean;
+    products_count: number;
+}

@@ -15,6 +15,7 @@
     const navigation = [
         { href: '/admin', label: 'Dasbor', permission: 'admin.access' },
         { href: '/admin/products', label: 'Produk', permission: 'catalog.manage' },
+        { href: '/admin/categories', label: 'Kategori', permission: 'catalog.manage' },
     ];
 
     let shared = $derived($page.props as unknown as AdminSharedProps);
