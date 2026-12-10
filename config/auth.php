@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\User;
+use Modules\Customer\Infrastructure\Models\Customer;
 use Modules\Identity\Infrastructure\Models\AdminUser;
 
 return [
@@ -70,7 +70,7 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', User::class),
+            'model' => Customer::class,
         ],
 
         'admins' => [

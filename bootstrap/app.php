@@ -4,6 +4,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Modules\Identity\Http\Middleware\EnsureAdminTwoFactorIsConfirmed;
 use Modules\Identity\Http\Middleware\RequireAdminPermission;
 
@@ -17,6 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleInertiaRequests::class,
         ]);
+
+        // Admin dan pembeli punya halaman login sendiri; route login bernama "login" milik Fortify (admin).
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin', 'admin/*') ? route('login') : route('customer.login'));
+        $middleware->redirectUsersTo(fn (Request $request) => $request->is('admin', 'admin/*') ? '/admin' : route('customer.account'));
 
         $middleware->alias([
             'admin.2fa' => EnsureAdminTwoFactorIsConfirmed::class,
