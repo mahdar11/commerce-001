@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Catalog\Http\Controllers\Admin\ActivateProductController;
+use Modules\Catalog\Http\Controllers\Admin\AttributeController;
 use Modules\Catalog\Http\Controllers\Admin\CategoryController;
 use Modules\Catalog\Http\Controllers\Admin\ProductController;
 use Modules\Catalog\Http\Controllers\Admin\ProductImageController;
@@ -15,6 +16,10 @@ Route::middleware(['web', 'auth:admin', 'admin.2fa', 'admin.permission:catalog.m
     ->group(function () {
         Route::resource('products', ProductController::class)->except(['show', 'destroy']);
         Route::resource('categories', CategoryController::class)->except(['show']);
+        Route::get('attributes', [AttributeController::class, 'index'])->name('attributes.index');
+        Route::post('attributes/{attribute}/values', [AttributeController::class, 'storeValue'])->name('attributes.values.store');
+        Route::patch('attribute-values/{attributeValue}', [AttributeController::class, 'updateValue'])->name('attribute-values.update');
+        Route::delete('attribute-values/{attributeValue}', [AttributeController::class, 'destroyValue'])->name('attribute-values.destroy');
         Route::resource('size-charts', SizeChartController::class)->except(['show'])->parameters(['size-charts' => 'sizeChart']);
         Route::post('products/{product}/activate', ActivateProductController::class)->name('products.activate');
         Route::post('products/{product}/variants', [VariantController::class, 'store'])->name('products.variants.store');

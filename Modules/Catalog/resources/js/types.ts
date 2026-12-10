@@ -91,3 +91,20 @@ export interface AdminSizeChartRow {
     sizes: string[];
     products_count: number;
 }
+
+export interface AdminAttributeValue {
+    id: number;
+    value: string;
+    label: string;
+    hex_color: string | null;
+    sort_order: number;
+    variants_count: number;
+}
+
+export interface AdminAttribute {
+    id: number;
+    code: string;
+    name: string;
+    type: 'select' | 'swatch';
+    values: AdminAttributeValue[];
+}
