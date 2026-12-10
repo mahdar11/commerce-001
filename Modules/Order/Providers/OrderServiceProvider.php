@@ -14,9 +14,11 @@ use Modules\Order\Domain\Contracts\OrderLifecycle;
 use Modules\Order\Domain\Contracts\OrderSummaries;
 use Modules\Order\Domain\Contracts\PayableOrders;
 use Modules\Order\Domain\Contracts\PlacesOrders;
+use Modules\Order\Domain\Contracts\SalesRanking;
 use Modules\Order\Domain\Contracts\ShippableOrders;
 use Modules\Order\Infrastructure\Services\EloquentOrderSummaries;
 use Modules\Order\Infrastructure\Services\EloquentPayableOrders;
+use Modules\Order\Infrastructure\Services\EloquentSalesRanking;
 use Modules\Order\Infrastructure\Services\EloquentShippableOrders;
 use Modules\Order\Infrastructure\Services\OrderPlacer;
 use Modules\Order\Infrastructure\Services\StateMachineOrderLifecycle;
@@ -30,6 +32,7 @@ final class OrderServiceProvider extends ServiceProvider
         $this->app->bind(ShippableOrders::class, EloquentShippableOrders::class);
         $this->app->bind(OrderSummaries::class, EloquentOrderSummaries::class);
         $this->app->bind(OrderLifecycle::class, StateMachineOrderLifecycle::class);
+        $this->app->bind(SalesRanking::class, EloquentSalesRanking::class);
     }
 
     public function boot(): void

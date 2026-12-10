@@ -4,6 +4,8 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Modules\Catalog\Domain\Contracts\CategoryMenu;
+use Modules\Catalog\Domain\Contracts\MenuCategory;
 use Modules\Customer\Infrastructure\Models\Customer;
 use Modules\Identity\Infrastructure\Models\AdminUser;
 
@@ -51,6 +53,10 @@ class HandleInertiaRequests extends Middleware
                 'customer' => ($customer = $request->user('web')) instanceof Customer ? [
                     'name' => $customer->name,
                 ] : null,
+            ],
+            // Menu kategori di header toko; panel admin tidak memakainya.
+            'store' => fn () => $request->is('admin', 'admin/*') ? null : [
+                'categories' => array_map(fn (MenuCategory $category) => $category->toArray(), app(CategoryMenu::class)->tree()),
             ],
             'flash' => fn () => [
                 'success' => $request->session()->get('flash.success'),

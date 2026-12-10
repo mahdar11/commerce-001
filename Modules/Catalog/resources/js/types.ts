@@ -108,3 +108,45 @@ export interface AdminAttribute {
     type: 'select' | 'swatch';
     values: AdminAttributeValue[];
 }
+
+/** Kartu produk di beranda, kategori, dan pencarian. Harga dari PriceResolver untuk pembeli ini. */
+export interface ProductCard {
+    slug: string;
+    name: string;
+    price: number;
+    price_varies: boolean;
+    compare_at_price: number | null;
+    image: { url: string; alt: string } | null;
+    in_stock: boolean;
+    colors: { label: string; hex_color: string | null }[];
+}
+
+export interface CategoryLink {
+    name: string;
+    slug: string;
+}
+
+export interface ListingFilterValues {
+    q: string | null;
+    category: string | null;
+    gender: string | null;
+    min_price: number | null;
+    max_price: number | null;
+    size: string[];
+    color: string[];
+    in_stock: boolean;
+    sort: string;
+}
+
+export interface ListingFacets {
+    sizes: { value: string; label: string }[];
+    colors: { value: string; label: string; hex_color: string | null }[];
+}
+
+export interface ProductPage {
+    data: ProductCard[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+}
