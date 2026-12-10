@@ -1,0 +1,16 @@
+province,city,district,postal_code,jne_destination_code,jne_origin_code
+Jawa Barat,Kota Bandung,Andir,40181,DEV00001,DEV00001
+Jawa Barat,Kota Bandung,Cicendo,40171,DEV00002,DEV00002
+Jawa Barat,Kota Bandung,Coblong,40132,DEV00003,DEV00003
+Jawa Barat,Kota Bandung,Sukajadi,40162,DEV00004,DEV00004
+Jawa Barat,Kota Bandung,Bandung Wetan,40114,DEV00005,DEV00005
+Jawa Barat,Kabupaten Bandung,Baleendah,40375,DEV00006,
+Jawa Barat,Kota Bekasi,Bekasi Selatan,17141,DEV00007,
+DKI Jakarta,Kota Jakarta Selatan,Kebayoran Baru,12110,DEV00008,
+DKI Jakarta,Kota Jakarta Selatan,Tebet,12810,DEV00009,
+DKI Jakarta,Kota Jakarta Pusat,Gambir,10110,DEV00010,
+DKI Jakarta,Kota Jakarta Barat,Grogol Petamburan,11450,DEV00011,
+Jawa Tengah,Kota Semarang,Semarang Tengah,50131,DEV00012,
+Jawa Timur,Kota Surabaya,Genteng,60275,DEV00013,
+DI Yogyakarta,Kota Yogyakarta,Gondokusuman,55221,DEV00014,
+Bali,Kota Denpasar,Denpasar Barat,80119,DEV00015,

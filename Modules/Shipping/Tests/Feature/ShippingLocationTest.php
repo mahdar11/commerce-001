@@ -64,6 +64,14 @@ describe('import', function () {
 
         expect(ShippingLocation::count())->toBe(0);
     });
+
+    it('ships a development sample whose codes cannot be mistaken for real JNE codes', function () {
+        $this->artisan('shipping:import-locations', ['file' => dirname(__DIR__, 2).'/Database/data/dev-locations.csv'])
+            ->expectsOutputToContain('15 lokasi diimpor, 0 baris dilewati.')
+            ->assertSuccessful();
+
+        expect(ShippingLocation::pluck('jne_destination_code')->every(fn (string $code) => str_starts_with($code, 'DEV')))->toBeTrue();
+    });
 });
 
 describe('search', function () {

@@ -89,6 +89,25 @@ php artisan shipping:import-locations /path/ke/lokasi-jne.csv
 
 Header CSV: `province,city,district,postal_code,jne_destination_code` (kolom ke-6 `jne_origin_code` opsional). Baris yang tidak valid dilewati dan dilaporkan nomor barisnya.
 
+Selama file resmi JNE belum ada, impor data contoh (15 kecamatan) untuk development:
+
+```bash
+php artisan shipping:import-locations Modules/Shipping/Database/data/dev-locations.csv
+```
+
+Kode di file ini sengaja palsu (`DEV00001` dst.) sehingga tidak tertukar dengan kode JNE asli. Jangan impor ke production; begitu file JNE diterima, impor file itu (baris dengan kecamatan yang sama diperbarui).
+
+### Ongkir (JNE)
+
+`POST /api/v1/shipping/quotes` menghitung ongkir dari berat keranjang + packing (`SHIPPING_PACKING_WEIGHT_G`, default 100 g) ke kecamatan alamat pembeli. Driver dipilih lewat `SHIPPING_DRIVER`:
+
+| Driver | Kapan dipakai |
+| --- | --- |
+| `jne` (default) | Memanggil `pricedev` JNE. Wajib di production. Butuh `JNE_BASE_URL`, `JNE_USERNAME`, `JNE_API_KEY`, `JNE_ORIGIN_CODE`; tanpa itu ongkir ditolak dengan pesan "Ongkir belum bisa dihitung, coba lagi." |
+| `flat` | Tarif tetap per kg dari `config/shipping.php`, tanpa memanggil JNE. Hanya untuk mencoba checkout di lokal; aplikasi menolak driver ini bila `APP_ENV=production`. |
+
+Untuk lokal tanpa akun API JNE, tambahkan `SHIPPING_DRIVER=flat` di `.env`, lalu `php artisan config:clear`. Tarif JNE di-cache 12 jam (`jne:tariff:{asal}:{tujuan}:{kg}`).
+
 ### Email development (Brevo)
 
 Tanpa pengaturan apa pun, email ditulis ke `storage/logs/laravel.log` (`MAIL_MAILER=log`). Untuk mengirim sungguhan lewat Brevo:

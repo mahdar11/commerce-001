@@ -1,0 +1,9 @@
+{
+  "price": [
+    {"origin_name": "BANDUNG", "destination_name": "KEBAYORAN BARU, JAKARTA SELATAN", "service_display": "JTR", "service_code": "JTR23", "goods_type": "Paket", "currency": "IDR", "price": "40000", "etd_from": "3", "etd_thru": "4", "times": "D"},
+    {"origin_name": "BANDUNG", "destination_name": "KEBAYORAN BARU, JAKARTA SELATAN", "service_display": "REG", "service_code": "REG23", "goods_type": "Document/Paket", "currency": "IDR", "price": "22000", "etd_from": "1", "etd_thru": "2", "times": "D"},
+    {"origin_name": "BANDUNG", "destination_name": "KEBAYORAN BARU, JAKARTA SELATAN", "service_display": "YES", "service_code": "YES23", "goods_type": "Document/Paket", "currency": "IDR", "price": "36000", "etd_from": "1", "etd_thru": "1", "times": "D"},
+    {"origin_name": "BANDUNG", "destination_name": "KEBAYORAN BARU, JAKARTA SELATAN", "service_display": "OKE", "service_code": "OKE23", "goods_type": "Paket", "currency": "IDR", "price": "18000", "etd_from": "2", "etd_thru": "3", "times": "D"},
+    {"origin_name": "BANDUNG", "destination_name": "KEBAYORAN BARU, JAKARTA SELATAN", "service_display": "CTC", "service_code": "CTC23", "goods_type": "Paket", "currency": "IDR", "price": "15000", "etd_from": "1", "etd_thru": "2", "times": "D"}
+  ]
+}
