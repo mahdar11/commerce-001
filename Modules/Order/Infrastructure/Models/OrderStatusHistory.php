@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Order\Infrastructure\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
@@ -17,6 +18,7 @@ use LogicException;
  * @property string $actor_type customer, admin, payment, shipping, system
  * @property int|null $actor_id
  * @property string|null $reason
+ * @property Carbon $created_at
  */
 final class OrderStatusHistory extends Model
 {
