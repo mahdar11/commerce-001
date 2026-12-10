@@ -52,6 +52,12 @@ final class Product extends Model
         return $this->belongsTo(SizeChart::class);
     }
 
+    /** @return HasMany<ProductImage, $this> */
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order');
+    }
+
     /** @return HasMany<ProductVariant, $this> */
     public function variants(): HasMany
     {

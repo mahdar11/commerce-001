@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Catalog\Domain\Exceptions;
+
+use DomainException;
+
+/**
+ * Foto produk ditolak (threat model T11). Pesan aman ditampilkan ke admin.
+ */
+final class InvalidProductImage extends DomainException
+{
+    /**
+     * @param  list<string>  $allowed
+     */
+    public static function unsupportedType(string $mime, array $allowed): self
+    {
+        return new self("Jenis file {$mime} tidak didukung. Gunakan ".implode(', ', $allowed).'.');
+    }
+
+    public static function tooLarge(int $maxKilobytes): self
+    {
+        return new self("Ukuran foto melebihi {$maxKilobytes} KB.");
+    }
+
+    public static function tooManyPixels(int $width, int $height, int $maxPixels): self
+    {
+        return new self("Resolusi foto {$width}×{$height} melebihi batas {$maxPixels} piksel.");
+    }
+
+    public static function unreadable(): self
+    {
+        return new self('File foto rusak atau tidak bisa dibaca.');
+    }
+
+    public static function variantNotInProduct(int $variantId, int $productId): self
+    {
+        return new self("Varian {$variantId} bukan milik produk {$productId}.");
+    }
+}
