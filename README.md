@@ -143,7 +143,14 @@ php artisan schedule:work    # orders:expire-unpaid tiap menit
 ### Mencoba alur belanja di lokal
 
 1. Di `.env`: `SHIPPING_DRIVER=flat`, isi `XENDIT_SECRET_KEY` dan `XENDIT_CALLBACK_TOKEN` mode Test, lalu `php artisan config:clear`.
-2. Impor kecamatan contoh (lihat di atas), buat kategori di `/admin/categories`, lalu buat produk lewat `/admin/products`: kategori, varian, harga, stok, foto, size chart, lalu aktifkan.
+2. Impor kecamatan contoh (lihat di atas), lalu isi toko dengan data contoh:
+
+   ```bash
+   php artisan storage:link   # sekali saja, agar foto tampil
+   php artisan db:seed --class=DemoStoreSeeder
+   ```
+
+   Seeder membuat 13 kategori, 12 produk aktif dengan varian ukuran × warna, stok, dan foto polos, serta akun pembeli `pembeli@example.test` yang sudah terverifikasi dan punya alamat. Password-nya dicetak di terminal dan dibuat ulang setiap seeder dijalankan. Seeder menolak berjalan di luar `APP_ENV=local`. Produk sendiri tetap bisa dibuat lewat `/admin/products`, tetapi panel admin **belum punya form stok**, jadi produk baru dari admin tampil "Stok habis" sampai fitur stok masuk dibuat.
 3. Jalankan `php artisan serve`, `php artisan horizon`, dan `php artisan schedule:work`.
 4. Buka `/` (beranda), `/c/<slug-kategori>`, atau cari lewat kotak pencarian (`/search?q=`). Buka produk, pilih warna dan ukuran, tambah ke keranjang, lalu buka `/cart` → **Lanjut ke checkout**. Tamu diarahkan ke login/daftar (email wajib terverifikasi), keranjangnya digabung.
 5. Di `/checkout` pilih alamat dan layanan JNE, lalu **Buat pesanan & bayar**: browser dibawa ke halaman bayar Xendit (Test). Setelah bayar, Xendit mengembalikan ke `/account/orders/<ulid>`.
