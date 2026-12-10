@@ -1,0 +1,64 @@
+export interface OrderSummary {
+    ulid: string;
+    number: string;
+    status: string;
+    status_label: string;
+    grand_total: number;
+    item_count: number;
+    created_at: string;
+}
+
+export interface OrderItem {
+    variant_id: number;
+    product_name: string;
+    variant_label: string;
+    sku: string;
+    unit_price: number;
+    qty: number;
+    line_total: number;
+}
+
+export interface OrderDetail {
+    ulid: string;
+    number: string;
+    status: string;
+    status_label: string;
+    subtotal: number;
+    discount_total: number;
+    shipping_cost: number;
+    insurance_cost: number;
+    grand_total: number;
+    total_weight_g: number;
+    shipping_address: {
+        recipient_name: string;
+        phone: string;
+        address_line: string;
+        district: string;
+        city: string;
+        province: string;
+        postal_code: string;
+    };
+    notes: string | null;
+    payment_expires_at: string;
+    paid_at: string | null;
+    cancelled_at: string | null;
+    cancel_reason: string | null;
+    created_at: string;
+    can_cancel: boolean;
+    can_pay: boolean;
+    items: OrderItem[];
+}
+
+/** Warna badge per status order. */
+export function statusTone(status: string): string {
+    switch (status) {
+        case 'pending_payment':
+            return 'bg-amber-50 text-amber-800 border-amber-200';
+        case 'cancelled':
+        case 'expired':
+        case 'delivery_failed':
+            return 'bg-neutral-100 text-neutral-700 border-neutral-200';
+        default:
+            return 'bg-green-50 text-green-800 border-green-200';
+    }
+}

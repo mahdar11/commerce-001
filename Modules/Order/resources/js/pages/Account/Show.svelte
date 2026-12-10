@@ -1,0 +1,151 @@
+<script lang="ts">
+    import { Link, router } from '@inertiajs/svelte';
+    import StoreLayout from '@/components/store/StoreLayout.svelte';
+    import { apiRequest, firstError } from '@/lib/api';
+    import { formatDateTime } from '@/lib/datetime';
+    import { formatRupiah } from '@/lib/money';
+    import { statusTone, type OrderDetail } from '../../types';
+
+    interface Props {
+        order: OrderDetail;
+    }
+
+    let { order }: Props = $props();
+
+    let busy = $state<'pay' | 'cancel' | 'refresh' | null>(null);
+    let error = $state<string | null>(null);
+
+    let address = $derived(order.shipping_address);
+
+    async function pay() {
+        busy = 'pay';
+        error = null;
+        const result = await apiRequest<{ data: { payment_url: string } }>('POST', `/api/v1/orders/${order.ulid}/payment`);
+        if (result.ok) {
+            window.location.assign(result.data.data.payment_url);
+            return;
+        }
+        busy = null;
+        error = firstError(result.data);
+        if (result.status === 409) {
+            router.reload({ only: ['order'] });
+        }
+    }
+
+    async function cancel() {
+        if (!window.confirm(`Batalkan pesanan ${order.number}? Stok yang ditahan akan dilepas.`)) {
+            return;
+        }
+        busy = 'cancel';
+        error = null;
+        const result = await apiRequest('POST', `/api/v1/orders/${order.ulid}/cancel`);
+        busy = null;
+        if (!result.ok) {
+            error = firstError(result.data);
+        }
+        router.reload({ only: ['order'] });
+    }
+
+    // Status hanya berubah lewat callback Xendit di server; tombol ini sekadar memuat ulang data.
+    function refresh() {
+        busy = 'refresh';
+        router.reload({ only: ['order'], onFinish: () => (busy = null) });
+    }
+</script>
+
+<svelte:head>
+    <title>Pesanan {order.number}</title>
+</svelte:head>
+
+<StoreLayout>
+    <main class="mx-auto grid max-w-3xl gap-6">
+        <header class="grid gap-2">
+            <Link href="/account/orders" class="text-sm text-neutral-600 underline underline-offset-2">← Pesanan saya</Link>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h1 class="text-2xl font-semibold text-neutral-900">{order.number}</h1>
+                <span class="rounded-full border px-3 py-1 text-sm font-medium {statusTone(order.status)}">{order.status_label}</span>
+            </div>
+            <p class="text-sm text-neutral-600">Dibuat {formatDateTime(order.created_at)}</p>
+        </header>
+
+        <section class="grid gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-live="polite">
+            {#if order.status === 'pending_payment' && order.can_pay}
+                <p class="text-neutral-900">
+                    Bayar <strong>{formatRupiah(order.grand_total)}</strong> sebelum <strong>{formatDateTime(order.payment_expires_at)}</strong>.
+                    Setelah lewat, pesanan dibatalkan otomatis.
+                </p>
+                <p class="text-neutral-600">Sudah bayar? Status berubah setelah Xendit mengonfirmasi, biasanya dalam beberapa detik.</p>
+                <div class="flex flex-wrap gap-3">
+                    <button type="button" onclick={pay} disabled={busy !== null}
+                        class="rounded-md bg-neutral-900 px-4 py-2 font-medium text-white hover:bg-neutral-800 disabled:bg-neutral-400">
+                        {busy === 'pay' ? 'Membuka pembayaran…' : 'Bayar sekarang'}
+                    </button>
+                    <button type="button" onclick={refresh} disabled={busy !== null}
+                        class="rounded-md border border-neutral-300 px-4 py-2 font-medium text-neutral-900 hover:bg-neutral-100 disabled:opacity-50">
+                        Cek status pembayaran
+                    </button>
+                </div>
+            {:else if order.status === 'pending_payment'}
+                <p class="text-neutral-900">Batas waktu pembayaran sudah lewat. Pesanan akan dibatalkan otomatis.</p>
+            {:else if order.paid_at}
+                <p class="text-neutral-900">Pembayaran diterima {formatDateTime(order.paid_at)}. Pesanan sedang kami siapkan.</p>
+            {:else if order.cancelled_at}
+                <p class="text-neutral-900">
+                    {order.status === 'expired' ? 'Pesanan kedaluwarsa' : 'Pesanan dibatalkan'} {formatDateTime(order.cancelled_at)}{order.cancel_reason ? ` (${order.cancel_reason})` : ''}.
+                </p>
+            {/if}
+
+            {#if order.can_cancel}
+                <button type="button" onclick={cancel} disabled={busy !== null}
+                    class="justify-self-start font-medium text-red-700 underline underline-offset-2 disabled:opacity-50">
+                    Batalkan pesanan
+                </button>
+            {/if}
+
+            {#if error}
+                <p role="alert" class="rounded-md bg-red-50 px-3 py-2 text-red-800">{error}</p>
+            {/if}
+        </section>
+
+        <section class="grid gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-labelledby="judul-barang">
+            <h2 id="judul-barang" class="font-semibold text-neutral-900">Barang</h2>
+            <ul class="grid gap-3">
+                {#each order.items as item (item.variant_id)}
+                    <li class="flex justify-between gap-3">
+                        <span class="grid gap-0.5">
+                            <span class="text-neutral-900">{item.product_name}</span>
+                            <span class="text-neutral-600">{item.variant_label} · {item.qty} × {formatRupiah(item.unit_price)}</span>
+                        </span>
+                        <span class="text-neutral-900">{formatRupiah(item.line_total)}</span>
+                    </li>
+                {/each}
+            </ul>
+            <dl class="grid grid-cols-[1fr_auto] gap-2 border-t border-neutral-200 pt-3">
+                <dt class="text-neutral-600">Subtotal</dt>
+                <dd class="text-neutral-900">{formatRupiah(order.subtotal)}</dd>
+                {#if order.discount_total > 0}
+                    <dt class="text-neutral-600">Diskon</dt>
+                    <dd class="text-neutral-900">−{formatRupiah(order.discount_total)}</dd>
+                {/if}
+                <dt class="text-neutral-600">Ongkir</dt>
+                <dd class="text-neutral-900">{formatRupiah(order.shipping_cost)}</dd>
+                {#if order.insurance_cost > 0}
+                    <dt class="text-neutral-600">Asuransi</dt>
+                    <dd class="text-neutral-900">{formatRupiah(order.insurance_cost)}</dd>
+                {/if}
+                <dt class="font-semibold text-neutral-900">Total</dt>
+                <dd class="font-semibold text-neutral-900">{formatRupiah(order.grand_total)}</dd>
+            </dl>
+        </section>
+
+        <section class="grid gap-1 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-labelledby="judul-kirim">
+            <h2 id="judul-kirim" class="mb-1 font-semibold text-neutral-900">Dikirim ke</h2>
+            <p class="text-neutral-900">{address.recipient_name} · {address.phone}</p>
+            <p class="text-neutral-700">{address.address_line}</p>
+            <p class="text-neutral-700">{address.district}, {address.city}, {address.province} {address.postal_code}</p>
+            {#if order.notes}
+                <p class="mt-2 text-neutral-700"><span class="font-medium text-neutral-900">Catatan:</span> {order.notes}</p>
+            {/if}
+        </section>
+    </main>
+</StoreLayout>

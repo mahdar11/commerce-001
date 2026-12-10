@@ -16,5 +16,6 @@ final readonly class AddressSnapshot
         public string $addressLine,
         public int $shippingLocationId,
         public string $postalCode,
+        public bool $isDefault = false,
     ) {}
 }

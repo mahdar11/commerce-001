@@ -25,6 +25,11 @@ final class CustomerCartSummaries implements CustomerCart
         return new CartSummary($cart['subtotal'], $cart['total_weight_g'], $cart['item_count'], $cart['checkout_ready']);
     }
 
+    public function contents(int $customerId): array
+    {
+        return $this->view->for(CartOwner::customer($customerId));
+    }
+
     public function lines(int $customerId): array
     {
         return array_map(
