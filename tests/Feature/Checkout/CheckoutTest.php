@@ -6,11 +6,9 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
-use Illuminate\Testing\TestResponse;
 use Modules\Catalog\Infrastructure\Models\Product;
 use Modules\Catalog\Infrastructure\Models\ProductVariant;
 use Modules\Customer\Infrastructure\Models\Customer;
-use Modules\Customer\Infrastructure\Models\CustomerAddress;
 use Modules\Customer\Infrastructure\Models\CustomerGroup;
 use Modules\Customer\Infrastructure\Models\ResellerApplication;
 use Modules\Inventory\Domain\Contracts\ReservesStock;
@@ -18,7 +16,6 @@ use Modules\Inventory\Infrastructure\Models\InventoryStock;
 use Modules\Inventory\Infrastructure\Models\StockReservation;
 use Modules\Order\Infrastructure\Models\Order;
 use Modules\Order\Infrastructure\Models\OrderItem;
-use Modules\Shipping\Infrastructure\Models\ShippingLocation;
 
 beforeEach(function () {
     Sleep::fake();
@@ -30,35 +27,6 @@ beforeEach(function () {
 });
 
 afterEach(fn () => Carbon::setTestNow());
-
-/** Pembeli terverifikasi dengan satu alamat di kecamatan berkode JNE CGK10101. */
-function buyerWithAddress(?Customer $customer = null, ?string $district = null): array
-{
-    $customer ??= Customer::factory()->create();
-    $location = ShippingLocation::factory()->create([
-        'province' => 'DKI Jakarta', 'city' => 'Kota Jakarta Selatan', 'jne_destination_code' => 'CGK10101',
-        ...($district === null ? [] : ['district' => $district]),
-    ]);
-    $address = CustomerAddress::factory()->for($customer)->in($location->id)->create([
-        'recipient_name' => 'Siti Aminah', 'phone' => '081234567890', 'address_line' => 'Jl. Melawai No. 5', 'postal_code' => '12110',
-    ]);
-
-    return [$customer, $address];
-}
-
-function addToCart(Customer $customer, ProductVariant $variant, int $qty): void
-{
-    test()->actingAs($customer, 'web')
-        ->postJson('/api/v1/cart/items', ['variant_id' => $variant->id, 'qty' => $qty])
-        ->assertSuccessful();
-}
-
-function checkout(Customer $customer, array $body, ?string $key = 'kunci-checkout-0001'): TestResponse
-{
-    $headers = $key === null ? [] : ['Idempotency-Key' => $key];
-
-    return test()->actingAs($customer, 'web')->postJson('/api/v1/checkout', $body, $headers);
-}
 
 /** Satu produk dengan dua ukuran: retail Rp150.000, reseller Rp120.000 (≥1) dan Rp110.000 (≥12). */
 function tieredSizes(): array

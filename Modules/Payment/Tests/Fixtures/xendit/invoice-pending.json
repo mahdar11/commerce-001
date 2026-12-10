@@ -1,0 +1,22 @@
+{
+  "id": "6761f0a8c2b9a1d4e8f0a001",
+  "external_id": "INV/20261210/ABCDEF",
+  "user_id": "5f0f0e8c2b9a1d4e8f0a0000",
+  "status": "PENDING",
+  "merchant_name": "Toko Fashion",
+  "merchant_profile_picture_url": "https://xnd-merchant-logos.s3.amazonaws.com/business/production/logo.png",
+  "amount": 162000,
+  "payer_email": "pembeli@example.test",
+  "description": "Pembayaran pesanan INV/20261210/ABCDEF",
+  "expiry_date": "2026-12-10T04:00:00.000Z",
+  "invoice_url": "https://checkout-staging.xendit.co/web/6761f0a8c2b9a1d4e8f0a001",
+  "available_banks": [],
+  "available_retail_outlets": [],
+  "available_ewallets": [],
+  "available_qr_codes": [],
+  "should_exclude_credit_card": false,
+  "should_send_email": false,
+  "created": "2026-12-10T03:00:00.000Z",
+  "updated": "2026-12-10T03:00:00.000Z",
+  "currency": "IDR"
+}
