@@ -119,6 +119,15 @@ XENDIT_CALLBACK_TOKEN=...               # Settings → Callbacks → Verificatio
 
 Tanpa `XENDIT_SECRET_KEY`, order tetap dibuat tetapi `payment_url` kosong dengan pesan "Link pembayaran belum bisa dibuat". Pembeli bisa meminta link lagi lewat `POST /api/v1/orders/{ulid}/payment`; invoice aktif dipakai ulang dan invoice baru hanya berlaku sampai batas bayar order.
 
+**Callback.** Order hanya menjadi `paid` lewat callback Xendit yang tokennya cocok, lalu statusnya dikonfirmasi ulang ke `GET /v2/invoices/{id}`. Di dashboard Xendit, buka **Settings → Callbacks → Invoices**, isi URL `https://<domain>/api/v1/webhooks/xendit/invoice`, dan centang notifikasi untuk invoice kedaluwarsa. Untuk lokal, URL itu harus bisa dijangkau Xendit, misalnya lewat tunnel (ngrok/cloudflared).
+
+Callback diproses di antrean `payments` (Horizon sudah memprosesnya sebelum `default`), dan order yang tidak dibayar dikedaluwarsakan oleh scheduler. Jadi di lokal jalankan juga:
+
+```bash
+php artisan horizon          # atau: php artisan queue:work --queue=payments,default
+php artisan schedule:work    # orders:expire-unpaid tiap menit
+```
+
 ### Email development (Brevo)
 
 Tanpa pengaturan apa pun, email ditulis ke `storage/logs/laravel.log` (`MAIL_MAILER=log`). Untuk mengirim sungguhan lewat Brevo:

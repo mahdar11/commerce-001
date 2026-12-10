@@ -70,6 +70,48 @@ final class XenditInvoiceGateway implements PaymentGateway
         }
     }
 
+    public function findInvoice(string $id): GatewayInvoice
+    {
+        try {
+            $response = $this->client()->get('/v2/invoices/'.rawurlencode($id))->throw();
+        } catch (ConnectionException|RequestException $e) {
+            $this->log->warning('Xendit get invoice gagal', ['invoice' => $id, 'reason' => $e::class,
+                'status' => $e instanceof RequestException ? $e->response->status() : null]);
+
+            throw PaymentUnavailable::gateway();
+        }
+
+        try {
+            return $this->toInvoice((array) $response->json());
+        } catch (Throwable) {
+            $this->log->warning('Xendit get invoice gagal', ['invoice' => $id, 'reason' => 'respons tidak dikenali']);
+
+            throw PaymentUnavailable::gateway();
+        }
+    }
+
+    public function expireInvoice(string $id): void
+    {
+        try {
+            $this->client()->post('/invoices/'.rawurlencode($id).'/expire!')->throw();
+        } catch (RequestException $e) {
+            if ($e->response->clientError()) {
+                // Sudah dibayar, sudah kedaluwarsa, atau tidak ada: tidak ada link yang perlu dimatikan.
+                $this->log->notice('Xendit expire invoice ditolak', ['invoice' => $id, 'status' => $e->response->status()]);
+
+                return;
+            }
+
+            $this->log->warning('Xendit expire invoice gagal', ['invoice' => $id, 'status' => $e->response->status()]);
+
+            throw PaymentUnavailable::gateway();
+        } catch (ConnectionException) {
+            $this->log->warning('Xendit expire invoice gagal', ['invoice' => $id, 'reason' => ConnectionException::class]);
+
+            throw PaymentUnavailable::gateway();
+        }
+    }
+
     /**
      * @return list<array{type: string, value: int}>
      */
@@ -103,7 +145,19 @@ final class XenditInvoiceGateway implements PaymentGateway
             is_numeric($body['amount'] ?? null) ? (int) $body['amount'] : 0,
             new DateTimeImmutable((string) $body['expiry_date']),
             $body,
+            is_numeric($body['paid_amount'] ?? null) ? (int) $body['paid_amount'] : null,
+            $this->method($body),
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $body
+     */
+    private function method(array $body): ?string
+    {
+        $parts = array_filter([$body['payment_method'] ?? null, $body['payment_channel'] ?? null], fn ($v) => is_string($v) && $v !== '');
+
+        return $parts === [] ? null : mb_substr(implode(':', $parts), 0, 32);
     }
 
     private function client(): PendingRequest

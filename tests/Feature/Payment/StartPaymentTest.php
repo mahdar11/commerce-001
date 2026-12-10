@@ -15,8 +15,6 @@ use Modules\Order\Infrastructure\Models\Order;
 use Modules\Order\Infrastructure\Services\OrderStateMachine;
 use Modules\Payment\Infrastructure\Models\Payment;
 
-const XENDIT_INVOICES = 'https://api.xendit.test/v2/invoices';
-
 beforeEach(function () {
     Sleep::fake();
     Carbon::setTestNow('2026-12-10 03:00:00');
@@ -33,46 +31,6 @@ beforeEach(function () {
 });
 
 afterEach(fn () => Carbon::setTestNow());
-
-function xenditInvoiceJson(): array
-{
-    return json_decode((string) file_get_contents(base_path('Modules/Payment/Tests/Fixtures/xendit/invoice-pending.json')), true);
-}
-
-/** Xendit sempat gagal (503), lalu pulih dan membalas invoice PENDING. */
-function fakeXenditDownThenUp(): void
-{
-    Http::fakeSequence(XENDIT_INVOICES)
-        ->push(['error_code' => 'SERVER_ERROR'], 503)
-        ->push(xenditInvoiceJson());
-}
-
-/** Xendit membalas invoice PENDING; external_id dan amount mengikuti request. */
-function fakeXenditInvoice(string $id = '6761f0a8c2b9a1d4e8f0a001'): void
-{
-    Http::fake([XENDIT_INVOICES => function (Request $request) use ($id) {
-        $invoice = xenditInvoiceJson();
-
-        return Http::response([
-            ...$invoice,
-            'id' => $id,
-            'external_id' => $request['external_id'],
-            'amount' => $request['amount'],
-            'invoice_url' => "https://checkout-staging.xendit.co/web/{$id}",
-        ]);
-    }]);
-}
-
-/** Pembeli dengan satu gamis Rp150.000 di keranjang; ongkir REG flat Rp12.000. */
-function checkoutOneGamis(?Customer $customer = null): array
-{
-    [$customer, $address] = buyerWithAddress($customer ?? Customer::factory()->create(['name' => 'Siti Aminah', 'email' => 'siti@example.test']));
-    addToCart($customer, sellableVariant(price: 150_000), 1);
-
-    $response = checkout($customer, ['address_id' => $address->id, 'shipping_service' => 'REG'])->assertCreated();
-
-    return [$customer, Order::where('ulid', $response->json('data.ulid'))->sole(), $response];
-}
 
 describe('invoice at checkout (FSD §5)', function () {
     it('creates a Xendit invoice for the grand total and returns its payment link', function () {

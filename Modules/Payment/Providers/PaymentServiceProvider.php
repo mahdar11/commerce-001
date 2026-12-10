@@ -6,10 +6,14 @@ namespace Modules\Payment\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Modules\Order\Domain\Events\OrderCancelled;
+use Modules\Order\Domain\Events\OrderExpired;
 use Modules\Payment\Domain\Contracts\StartsPayments;
 use Modules\Payment\Domain\Gateway\PaymentGateway;
+use Modules\Payment\Infrastructure\Listeners\ExpireOpenInvoices;
 use Modules\Payment\Infrastructure\Services\InvoicePaymentStarter;
 use Modules\Payment\Infrastructure\Xendit\XenditInvoiceGateway;
 
@@ -25,6 +29,10 @@ final class PaymentServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
         $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
+
+        Event::listen([OrderCancelled::class, OrderExpired::class], ExpireOpenInvoices::class);
+
+        RateLimiter::for('xendit-callback', fn (Request $request) => Limit::perMinute(120)->by((string) $request->ip()));
 
         RateLimiter::for('payments', fn (Request $request) => Limit::perMinute(10)->by(
             $request->user('web')?->getAuthIdentifier() ?? $request->ip(),

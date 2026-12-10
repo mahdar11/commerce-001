@@ -18,5 +18,13 @@ final readonly class GatewayInvoice
         public int $amount,
         public DateTimeImmutable $expiresAt,
         public array $raw,
+        public ?int $paidAmount = null,
+        /** Mis. BANK_TRANSFER:BCA */
+        public ?string $method = null,
     ) {}
+
+    public function isPaid(): bool
+    {
+        return in_array($this->status, ['PAID', 'SETTLED'], true);
+    }
 }
