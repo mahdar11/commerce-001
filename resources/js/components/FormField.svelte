@@ -5,7 +5,7 @@
         id: string;
         name: string;
         label: string;
-        type?: 'text' | 'email' | 'password';
+        type?: 'text' | 'email' | 'password' | 'tel';
         value?: string;
         hint?: string;
         error?: string;
