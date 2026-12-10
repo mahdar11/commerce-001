@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Catalog\Infrastructure\Services;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Catalog\Domain\Enums\ActivationRequirement;
 use Modules\Catalog\Domain\Enums\ProductStatus;
 use Modules\Catalog\Domain\Exceptions\InvalidStatusTransition;
 use Modules\Catalog\Domain\Exceptions\ProductCannotBeActivated;
@@ -38,6 +39,16 @@ final class ProductActivator
             $product->published_at ??= now();
             $product->save();
         });
+    }
+
+    /**
+     * Checklist untuk halaman admin: syarat yang belum terpenuhi, tanpa mengubah apa pun.
+     *
+     * @return list<ActivationRequirement>
+     */
+    public function missingFor(Product $product): array
+    {
+        return ProductActivationRules::missing($this->factsFor($product));
     }
 
     private function factsFor(Product $product): ProductActivationFacts

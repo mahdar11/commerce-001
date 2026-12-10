@@ -87,3 +87,8 @@ foreach ($modules as $owner) {
             ->not->toUse($forbidden);
     }
 }
+
+// Skill clean-code: controller tipis, tanpa query langsung lewat facade DB.
+arch('controllers stay thin')
+    ->expect('Modules\*\Http\Controllers')
+    ->not->toUse('Illuminate\Support\Facades\DB');

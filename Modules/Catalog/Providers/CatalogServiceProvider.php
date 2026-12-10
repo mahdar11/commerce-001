@@ -4,7 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Providers;
 
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Foundation\Exceptions\Handler;
+use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\ValidationException;
+use Modules\Catalog\Domain\Enums\ActivationRequirement;
+use Modules\Catalog\Domain\Exceptions\InvalidStatusTransition;
+use Modules\Catalog\Domain\Exceptions\ProductCannotBeActivated;
 
 final class CatalogServiceProvider extends ServiceProvider
 {
@@ -12,5 +19,31 @@ final class CatalogServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
         $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
+        $this->loadRoutesFrom(__DIR__.'/../Http/admin.php');
+
+        $this->mapDomainExceptionsToFormErrors();
+    }
+
+    /**
+     * Exception domain dipetakan ke HTTP di sini, bukan di service (skill clean-code):
+     * form admin menerima error validasi biasa (redirect back atau 422 JSON).
+     */
+    private function mapDomainExceptionsToFormErrors(): void
+    {
+        $this->callAfterResolving(ExceptionHandler::class, function (ExceptionHandler $handler): void {
+            if (! $handler instanceof Handler) {
+                return;
+            }
+
+            $handler->renderable(function (ProductCannotBeActivated $e, Request $request) {
+                throw ValidationException::withMessages([
+                    'activation' => array_map(fn (ActivationRequirement $r) => $r->label(), $e->missing),
+                ]);
+            });
+
+            $handler->renderable(function (InvalidStatusTransition $e, Request $request) {
+                throw ValidationException::withMessages(['activation' => $e->getMessage()]);
+            });
+        });
     }
 }
