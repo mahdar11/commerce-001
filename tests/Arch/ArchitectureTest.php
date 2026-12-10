@@ -39,14 +39,51 @@ if (glob(dirname(__DIR__, 2).'/Modules/*/Application', GLOB_ONLYDIR) !== []) {
         ->not->toUse('Modules\*\Http');
 }
 
-foreach ($modules as $module) {
-    foreach ($modules as $other) {
-        if ($module === $other) {
+// Batas modul: modul lain hanya boleh memakai Domain/Contracts dan Domain/Events milik
+// pemilik. Hal internal (Infrastructure, Http, Database, Application, Providers, dan
+// bagian Domain selain Contracts/Events) dilarang. SharedKernel adalah kernel bersama
+// sehingga boleh dipakai semua modul.
+$publicDomainFolders = ['Contracts', 'Events'];
+$internalFolders = ['Application', 'Database', 'Http', 'Infrastructure', 'Providers'];
+
+/**
+ * @return list<string> namespace internal milik $module yang tidak boleh dipakai modul lain
+ */
+$forbiddenNamespacesOf = function (string $module) use ($publicDomainFolders, $internalFolders): array {
+    $root = dirname(__DIR__, 2).'/Modules/'.$module;
+    $forbidden = array_map(
+        fn (string $folder) => "Modules\\{$module}\\{$folder}",
+        array_filter($internalFolders, fn (string $folder) => is_dir("{$root}/{$folder}")),
+    );
+
+    foreach (glob("{$root}/Domain/*", GLOB_ONLYDIR) ?: [] as $folder) {
+        $name = basename($folder);
+        if (! in_array($name, $publicDomainFolders, true)) {
+            $forbidden[] = "Modules\\{$module}\\Domain\\{$name}";
+        }
+    }
+
+    foreach (glob("{$root}/Domain/*.php") ?: [] as $file) {
+        $forbidden[] = "Modules\\{$module}\\Domain\\".basename($file, '.php');
+    }
+
+    return array_values($forbidden);
+};
+
+foreach ($modules as $owner) {
+    if ($owner === 'SharedKernel') {
+        continue;
+    }
+
+    $forbidden = $forbiddenNamespacesOf($owner);
+
+    foreach ($modules as $importer) {
+        if ($importer === $owner || $forbidden === []) {
             continue;
         }
 
-        arch("module {$module} does not reach into {$other} infrastructure")
-            ->expect("Modules\\{$module}")
-            ->not->toUse("Modules\\{$other}\\Infrastructure");
+        arch("module {$importer} only uses public parts of {$owner}")
+            ->expect("Modules\\{$importer}")
+            ->not->toUse($forbidden);
     }
 }
