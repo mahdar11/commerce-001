@@ -13,7 +13,7 @@ final class ShippingQuoteController
 {
     public function __invoke(ShippingQuoteRequest $request, QuoteShipping $quote): JsonResponse
     {
-        $result = $quote($request->customerId(), $request->integer('address_id'));
+        $quotes = $quote($request->customerId(), $request->integer('address_id'));
 
         return response()->json([
             'data' => array_map(fn (ShippingQuote $q) => [
@@ -22,8 +22,8 @@ final class ShippingQuoteController
                 'cost' => $q->cost->amount,
                 'etd_from' => $q->etdFrom,
                 'etd_to' => $q->etdTo,
-            ], $result['quotes']),
-            'weight_g' => $result['weight_g'],
+            ], $quotes->options),
+            'weight_g' => $quotes->weightG,
         ]);
     }
 }

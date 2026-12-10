@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Shipping\Application;
 
-use Illuminate\Contracts\Config\Repository as Config;
 use Modules\Cart\Domain\Contracts\CustomerCart;
 use Modules\Customer\Domain\Contracts\CustomerAddresses;
 use Modules\Shipping\Domain\Contracts\Exceptions\ShippingUnavailable;
-use Modules\Shipping\Domain\Contracts\QuoteRequest;
-use Modules\Shipping\Domain\Contracts\ShippingLocations;
-use Modules\Shipping\Domain\Contracts\ShippingProvider;
-use Modules\Shipping\Domain\Contracts\ShippingQuote;
+use Modules\Shipping\Domain\Contracts\ShippingQuoter;
+use Modules\Shipping\Domain\Contracts\ShippingQuotes;
 use Modules\Shipping\Domain\Exceptions\QuoteRejected;
 
 /**
@@ -22,38 +19,23 @@ final class QuoteShipping
 {
     public function __construct(
         private readonly CustomerAddresses $addresses,
-        private readonly ShippingLocations $locations,
         private readonly CustomerCart $cart,
-        private readonly ShippingProvider $provider,
-        private readonly Config $config,
+        private readonly ShippingQuoter $quoter,
     ) {}
 
     /**
-     * @return array{quotes: list<ShippingQuote>, weight_g: int}
-     *
      * @throws QuoteRejected
      * @throws ShippingUnavailable
      */
-    public function __invoke(int $customerId, int $addressId): array
+    public function __invoke(int $customerId, int $addressId): ShippingQuotes
     {
-        $address = $this->addresses->find($customerId, $addressId);
-        $location = $address === null ? null : $this->locations->find($address->shippingLocationId);
-
-        if ($location === null) {
-            throw QuoteRejected::unknownAddress();
-        }
-
+        $address = $this->addresses->find($customerId, $addressId) ?? throw QuoteRejected::unknownAddress();
         $cart = $this->cart->summary($customerId);
 
         if ($cart->isEmpty()) {
             throw QuoteRejected::emptyCart();
         }
 
-        $weight = $cart->weightG + (int) $this->config->get('shipping.packing_weight_g');
-
-        return [
-            'quotes' => $this->provider->quote(new QuoteRequest($location->jneDestinationCode, $weight)),
-            'weight_g' => $weight,
-        ];
+        return $this->quoter->quote($address->shippingLocationId, $cart->weightG);
     }
 }

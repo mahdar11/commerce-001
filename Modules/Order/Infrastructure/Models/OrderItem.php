@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Order\Infrastructure\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
@@ -32,5 +33,11 @@ final class OrderItem extends Model
     protected function casts(): array
     {
         return ['unit_price' => 'integer', 'qty' => 'integer', 'line_total' => 'integer', 'weight_g' => 'integer', 'variant_id' => 'integer'];
+    }
+
+    /** @return BelongsTo<Order, $this> */
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
     }
 }

@@ -20,4 +20,11 @@ interface ShippingProvider
      * @throws ShippingUnavailable bila tarif tidak bisa diambil (checkout harus diblokir, bukan ditebak)
      */
     public function quote(QuoteRequest $request): array;
+
+    /**
+     * Kode asal kiriman (gudang toko), untuk snapshot shipments.
+     *
+     * @throws ShippingUnavailable bila kurir belum dikonfigurasi
+     */
+    public function originCode(): string;
 }

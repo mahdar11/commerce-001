@@ -15,18 +15,24 @@ use Illuminate\Validation\ValidationException;
 use LogicException;
 use Modules\Shipping\Console\ImportShippingLocations;
 use Modules\Shipping\Domain\Contracts\Exceptions\ShippingUnavailable;
+use Modules\Shipping\Domain\Contracts\Shipments;
 use Modules\Shipping\Domain\Contracts\ShippingLocations;
 use Modules\Shipping\Domain\Contracts\ShippingProvider;
+use Modules\Shipping\Domain\Contracts\ShippingQuoter;
 use Modules\Shipping\Domain\Exceptions\QuoteRejected;
 use Modules\Shipping\Infrastructure\Couriers\FlatRateProvider;
 use Modules\Shipping\Infrastructure\Couriers\JneProvider;
+use Modules\Shipping\Infrastructure\Services\EloquentShipments;
 use Modules\Shipping\Infrastructure\Services\EloquentShippingLocations;
+use Modules\Shipping\Infrastructure\Services\ProviderShippingQuoter;
 
 final class ShippingServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->bind(ShippingLocations::class, EloquentShippingLocations::class);
+        $this->app->bind(ShippingQuoter::class, ProviderShippingQuoter::class);
+        $this->app->bind(Shipments::class, EloquentShipments::class);
 
         $this->app->bind(ShippingProvider::class, function (Application $app): ShippingProvider {
             $driver = $app->make('config')->get('shipping.driver');

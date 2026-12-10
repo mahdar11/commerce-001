@@ -4,6 +4,7 @@ use App\Providers\AppServiceProvider;
 use App\Providers\HorizonServiceProvider;
 use Modules\Cart\Providers\CartServiceProvider;
 use Modules\Catalog\Providers\CatalogServiceProvider;
+use Modules\Checkout\Providers\CheckoutServiceProvider;
 use Modules\Customer\Providers\CustomerServiceProvider;
 use Modules\Identity\Providers\IdentityServiceProvider;
 use Modules\Inventory\Providers\InventoryServiceProvider;
@@ -15,6 +16,7 @@ return [
     HorizonServiceProvider::class,
     CartServiceProvider::class,
     CatalogServiceProvider::class,
+    CheckoutServiceProvider::class,
     CustomerServiceProvider::class,
     IdentityServiceProvider::class,
     InventoryServiceProvider::class,
