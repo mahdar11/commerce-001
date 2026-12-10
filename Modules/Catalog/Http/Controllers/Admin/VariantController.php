@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Catalog\Http\Controllers\Admin;
+
+use Illuminate\Http\RedirectResponse;
+use Modules\Catalog\Http\Requests\Admin\GenerateVariantsRequest;
+use Modules\Catalog\Http\Requests\Admin\UpdateVariantRequest;
+use Modules\Catalog\Infrastructure\Models\Product;
+use Modules\Catalog\Infrastructure\Models\ProductVariant;
+use Modules\Catalog\Infrastructure\Services\VariantGenerator;
+
+final class VariantController
+{
+    public function store(GenerateVariantsRequest $request, Product $product, VariantGenerator $generator): RedirectResponse
+    {
+        $created = $generator->generate($product->id, $request->attributeValueIds(), $request->price(), $request->weightG());
+
+        return to_route('admin.catalog.products.edit', $product)->with('flash.success', $created === []
+            ? 'Tidak ada kombinasi baru; semua varian sudah ada.'
+            : count($created).' varian baru dibuat.');
+    }
+
+    public function update(UpdateVariantRequest $request, ProductVariant $variant): RedirectResponse
+    {
+        $variant->update([
+            'price' => (int) $request->input('price'),
+            'compare_at_price' => $request->compareAtPrice(),
+            'weight_g' => (int) $request->input('weight_g'),
+            'status' => (string) $request->input('status'),
+        ]);
+
+        return to_route('admin.catalog.products.edit', $variant->product_id)
+            ->with('flash.success', "Varian {$variant->sku} disimpan.");
+    }
+}

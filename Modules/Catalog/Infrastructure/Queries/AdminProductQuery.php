@@ -6,8 +6,12 @@ namespace Modules\Catalog\Infrastructure\Queries;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Modules\Catalog\Domain\Enums\ProductStatus;
+use Modules\Catalog\Domain\Services\VariantMatrix;
+use Modules\Catalog\Infrastructure\Models\Attribute;
+use Modules\Catalog\Infrastructure\Models\AttributeValue;
 use Modules\Catalog\Infrastructure\Models\Category;
 use Modules\Catalog\Infrastructure\Models\Product;
+use Modules\Catalog\Infrastructure\Models\ProductVariant;
 use Modules\Catalog\Infrastructure\Models\SizeChart;
 
 /**
@@ -77,5 +81,56 @@ final class AdminProductQuery
                 ->map(fn (SizeChart $chart) => ['id' => $chart->id, 'name' => $chart->name])
                 ->all()),
         ];
+    }
+
+    /**
+     * Varian produk untuk tabel di halaman ubah; label mengikuti urutan SKU (warna / ukuran / lainnya).
+     *
+     * @return list<array{id: int, sku: string, label: string, price: int, compare_at_price: int|null, weight_g: int, status: string}>
+     */
+    public function variantsFor(Product $product): array
+    {
+        $variants = ProductVariant::query()
+            ->where('product_id', $product->id)
+            ->with('attributeValues.attribute')
+            ->orderBy('id')
+            ->get();
+
+        return array_values($variants->map(fn (ProductVariant $variant) => [
+            'id' => $variant->id,
+            'sku' => $variant->sku,
+            'label' => $variant->attributeValues
+                ->sort(fn (AttributeValue $a, AttributeValue $b) => VariantMatrix::compareAttributes($a->attribute->code, $b->attribute->code))
+                ->map(fn (AttributeValue $value) => $value->label)
+                ->implode(' / '),
+            'price' => $variant->price,
+            'compare_at_price' => $variant->compare_at_price,
+            'weight_g' => $variant->weight_g,
+            'status' => $variant->status,
+        ])->all());
+    }
+
+    /**
+     * Atribut dan nilainya untuk generator varian, urut warna, ukuran, lalu lainnya.
+     *
+     * @return list<array{id: int, code: string, name: string, values: list<array{id: int, value: string, label: string}>}>
+     */
+    public function attributeOptions(): array
+    {
+        $attributes = Attribute::query()
+            ->with(['values' => fn ($q) => $q->orderBy('sort_order')->orderBy('id')])
+            ->get()
+            ->sort(fn (Attribute $a, Attribute $b) => VariantMatrix::compareAttributes($a->code, $b->code));
+
+        return array_values($attributes->map(fn (Attribute $attribute) => [
+            'id' => $attribute->id,
+            'code' => $attribute->code,
+            'name' => $attribute->name,
+            'values' => array_values($attribute->values->map(fn (AttributeValue $value) => [
+                'id' => $value->id,
+                'value' => $value->value,
+                'label' => $value->label,
+            ])->all()),
+        ])->all());
     }
 }

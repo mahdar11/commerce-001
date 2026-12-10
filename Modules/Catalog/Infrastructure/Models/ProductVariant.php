@@ -18,6 +18,7 @@ use Modules\Catalog\Database\Factories\ProductVariantFactory;
  * @property int $product_id
  * @property string $sku
  * @property int $price
+ * @property int|null $compare_at_price harga coret
  * @property int $weight_g
  * @property string $status
  */
@@ -29,12 +30,12 @@ final class ProductVariant extends Model
     protected $table = 'product_variants';
 
     /** @var list<string> */
-    protected $fillable = ['product_id', 'sku', 'price', 'weight_g', 'status'];
+    protected $fillable = ['product_id', 'sku', 'price', 'compare_at_price', 'weight_g', 'status'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['price' => 'integer', 'weight_g' => 'integer'];
+        return ['price' => 'integer', 'compare_at_price' => 'integer', 'weight_g' => 'integer'];
     }
 
     /** @return BelongsTo<Product, $this> */
