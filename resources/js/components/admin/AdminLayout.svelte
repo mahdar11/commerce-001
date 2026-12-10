@@ -16,6 +16,7 @@
         { href: '/admin', label: 'Dasbor', permission: 'admin.access' },
         { href: '/admin/orders', label: 'Pesanan', permission: 'orders.view' },
         { href: '/admin/products', label: 'Produk', permission: 'catalog.manage' },
+        { href: '/admin/inventory', label: 'Stok', permission: 'inventory.adjust' },
         { href: '/admin/categories', label: 'Kategori', permission: 'catalog.manage' },
         { href: '/admin/size-charts', label: 'Size chart', permission: 'catalog.manage' },
         { href: '/admin/attributes', label: 'Atribut', permission: 'catalog.manage' },
