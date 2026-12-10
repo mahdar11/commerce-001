@@ -68,6 +68,35 @@ final class AdminOrderActions
         $this->move($order, OrderStatus::PendingPayment, OrderStatus::Cancelled, $adminId, $reason);
     }
 
+    /**
+     * Ada komplain dari pembeli: pesanan tidak diselesaikan otomatis sampai CS menyelesaikannya.
+     * UPDATE bersyarat agar dua admin tidak menimpa alasan satu sama lain.
+     */
+    public function holdCompletion(Order $order, int $adminId, string $reason): void
+    {
+        if ($order->status !== OrderStatus::Delivered) {
+            throw AdminOrderActionRejected::holdNotAllowed();
+        }
+
+        $held = Order::query()
+            ->whereKey($order->id)
+            ->where('status', OrderStatus::Delivered->value)
+            ->whereNull('completion_held_at')
+            ->update(['completion_held_at' => now(), 'completion_hold_reason' => $reason, 'completion_held_by' => $adminId, 'updated_at' => now()]);
+
+        if ($held === 0) {
+            throw $order->refresh()->status === OrderStatus::Delivered
+                ? AdminOrderActionRejected::alreadyHeld()
+                : AdminOrderActionRejected::statusChanged();
+        }
+    }
+
+    /** Diterima → selesai oleh admin, misalnya setelah komplain beres. */
+    public function complete(Order $order, int $adminId): void
+    {
+        $this->move($order, OrderStatus::Delivered, OrderStatus::Completed, $adminId);
+    }
+
     private function move(Order $order, OrderStatus $from, OrderStatus $to, int $adminId, ?string $reason = null): void
     {
         if ($order->status !== $from) {

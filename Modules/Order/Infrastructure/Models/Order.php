@@ -27,6 +27,11 @@ use Modules\Order\Domain\Enums\OrderStatus;
  * @property Carbon|null $paid_at
  * @property Carbon|null $cancelled_at
  * @property string|null $cancel_reason
+ * @property Carbon|null $delivered_at
+ * @property Carbon|null $completed_at
+ * @property Carbon|null $completion_held_at ditahan CS karena komplain: tidak selesai otomatis
+ * @property string|null $completion_hold_reason
+ * @property int|null $completion_held_by admin_users.id
  * @property Carbon $created_at
  */
 final class Order extends Model
@@ -55,6 +60,10 @@ final class Order extends Model
             'payment_expires_at' => 'datetime',
             'paid_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'completion_held_at' => 'datetime',
+            'completion_held_by' => 'integer',
         ];
     }
 

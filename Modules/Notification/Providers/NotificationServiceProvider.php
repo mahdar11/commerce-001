@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Notification\Infrastructure\Listeners\SendOrderEmails;
 use Modules\Order\Domain\Events\OrderCancelled;
+use Modules\Order\Domain\Events\OrderCompleted;
 use Modules\Order\Domain\Events\OrderExpired;
 use Modules\Order\Domain\Events\OrderPaid;
 use Modules\Order\Domain\Events\OrderPlaced;
@@ -20,7 +21,7 @@ final class NotificationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(
-            [OrderPlaced::class, OrderPaid::class, OrderCancelled::class, OrderExpired::class, ShipmentAwbCreated::class, ShipmentDelivered::class],
+            [OrderPlaced::class, OrderPaid::class, OrderCancelled::class, OrderExpired::class, OrderCompleted::class, ShipmentAwbCreated::class, ShipmentDelivered::class],
             SendOrderEmails::class,
         );
     }

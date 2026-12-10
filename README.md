@@ -120,6 +120,12 @@ SHIPPING_SHIPPER_ZIP=40111
 
 Gangguan JNE diulang otomatis (1, 5, 15, 60, 180 menit). Bila tetap gagal, atau JNE menolak datanya, admin dengan izin input resi manual menerima email. Dengan `SHIPPING_DRIVER=flat`, resi tiruan berawalan `DEV` dibuat tanpa memanggil JNE.
 
+### Pesanan selesai
+
+Pesanan berstatus **Diterima** otomatis menjadi **Selesai** 3 hari setelah diterima (`order.auto_complete_days`). Pembeli lalu menerima email "Pesanan selesai". Scheduler menjalankan `orders:auto-complete` setiap hari pukul 01.00 WIB; untuk menjalankannya saat itu juga: `php artisan orders:auto-complete`.
+
+Bila pembeli komplain (email "Pesanan diterima" meminta mereka membalas dalam 3 hari), CS membuka pesanan di admin dan mengisi **Tahan pesanan** beserta isi komplainnya. Pesanan yang ditahan tidak selesai otomatis; setelah komplain beres, klik **Tandai selesai**. Keduanya butuh izin `orders.process`. Retur dan refund menyusul di Fase 2.
+
 ### Label pengiriman (A6)
 
 Begitu resi terbit, admin gudang (izin `shipping.label`: Super Admin, Admin Order/CS, Staf Gudang) bisa mencetak label A6 berisi barcode Code128 nomor resi, layanan, kode tujuan, penerima, pengirim, isi paket, berat, dan asuransi. Nama barang tidak dicetak; isi paket memakai `SHIPPING_GOODS_DESCRIPTION`.
@@ -164,7 +170,7 @@ Callback diproses di antrean `payments`, resi di `shipping`, dan email admin di 
 
 ```bash
 php artisan horizon          # atau: php artisan queue:work --queue=payments,shipping,notifications,default
-php artisan schedule:work    # orders:expire-unpaid tiap menit, tracking JNE tiap 2 jam
+php artisan schedule:work    # orders:expire-unpaid tiap menit, tracking JNE tiap 2 jam, orders:auto-complete 01.00 WIB
 ```
 
 ### Mencoba alur belanja di lokal

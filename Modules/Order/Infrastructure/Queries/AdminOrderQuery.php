@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Order\Infrastructure\Queries;
 
+use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Customer\Domain\Contracts\CustomerProfiles;
+use Modules\Identity\Domain\Contracts\AdminDirectory;
 use Modules\Order\Domain\Enums\OrderStatus;
 use Modules\Order\Infrastructure\Models\Order;
 use Modules\Order\Infrastructure\Models\OrderStatusHistory;
@@ -39,6 +41,8 @@ final class AdminOrderQuery
         private readonly Shipments $shipments,
         private readonly CustomerProfiles $customers,
         private readonly CustomerOrders $orders,
+        private readonly AdminDirectory $admins,
+        private readonly Config $config,
     ) {}
 
     /** @return list<string> nilai filter yang dikenal */
@@ -116,6 +120,30 @@ final class AdminOrderQuery
         return $ordered === [] ? throw new \InvalidArgumentException('Tidak ada pesanan yang dikenal.') : $ordered;
     }
 
+    /**
+     * Kapan pesanan diterima selesai sendiri, atau siapa yang menahannya karena komplain.
+     *
+     * @return array{auto_complete_at: string|null, held_at: string|null, hold_reason: string|null, held_by: string|null}|null
+     */
+    private function completion(Order $order): ?array
+    {
+        if ($order->status !== OrderStatus::Delivered) {
+            return null;
+        }
+
+        $held = $order->completion_held_at !== null;
+        $heldBy = $order->completion_held_by;
+
+        return [
+            'auto_complete_at' => $held || $order->delivered_at === null
+                ? null
+                : $order->delivered_at->copy()->addDays((int) $this->config->get('order.auto_complete_days', 3))->toIso8601String(),
+            'held_at' => $order->completion_held_at?->toIso8601String(),
+            'hold_reason' => $order->completion_hold_reason,
+            'held_by' => $heldBy === null ? null : ($this->admins->names([$heldBy])[$heldBy] ?? 'Admin'),
+        ];
+    }
+
     public function find(string $ulid): ?Order
     {
         return Order::query()->where('ulid', strtolower($ulid))->first();
@@ -141,6 +169,7 @@ final class AdminOrderQuery
                 'delivered_at' => $shipment->deliveredAt?->format(DATE_ATOM),
                 'tracking' => $this->orders->tracking($order->id),
             ],
+            'completion' => $this->completion($order),
             'history' => array_values(OrderStatusHistory::query()
                 ->where('order_id', $order->id)
                 ->orderBy('id')

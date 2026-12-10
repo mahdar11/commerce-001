@@ -24,10 +24,11 @@ const order = {
     items: [{ variant_id: 7, product_name: 'Gamis Katun', variant_label: 'Hitam / S', sku: 'G-HTM-S', unit_price: 150000, qty: 1, line_total: 150000 }],
     customer: { name: 'Siti Aminah', email: 'siti@example.test' },
     shipment: { service_name: 'JNE Reguler', awb_number: null, status: 'pending', status_label: 'Menunggu resi', awb_error: 'Resi JNE belum bisa dibuat.', awb_failed_at: '2026-12-10T07:00:00+00:00', shipped_at: null, delivered_at: null, tracking: [] },
+    completion: null,
     history: [{ from_status: null, to_status: 'pending_payment', to_label: 'Menunggu pembayaran', actor: 'Pembeli', reason: null, created_at: '2026-12-10T03:00:00+00:00' }],
 };
 
-const none = { process: false, manual_awb: false, ship: false, label: false, cancel: false };
+const none = { process: false, manual_awb: false, ship: false, label: false, hold: false, complete: false, cancel: false };
 
 describe('admin order detail', () => {
     afterEach(() => {
@@ -77,5 +78,29 @@ describe('admin order detail', () => {
         const link = screen.getByRole('link', { name: /Cetak label A6/ });
         expect(link.getAttribute('href')).toBe('/admin/orders/01jf/label');
         expect(link.getAttribute('target')).toBe('_blank');
+    });
+
+    it('says when a delivered order completes by itself and lets CS hold it for a complaint', async () => {
+        const delivered = { ...order, status: 'delivered', status_label: 'Diterima', completion: { auto_complete_at: '2026-12-13T03:00:00+00:00', held_at: null, hold_reason: null, held_by: null } };
+        render(Show, { props: { order: delivered, actions: { ...none, hold: true, complete: true } } });
+
+        expect(screen.getByText(/Selesai otomatis pada 13 Des 2026, 10.00 WIB/)).toBeTruthy();
+        await fireEvent.input(screen.getByLabelText(/Ada komplain/), { target: { value: 'Ukuran salah kirim' } });
+        await fireEvent.click(screen.getByRole('button', { name: 'Tahan pesanan' }));
+
+        expect(router.post.mock.calls[0][0]).toBe('/admin/orders/01jf/hold');
+        expect(router.post.mock.calls[0][1]).toEqual({ reason: 'Ukuran salah kirim' });
+    });
+
+    it('shows who held the order and why, and completes it after confirmation', async () => {
+        vi.stubGlobal('confirm', vi.fn(() => true));
+        const held = { ...order, status: 'delivered', status_label: 'Diterima', completion: { auto_complete_at: null, held_at: '2026-12-10T03:00:00+00:00', hold_reason: 'Warna beda', held_by: 'Rina' } };
+        render(Show, { props: { order: held, actions: { ...none, complete: true } } });
+
+        expect(screen.getByText(/Ditahan oleh Rina pada 10 Des 2026, 10.00 WIB/).textContent).toContain('Warna beda');
+        expect(screen.queryByRole('button', { name: 'Tahan pesanan' })).toBeNull();
+        await fireEvent.click(screen.getByRole('button', { name: 'Tandai selesai' }));
+
+        expect(router.post.mock.calls[0][0]).toBe('/admin/orders/01jf/complete');
     });
 });

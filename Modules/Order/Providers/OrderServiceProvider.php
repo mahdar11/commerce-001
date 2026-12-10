@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Modules\Order\Console\AutoCompleteOrders;
 use Modules\Order\Console\ExpireUnpaidOrders;
 use Modules\Order\Domain\Contracts\OrderLifecycle;
 use Modules\Order\Domain\Contracts\OrderSummaries;
@@ -48,10 +49,13 @@ final class OrderServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../Http/admin.php');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpireUnpaidOrders::class]);
+            $this->commands([ExpireUnpaidOrders::class, AutoCompleteOrders::class]);
 
             $this->app->booted(function (): void {
-                $this->app->make(Schedule::class)->command('orders:expire-unpaid')->everyMinute()->withoutOverlapping();
+                $schedule = $this->app->make(Schedule::class);
+                $schedule->command('orders:expire-unpaid')->everyMinute()->withoutOverlapping();
+                // FSD §11: harian 01:00 WIB.
+                $schedule->command('orders:auto-complete')->dailyAt('01:00')->timezone('Asia/Jakarta')->withoutOverlapping();
             });
         }
 

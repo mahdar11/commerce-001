@@ -33,4 +33,14 @@ final class AdminOrderActionRejected extends DomainException
     {
         return new self('Pesanan yang sudah dibayar belum bisa dibatalkan dari panel (perlu refund).');
     }
+
+    public static function holdNotAllowed(): self
+    {
+        return new self('Hanya pesanan berstatus Diterima yang bisa ditahan.');
+    }
+
+    public static function alreadyHeld(): self
+    {
+        return new self('Pesanan ini sudah ditahan.');
+    }
 }
