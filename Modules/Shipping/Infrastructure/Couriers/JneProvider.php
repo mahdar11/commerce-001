@@ -58,6 +58,11 @@ final class JneProvider implements ShippingProvider
         return $this->toQuotes($rows);
     }
 
+    public function originCode(): string
+    {
+        return $this->credentials()['origin_code'];
+    }
+
     /**
      * @param  array{base_url: string, username: string, api_key: string, origin_code: string}  $jne
      * @return list<TariffRow>

@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Shipping\Infrastructure\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * @property int $id
+ * @property int $order_id
+ * @property string $courier
+ * @property string $service_code
+ * @property string $service_name
+ * @property string $origin_code
+ * @property string $destination_code
+ * @property int $weight_g
+ * @property int $cost
+ * @property int|null $etd_from
+ * @property int|null $etd_to
+ * @property string|null $awb_number
+ * @property string $status
+ */
+final class Shipment extends Model
+{
+    protected $table = 'shipments';
+
+    /** @var list<string> */
+    protected $fillable = ['order_id', 'courier', 'service_code', 'service_name', 'origin_code', 'destination_code', 'weight_g', 'cost', 'etd_from', 'etd_to'];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['weight_g' => 'integer', 'cost' => 'integer', 'etd_from' => 'integer', 'etd_to' => 'integer', 'raw_response' => 'array'];
+    }
+}

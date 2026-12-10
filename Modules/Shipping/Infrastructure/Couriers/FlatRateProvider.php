@@ -38,4 +38,9 @@ final class FlatRateProvider implements ShippingProvider
 
         return $quotes;
     }
+
+    public function originCode(): string
+    {
+        return 'FLAT';
+    }
 }
