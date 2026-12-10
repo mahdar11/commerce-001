@@ -24,7 +24,7 @@ Dokumen acuan (sumber kebenaran, baca sebelum membangun fitur):
 
 ## Tech stack
 
-- PHP 8.3+, Laravel 12, modular monolith di `Modules/<Nama>` (nwidart/laravel-modules atau struktur manual)
+- PHP 8.4, Laravel 12, modular monolith di `Modules/<Nama>` (nwidart/laravel-modules atau struktur manual)
 - Svelte 5 + Inertia.js v2 + Vite + Tailwind; SSR untuk storefront (SEO)
 - PostgreSQL 16 (ekstensi `pg_trgm`, `unaccent`, `citext`), Redis + Horizon (cache, session, queue)
 - Storage S3-compatible untuk foto & label PDF
