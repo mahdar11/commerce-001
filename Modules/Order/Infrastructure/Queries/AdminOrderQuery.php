@@ -16,11 +16,14 @@ use Modules\Shipping\Domain\Contracts\Shipments;
  * Daftar dan detail order untuk panel admin (FSD §8). Filter "awb_failed" berisi order yang resi
  * otomatisnya gagal dan belum diisi manual (AC-06).
  *
- * @phpstan-type AdminOrderRow array{ulid: string, number: string, created_at: string, status: string, status_label: string, recipient: string, grand_total: int, item_count: int, awb_number: string|null, awb_failed: bool}
+ * @phpstan-type AdminOrderRow array{ulid: string, number: string, created_at: string, status: string, status_label: string, recipient: string, grand_total: int, item_count: int, awb_number: string|null, awb_failed: bool, label_ready: bool}
  */
 final class AdminOrderQuery
 {
     public const AWB_FAILED = 'awb_failed';
+
+    /** Status order yang labelnya boleh dicetak (bila resi sudah terbit): disiapkan atau dicetak ulang saat dikirim. */
+    public const LABEL_STATUSES = [OrderStatus::Paid, OrderStatus::Processing, OrderStatus::Shipped];
 
     private const PER_PAGE = 25;
 
@@ -79,6 +82,7 @@ final class AdminOrderQuery
             'item_count' => (int) $order->getAttribute('item_count'),
             'awb_number' => ($shipments[$order->id] ?? null)?->awbNumber,
             'awb_failed' => ($shipments[$order->id] ?? null)?->awbFailed() ?? false,
+            'label_ready' => ($shipments[$order->id] ?? null)?->awbNumber !== null && in_array($order->status, self::LABEL_STATUSES, true),
         ]);
     }
 
@@ -93,6 +97,23 @@ final class AdminOrderQuery
         $counts[self::AWB_FAILED] = count($this->shipments->orderIdsWithFailedAwb());
 
         return $counts;
+    }
+
+    /**
+     * @param  list<string>  $ulids
+     * @return non-empty-list<int> id order, urut sesuai $ulids (ulid tidak dikenal sudah ditolak validasi)
+     */
+    public function idsForUlids(array $ulids): array
+    {
+        $ids = Order::query()->whereIn('ulid', $ulids)->pluck('id', 'ulid');
+        $ordered = [];
+        foreach ($ulids as $ulid) {
+            if (isset($ids[$ulid])) {
+                $ordered[] = (int) $ids[$ulid];
+            }
+        }
+
+        return $ordered === [] ? throw new \InvalidArgumentException('Tidak ada pesanan yang dikenal.') : $ordered;
     }
 
     public function find(string $ulid): ?Order

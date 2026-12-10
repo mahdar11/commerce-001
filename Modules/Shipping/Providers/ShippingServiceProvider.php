@@ -20,6 +20,7 @@ use Modules\Shipping\Console\ImportShippingLocations;
 use Modules\Shipping\Console\SyncShipmentTracking;
 use Modules\Shipping\Domain\Contracts\Exceptions\ShippingUnavailable;
 use Modules\Shipping\Domain\Contracts\Shipments;
+use Modules\Shipping\Domain\Contracts\ShippingLabels;
 use Modules\Shipping\Domain\Contracts\ShippingLocations;
 use Modules\Shipping\Domain\Contracts\ShippingProvider;
 use Modules\Shipping\Domain\Contracts\ShippingQuoter;
@@ -30,6 +31,7 @@ use Modules\Shipping\Infrastructure\Jobs\SyncJneTrackingJob;
 use Modules\Shipping\Infrastructure\Listeners\QueueAwbWhenOrderPaid;
 use Modules\Shipping\Infrastructure\Services\EloquentShipments;
 use Modules\Shipping\Infrastructure\Services\EloquentShippingLocations;
+use Modules\Shipping\Infrastructure\Services\PdfShippingLabels;
 use Modules\Shipping\Infrastructure\Services\ProviderShippingQuoter;
 
 final class ShippingServiceProvider extends ServiceProvider
@@ -39,6 +41,7 @@ final class ShippingServiceProvider extends ServiceProvider
         $this->app->bind(ShippingLocations::class, EloquentShippingLocations::class);
         $this->app->bind(ShippingQuoter::class, ProviderShippingQuoter::class);
         $this->app->bind(Shipments::class, EloquentShipments::class);
+        $this->app->bind(ShippingLabels::class, PdfShippingLabels::class);
 
         $this->app->bind(ShippingProvider::class, function (Application $app): ShippingProvider {
             $driver = $app->make('config')->get('shipping.driver');
@@ -58,6 +61,7 @@ final class ShippingServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
         $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'shipping');
 
         if ($this->app->runningInConsole()) {
             $this->commands([ImportShippingLocations::class, SyncShipmentTracking::class]);

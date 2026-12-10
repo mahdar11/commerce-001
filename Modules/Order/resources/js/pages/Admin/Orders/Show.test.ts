@@ -27,7 +27,7 @@ const order = {
     history: [{ from_status: null, to_status: 'pending_payment', to_label: 'Menunggu pembayaran', actor: 'Pembeli', reason: null, created_at: '2026-12-10T03:00:00+00:00' }],
 };
 
-const none = { process: false, manual_awb: false, ship: false, cancel: false };
+const none = { process: false, manual_awb: false, ship: false, label: false, cancel: false };
 
 describe('admin order detail', () => {
     afterEach(() => {
@@ -69,5 +69,13 @@ describe('admin order detail', () => {
 
         expect(screen.getByText('Nomor resi ini sudah dipakai pesanan lain.')).toBeTruthy();
         expect(screen.getByLabelText('Input resi manual').getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('opens the A6 label in a new tab when the AWB is ready', () => {
+        render(Show, { props: { order, actions: { ...none, label: true } } });
+
+        const link = screen.getByRole('link', { name: /Cetak label A6/ });
+        expect(link.getAttribute('href')).toBe('/admin/orders/01jf/label');
+        expect(link.getAttribute('target')).toBe('_blank');
     });
 });

@@ -16,6 +16,10 @@ Route::middleware(['web', 'auth:admin', 'admin.2fa'])
             ->whereUlid('order')->middleware('admin.permission:orders.process')->name('process');
         Route::post('{order}/awb', [AdminOrderController::class, 'assignAwb'])
             ->whereUlid('order')->middleware('admin.permission:shipping.manual_awb')->name('awb');
+        Route::get('{order}/label', [AdminOrderController::class, 'label'])
+            ->whereUlid('order')->middleware('admin.permission:shipping.label')->name('label');
+        Route::post('labels', [AdminOrderController::class, 'labels'])
+            ->middleware('admin.permission:shipping.label')->name('labels');
         Route::post('{order}/ship', [AdminOrderController::class, 'ship'])
             ->whereUlid('order')->middleware('admin.permission:shipping.label')->name('ship');
         Route::post('{order}/cancel', [AdminOrderController::class, 'cancel'])

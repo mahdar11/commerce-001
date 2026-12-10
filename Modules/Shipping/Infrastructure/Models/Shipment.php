@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $shipped_at
  * @property Carbon|null $awb_failed_at
  * @property Carbon|null $delivered_at
+ * @property string|null $label_path path di disk shipping.labels.disk
  */
 final class Shipment extends Model
 {
