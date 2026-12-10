@@ -44,7 +44,7 @@ if (glob(dirname(__DIR__, 2).'/Modules/*/Application', GLOB_ONLYDIR) !== []) {
 // bagian Domain selain Contracts/Events) dilarang. SharedKernel adalah kernel bersama
 // sehingga boleh dipakai semua modul.
 $publicDomainFolders = ['Contracts', 'Events'];
-$internalFolders = ['Application', 'Database', 'Http', 'Infrastructure', 'Providers'];
+$internalFolders = ['Application', 'Console', 'Database', 'Http', 'Infrastructure', 'Providers'];
 
 /**
  * @return list<string> namespace internal milik $module yang tidak boleh dipakai modul lain
