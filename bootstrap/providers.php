@@ -8,6 +8,7 @@ use Modules\Checkout\Providers\CheckoutServiceProvider;
 use Modules\Customer\Providers\CustomerServiceProvider;
 use Modules\Identity\Providers\IdentityServiceProvider;
 use Modules\Inventory\Providers\InventoryServiceProvider;
+use Modules\Notification\Providers\NotificationServiceProvider;
 use Modules\Order\Providers\OrderServiceProvider;
 use Modules\Payment\Providers\PaymentServiceProvider;
 use Modules\Shipping\Providers\ShippingServiceProvider;
@@ -21,6 +22,7 @@ return [
     CustomerServiceProvider::class,
     IdentityServiceProvider::class,
     InventoryServiceProvider::class,
+    NotificationServiceProvider::class,
     OrderServiceProvider::class,
     PaymentServiceProvider::class,
     ShippingServiceProvider::class,

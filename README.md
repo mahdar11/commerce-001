@@ -150,6 +150,10 @@ php artisan schedule:work    # orders:expire-unpaid tiap menit
 
 Status order menjadi **Dibayar** hanya setelah callback Xendit masuk (butuh URL callback yang bisa dijangkau, lihat bagian Pembayaran). Tanpa tunnel, order tetap "Menunggu pembayaran" lalu kedaluwarsa setelah batas bayar.
 
+### Email ke pembeli
+
+Modul `Notification` mengirim email transaksional dari antrean `notifications`: menunggu pembayaran (pesanan dibuat), pembayaran diterima, nomor resi JNE terbit, pesanan dibatalkan, dan batas bayar lewat. Tanpa worker antrean, email tidak terkirim. Di lokal tanpa Brevo, isinya bisa dilihat di `storage/logs/laravel.log`.
+
 ### Email development (Brevo)
 
 Tanpa pengaturan apa pun, email ditulis ke `storage/logs/laravel.log` (`MAIL_MAILER=log`). Untuk mengirim sungguhan lewat Brevo:

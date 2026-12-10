@@ -11,9 +11,11 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Modules\Order\Console\ExpireUnpaidOrders;
 use Modules\Order\Domain\Contracts\OrderLifecycle;
+use Modules\Order\Domain\Contracts\OrderSummaries;
 use Modules\Order\Domain\Contracts\PayableOrders;
 use Modules\Order\Domain\Contracts\PlacesOrders;
 use Modules\Order\Domain\Contracts\ShippableOrders;
+use Modules\Order\Infrastructure\Services\EloquentOrderSummaries;
 use Modules\Order\Infrastructure\Services\EloquentPayableOrders;
 use Modules\Order\Infrastructure\Services\EloquentShippableOrders;
 use Modules\Order\Infrastructure\Services\OrderPlacer;
@@ -26,6 +28,7 @@ final class OrderServiceProvider extends ServiceProvider
         $this->app->bind(PlacesOrders::class, OrderPlacer::class);
         $this->app->bind(PayableOrders::class, EloquentPayableOrders::class);
         $this->app->bind(ShippableOrders::class, EloquentShippableOrders::class);
+        $this->app->bind(OrderSummaries::class, EloquentOrderSummaries::class);
         $this->app->bind(OrderLifecycle::class, StateMachineOrderLifecycle::class);
     }
 
