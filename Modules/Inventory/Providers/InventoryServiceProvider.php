@@ -10,6 +10,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Catalog\Domain\Events\VariantsGenerated;
 use Modules\Inventory\Console\ReleaseExpiredReservations;
 use Modules\Inventory\Domain\Contracts\ReleasesExpiredReservations;
+use Modules\Inventory\Domain\Contracts\ReleasesOrderReservations;
 use Modules\Inventory\Domain\Contracts\ReservesStock;
 use Modules\Inventory\Domain\Contracts\StockAvailability;
 use Modules\Inventory\Infrastructure\Listeners\CreateStockForNewVariants;
@@ -23,6 +24,7 @@ final class InventoryServiceProvider extends ServiceProvider
     {
         $this->app->bind(ReservesStock::class, StockReserver::class);
         $this->app->bind(ReleasesExpiredReservations::class, StockReleaser::class);
+        $this->app->bind(ReleasesOrderReservations::class, StockReleaser::class);
         $this->app->bind(StockAvailability::class, StockAvailabilityQuery::class);
     }
 

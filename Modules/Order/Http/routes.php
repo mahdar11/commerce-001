@@ -1,0 +1,14 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Modules\Order\Http\Controllers\CustomerOrderController;
+
+// Riwayat dan detail order pembeli (FSD §10). Hanya pemilik; order lain 404 (AC-08).
+Route::middleware(['web', 'auth:web', 'throttle:orders'])
+    ->prefix('api/v1/orders')
+    ->name('orders.')
+    ->group(function () {
+        Route::get('/', [CustomerOrderController::class, 'index'])->name('index');
+        Route::get('{order}', [CustomerOrderController::class, 'show'])->whereUlid('order')->name('show');
+        Route::post('{order}/cancel', [CustomerOrderController::class, 'cancel'])->whereUlid('order')->name('cancel');
+    });

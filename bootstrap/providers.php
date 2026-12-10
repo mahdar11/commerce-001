@@ -7,6 +7,7 @@ use Modules\Catalog\Providers\CatalogServiceProvider;
 use Modules\Customer\Providers\CustomerServiceProvider;
 use Modules\Identity\Providers\IdentityServiceProvider;
 use Modules\Inventory\Providers\InventoryServiceProvider;
+use Modules\Order\Providers\OrderServiceProvider;
 use Modules\Shipping\Providers\ShippingServiceProvider;
 
 return [
@@ -17,5 +18,6 @@ return [
     CustomerServiceProvider::class,
     IdentityServiceProvider::class,
     InventoryServiceProvider::class,
+    OrderServiceProvider::class,
     ShippingServiceProvider::class,
 ];

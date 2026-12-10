@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Carbon;
 use Modules\Catalog\Infrastructure\Models\ProductVariant;
+use Modules\Inventory\Domain\Contracts\ReleasesOrderReservations;
 use Modules\Inventory\Domain\Contracts\ReservesStock;
 use Modules\Inventory\Domain\Contracts\StockLine;
 use Modules\Inventory\Infrastructure\Models\InventoryStock;
@@ -50,4 +51,19 @@ it('keeps reservations that have not expired yet', function () {
 
     expect(InventoryStock::find($variant->id)->reserved)->toBe(2)
         ->and(StockReservation::where('order_id', 31)->value('status'))->toBe('active');
+});
+
+it('releases the active reservations of one order, only once (FSD §7)', function () {
+    $variant = ProductVariant::factory()->create();
+    InventoryStock::create(['variant_id' => $variant->id, 'on_hand' => 5, 'reserved' => 0]);
+    app(ReservesStock::class)->reserve(40, [new StockLine($variant->id, 2)], Carbon::now()->addHour());
+    app(ReservesStock::class)->reserve(41, [new StockLine($variant->id, 1)], Carbon::now()->addHour());
+    $releaser = app(ReleasesOrderReservations::class);
+
+    expect($releaser->releaseForOrder(40))->toBe(1)
+        ->and($releaser->releaseForOrder(40))->toBe(0)
+        ->and(InventoryStock::find($variant->id)->reserved)->toBe(1)
+        ->and(StockReservation::where('order_id', 40)->value('status'))->toBe('released')
+        ->and(StockReservation::where('order_id', 41)->value('status'))->toBe('active')
+        ->and(StockMovement::where('type', 'release')->where('reference_id', 40)->sum('qty'))->toBe(2);
 });
