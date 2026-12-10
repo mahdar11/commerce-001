@@ -120,6 +120,24 @@ SHIPPING_SHIPPER_ZIP=40111
 
 Gangguan JNE diulang otomatis (1, 5, 15, 60, 180 menit). Bila tetap gagal, atau JNE menolak datanya, admin dengan izin input resi manual menerima email. Dengan `SHIPPING_DRIVER=flat`, resi tiruan berawalan `DEV` dibuat tanpa memanggil JNE.
 
+### Pelacakan paket (JNE)
+
+Setelah admin menandai paket **diserahkan ke kurir**, scheduler menjalankan `SyncJneTrackingJob` tiap 2 jam (antrean `shipping`). Setiap kiriman yang masih berjalan ditanya ke JNE (`list/v1/cnote/{AWB}`); riwayatnya tampil di halaman pesanan pembeli dan admin (waktu dalam WIB).
+
+| Status dari JNE | Kiriman | Order | Email |
+| --- | --- | --- | --- |
+| Ada riwayat pindai | Dalam perjalanan | Dikirim | — |
+| `DELIVERED` | Diterima | Diterima | "Pesanan diterima" ke pembeli, sekali |
+| Retur / gagal antar | Gagal kirim | Gagal kirim | ke admin order (izin `orders.process`) |
+
+Resi yang belum dikenal JNE dibiarkan, dan JNE yang sedang gangguan dicoba lagi di putaran berikutnya. Untuk menjalankan sinkron saat itu juga, tanpa menunggu scheduler:
+
+```bash
+php artisan shipping:sync-tracking
+```
+
+Dengan `SHIPPING_DRIVER=flat`, pelacakan disimulasikan tanpa memanggil JNE. Patokannya waktu paket diserahkan: menit ke-0 diterima agen, menit ke-2 dibawa kurir, menit ke-5 diterima penerima. Jadi tandai pesanan **Dikirim** di admin, tunggu 5 menit, lalu jalankan perintah di atas.
+
 ### Pembayaran (Xendit)
 
 Checkout membuat invoice lewat Xendit Invoice API dan mengembalikan `payment_url`. Isi di `.env` lokal (jangan di-commit), dari dashboard Xendit mode **Test**:
@@ -137,7 +155,7 @@ Callback diproses di antrean `payments`, resi di `shipping`, dan email admin di 
 
 ```bash
 php artisan horizon          # atau: php artisan queue:work --queue=payments,shipping,notifications,default
-php artisan schedule:work    # orders:expire-unpaid tiap menit
+php artisan schedule:work    # orders:expire-unpaid tiap menit, tracking JNE tiap 2 jam
 ```
 
 ### Mencoba alur belanja di lokal
@@ -174,7 +192,7 @@ Beranda menampilkan kategori, produk terbaru, dan terlaris (unit terjual 90 hari
 
 ### Email ke pembeli
 
-Modul `Notification` mengirim email transaksional dari antrean `notifications`: menunggu pembayaran (pesanan dibuat), pembayaran diterima, nomor resi JNE terbit, pesanan dibatalkan, dan batas bayar lewat. Tanpa worker antrean, email tidak terkirim. Di lokal tanpa Brevo, isinya bisa dilihat di `storage/logs/laravel.log`.
+Modul `Notification` mengirim email transaksional dari antrean `notifications`: menunggu pembayaran (pesanan dibuat), pembayaran diterima, nomor resi JNE terbit, pesanan diterima, pesanan dibatalkan, dan batas bayar lewat. Tanpa worker antrean, email tidak terkirim. Di lokal tanpa Brevo, isinya bisa dilihat di `storage/logs/laravel.log`.
 
 ### Email development (Brevo)
 

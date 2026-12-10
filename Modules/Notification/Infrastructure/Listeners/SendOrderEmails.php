@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Notification;
 use Modules\Customer\Domain\Contracts\CustomerProfiles;
 use Modules\Notification\Infrastructure\Mail\OrderAwaitingPayment;
 use Modules\Notification\Infrastructure\Mail\OrderCancelledMail;
+use Modules\Notification\Infrastructure\Mail\OrderDeliveredMail;
 use Modules\Notification\Infrastructure\Mail\OrderExpiredMail;
 use Modules\Notification\Infrastructure\Mail\OrderMail;
 use Modules\Notification\Infrastructure\Mail\OrderPaymentReceived;
@@ -20,6 +21,7 @@ use Modules\Order\Domain\Events\OrderPaid;
 use Modules\Order\Domain\Events\OrderPlaced;
 use Modules\Shipping\Domain\Contracts\Shipments;
 use Modules\Shipping\Domain\Events\ShipmentAwbCreated;
+use Modules\Shipping\Domain\Events\ShipmentDelivered;
 
 /**
  * Email transaksional ke pembeli (FSD §9). Berjalan di antrean notifications, sehingga mail server
@@ -41,7 +43,7 @@ final class SendOrderEmails implements ShouldQueue
         private readonly Shipments $shipments,
     ) {}
 
-    public function handle(OrderPlaced|OrderPaid|OrderCancelled|OrderExpired|ShipmentAwbCreated $event): void
+    public function handle(OrderPlaced|OrderPaid|OrderCancelled|OrderExpired|ShipmentAwbCreated|ShipmentDelivered $event): void
     {
         $order = $this->orders->find($event->orderId);
         $customer = $order === null ? null : $this->customers->find($order->customerId);
@@ -61,6 +63,7 @@ final class SendOrderEmails implements ShouldQueue
                 $this->shipments->forOrder($order->id)->serviceName ?? 'JNE',
                 $event->awbNumber,
             ),
+            $event instanceof ShipmentDelivered => new OrderDeliveredMail($order, $customer->name, $event->deliveredAt),
         };
 
         $this->send($customer->email, $customer->name, $mail);

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { readable } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OrderDetail } from '../../types';
@@ -21,7 +21,7 @@ function order(overrides: Partial<OrderDetail> = {}): OrderDetail {
         shipping_address: { recipient_name: 'Siti', phone: '0812', address_line: 'Jl. Melawai 5', district: 'Kebayoran Baru', city: 'Kota Jakarta Selatan', province: 'DKI Jakarta', postal_code: '12110' },
         notes: null, payment_expires_at: '2026-12-10T04:00:00+00:00', paid_at: null, cancelled_at: null, cancel_reason: null,
         created_at: '2026-12-10T03:00:00+00:00', can_cancel: true, can_pay: true,
-        shipment: { service_name: 'JNE Reguler', awb_number: null, status: 'pending', status_label: 'Menunggu resi' },
+        shipment: { service_name: 'JNE Reguler', awb_number: null, status: 'pending', status_label: 'Menunggu resi', delivered_at: null, tracking: [] },
         items: [{ variant_id: 7, product_name: 'Gamis Katun', variant_label: 'Hitam / S', sku: 'G-HTM-S', unit_price: 150000, qty: 1, line_total: 150000 }],
         ...overrides,
     };
@@ -75,8 +75,38 @@ describe('order detail page', () => {
         expect(screen.getByText('Sedang dibuat')).toBeTruthy();
         cleanup();
 
-        render(Show, { props: { order: order({ ...paid, shipment: { service_name: 'JNE Reguler', awb_number: '0114541800009306', status: 'awb_created', status_label: 'Resi terbit' } }) } });
+        render(Show, { props: { order: order({ ...paid, shipment: { service_name: 'JNE Reguler', awb_number: '0114541800009306', status: 'awb_created', status_label: 'Resi terbit', delivered_at: null, tracking: [] } }) } });
         expect(screen.getByText('0114541800009306')).toBeTruthy();
         expect(screen.getByText('Resi terbit')).toBeTruthy();
+    });
+
+    it('shows when the parcel was received and the JNE history in WIB, newest first', () => {
+        render(Show, { props: { order: order({
+            status: 'delivered', status_label: 'Diterima', paid_at: '2026-12-10T03:10:00+00:00', can_pay: false, can_cancel: false,
+            shipment: {
+                service_name: 'JNE Reguler', awb_number: '0114541800009306', status: 'delivered', status_label: 'Diterima',
+                delivered_at: '2026-12-12T07:05:00+00:00',
+                tracking: [
+                    { occurred_at: '2026-12-12T07:05:00+00:00', description: 'DELIVERED TO [SITI AMINAH]', location: null },
+                    { occurred_at: '2026-12-10T10:00:00+00:00', description: 'SHIPMENT RECEIVED BY JNE COUNTER', location: 'BANDUNG' },
+                ],
+            },
+        }) } });
+
+        const items = within(screen.getByRole('list', { name: 'Lacak paket' })).getAllByRole('listitem');
+        expect(items.map((item) => normalize(item.textContent).trim())).toEqual([
+            expect.stringContaining('DELIVERED TO [SITI AMINAH]'),
+            expect.stringContaining('10 Des 2026, 17.00 WIB · BANDUNG'),
+        ]);
+        expect(screen.getAllByText('12 Des 2026, 14.05 WIB').length).toBeGreaterThan(0);
+    });
+
+    it('tells the buyer the history appears after JNE scans the parcel', () => {
+        render(Show, { props: { order: order({
+            status: 'shipped', status_label: 'Dikirim', paid_at: '2026-12-10T03:10:00+00:00', can_pay: false, can_cancel: false,
+            shipment: { service_name: 'JNE Reguler', awb_number: '0114541800009306', status: 'awb_created', status_label: 'Resi terbit', delivered_at: null, tracking: [] },
+        }) } });
+
+        expect(screen.getByText(/setelah paket dipindai JNE/)).toBeTruthy();
     });
 });

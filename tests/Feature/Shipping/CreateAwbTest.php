@@ -166,7 +166,7 @@ describe('creating the AWB with JNE (FR-12)', function () {
         runAwbJob($order->id);
 
         $this->actingAs(Customer::findOrFail($order->customer_id), 'web')->get("/account/orders/{$order->ulid}")->assertInertia(fn (Assert $page) => $page
-            ->where('order.shipment', ['service_name' => 'JNE Reguler', 'awb_number' => '0114541800009306', 'status' => 'awb_created', 'status_label' => 'Resi terbit']));
+            ->where('order.shipment', ['service_name' => 'JNE Reguler', 'awb_number' => '0114541800009306', 'status' => 'awb_created', 'status_label' => 'Resi terbit', 'delivered_at' => null, 'tracking' => []]));
     });
 
     it('does nothing when the AWB already exists, so a repeated job never makes a second AWB (AC-05)', function () {

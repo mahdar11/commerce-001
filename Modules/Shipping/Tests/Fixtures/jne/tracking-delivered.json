@@ -1,0 +1,33 @@
+{
+    "cnote": {
+        "cnote_no": "0114541800009306",
+        "reference_number": "INV/20261210/0001",
+        "cnote_origin": "BDO10000",
+        "cnote_destination": "BDO10003",
+        "cnote_services_code": "REG",
+        "servicetype": "REG",
+        "cnote_date": "2026-12-10T17:00:00.000",
+        "cnote_pod_receiver": "SITI AMINAH",
+        "cnote_receiver_name": "SITI AMINAH",
+        "city_name": "BANDUNG",
+        "cnote_pod_date": "2026-12-12T14:05:00.000",
+        "pod_status": "DELIVERED",
+        "last_status": "DELIVERED TO [SITI AMINAH | 12-12-2026 14:05 | BANDUNG]"
+    },
+    "detail": [
+        {
+            "cnote_no": "0114541800009306",
+            "cnote_date": "2026-12-10T17:00:00.000",
+            "cnote_weight": "1",
+            "cnote_origin": "BANDUNG",
+            "cnote_shipper_name": "TOKO FASHION",
+            "cnote_receiver_name": "SITI AMINAH",
+            "cnote_receiver_city": "BANDUNG"
+        }
+    ],
+    "history": [
+        { "date": "10-12-2026 17:00", "desc": "SHIPMENT RECEIVED BY JNE COUNTER OFFICER AT [BANDUNG]", "code": "RC1" },
+        { "date": "11-12-2026 08:30", "desc": "WITH DELIVERY COURIER [BANDUNG]", "code": "IP3" },
+        { "date": "12-12-2026 14:05", "desc": "DELIVERED TO [SITI AMINAH | 12-12-2026 14:05 | BANDUNG]", "code": "D01" }
+    ]
+}

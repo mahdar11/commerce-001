@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $awb_error
  * @property Carbon|null $shipped_at
  * @property Carbon|null $awb_failed_at
+ * @property Carbon|null $delivered_at
  */
 final class Shipment extends Model
 {
@@ -35,6 +36,6 @@ final class Shipment extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['weight_g' => 'integer', 'cost' => 'integer', 'etd_from' => 'integer', 'etd_to' => 'integer', 'raw_response' => 'array', 'awb_failed_at' => 'datetime', 'shipped_at' => 'datetime'];
+        return ['weight_g' => 'integer', 'cost' => 'integer', 'etd_from' => 'integer', 'etd_to' => 'integer', 'raw_response' => 'array', 'awb_failed_at' => 'datetime', 'shipped_at' => 'datetime', 'delivered_at' => 'datetime'];
     }
 }

@@ -35,4 +35,11 @@ interface Shipments
 
     /** Paket sudah diserahkan ke kurir. */
     public function markShipped(int $orderId): void;
+
+    /**
+     * Riwayat tracking kiriman order ini, terbaru dulu.
+     *
+     * @return list<TrackingEvent>
+     */
+    public function trackingFor(int $orderId): array;
 }

@@ -3,7 +3,8 @@
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
     import { formatDateTime } from '@/lib/datetime';
     import { formatRupiah } from '@/lib/money';
-    import { statusTone, type OrderDetail } from '../../../types';
+    import TrackingTimeline from '../../../components/TrackingTimeline.svelte';
+    import { statusTone, type OrderDetail, type TrackingRow } from '../../../types';
 
     interface AdminShipment {
         service_name: string;
@@ -13,6 +14,8 @@
         awb_error: string | null;
         awb_failed_at: string | null;
         shipped_at: string | null;
+        delivered_at: string | null;
+        tracking: TrackingRow[];
     }
 
     interface HistoryRow {
@@ -176,7 +179,14 @@
                         {#if order.shipment.shipped_at}
                             <dt class="text-neutral-600">Diserahkan</dt><dd>{formatDateTime(order.shipment.shipped_at)}</dd>
                         {/if}
+                        {#if order.shipment.delivered_at}
+                            <dt class="text-neutral-600">Diterima</dt><dd>{formatDateTime(order.shipment.delivered_at)}</dd>
+                        {/if}
                     </dl>
+                    {#if order.shipment.tracking.length > 0}
+                        <h3 id="judul-lacak" class="font-medium text-neutral-900">Riwayat JNE</h3>
+                        <TrackingTimeline tracking={order.shipment.tracking} labelledby="judul-lacak" />
+                    {/if}
                     {#if order.shipment.awb_error}
                         <p class="rounded-md bg-red-50 px-3 py-2 text-red-800">
                             Resi otomatis gagal{order.shipment.awb_failed_at ? ` (${formatDateTime(order.shipment.awb_failed_at)})` : ''}: {order.shipment.awb_error}
