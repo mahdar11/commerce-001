@@ -21,6 +21,7 @@ function order(overrides: Partial<OrderDetail> = {}): OrderDetail {
         shipping_address: { recipient_name: 'Siti', phone: '0812', address_line: 'Jl. Melawai 5', district: 'Kebayoran Baru', city: 'Kota Jakarta Selatan', province: 'DKI Jakarta', postal_code: '12110' },
         notes: null, payment_expires_at: '2026-12-10T04:00:00+00:00', paid_at: null, cancelled_at: null, cancel_reason: null,
         created_at: '2026-12-10T03:00:00+00:00', can_cancel: true, can_pay: true,
+        shipment: { service_name: 'JNE Reguler', awb_number: null, status: 'pending', status_label: 'Menunggu resi' },
         items: [{ variant_id: 7, product_name: 'Gamis Katun', variant_label: 'Hitam / S', sku: 'G-HTM-S', unit_price: 150000, qty: 1, line_total: 150000 }],
         ...overrides,
     };
@@ -66,5 +67,16 @@ describe('order detail page', () => {
         expect(normalize(screen.getByText(/Pembayaran diterima/).textContent)).toBe('Pembayaran diterima 10 Des 2026, 10.10 WIB. Pesanan sedang kami siapkan.');
         expect(screen.queryByRole('button', { name: 'Bayar sekarang' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Batalkan pesanan' })).toBeNull();
+    });
+
+    it('shows the JNE AWB once it is issued, and says it is being made right after payment', () => {
+        const paid = { status: 'paid', status_label: 'Dibayar', paid_at: '2026-12-10T03:10:00+00:00', can_pay: false, can_cancel: false };
+        render(Show, { props: { order: order(paid) } });
+        expect(screen.getByText('Sedang dibuat')).toBeTruthy();
+        cleanup();
+
+        render(Show, { props: { order: order({ ...paid, shipment: { service_name: 'JNE Reguler', awb_number: '0114541800009306', status: 'awb_created', status_label: 'Resi terbit' } }) } });
+        expect(screen.getByText('0114541800009306')).toBeTruthy();
+        expect(screen.getByText('Resi terbit')).toBeTruthy();
     });
 });
