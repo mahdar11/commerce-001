@@ -25,7 +25,13 @@ final readonly class ShipmentSummary
         public ?string $awbError = null,
         public ?DateTimeImmutable $awbFailedAt = null,
         public ?DateTimeImmutable $shippedAt = null,
+        public ?DateTimeImmutable $deliveredAt = null,
     ) {}
+
+    public static function labelFor(string $status): string
+    {
+        return self::LABELS[$status] ?? $status;
+    }
 
     public function awbFailed(): bool
     {
@@ -34,6 +40,6 @@ final readonly class ShipmentSummary
 
     public function statusLabel(): string
     {
-        return self::LABELS[$this->status] ?? $this->status;
+        return self::labelFor($this->status);
     }
 }

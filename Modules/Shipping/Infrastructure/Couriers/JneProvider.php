@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Shipping\Infrastructure\Couriers;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Http\Client\ConnectionException;
@@ -17,6 +19,8 @@ use Modules\Shipping\Domain\Contracts\IssuedAwb;
 use Modules\Shipping\Domain\Contracts\QuoteRequest;
 use Modules\Shipping\Domain\Contracts\ShippingProvider;
 use Modules\Shipping\Domain\Contracts\ShippingQuote;
+use Modules\Shipping\Domain\Contracts\TrackingEvent;
+use Modules\Shipping\Domain\Contracts\TrackingResult;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -31,6 +35,14 @@ final class JneProvider implements ShippingProvider
     private const PRICEDEV = '/tracing/api/pricedev';
 
     private const GENERATECNOTE = '/tracing/api/generatecnote';
+
+    private const TRACKING = '/tracing/api/list/v1/cnote/';
+
+    /** Waktu di respons tracking JNE tanpa zona waktu: dianggap WIB. */
+    private const JNE_TIMEZONE = 'Asia/Jakarta';
+
+    /** Format tanggal yang pernah terlihat di dokumentasi publik; cocokkan dengan dokumen resmi JNE. */
+    private const JNE_DATE_FORMATS = ['d-m-Y H:i', 'd-m-Y H:i:s', 'Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d\\TH:i:s.v', 'Y-m-d\\TH:i:s'];
 
     /** Panjang maksimal field teks generatecnote (dokumentasi publik; cocokkan dengan dokumen resmi JNE). */
     private const MAX_NAME = 30;
@@ -156,6 +168,98 @@ final class JneProvider implements ShippingProvider
         }
 
         return new IssuedAwb($number, $body);
+    }
+
+    public function track(string $awbNumber, DateTimeImmutable $shippedAt): TrackingResult
+    {
+        try {
+            $jne = $this->credentials();
+        } catch (ShippingUnavailable) {
+            throw ShippingUnavailable::tracking();
+        }
+        $context = ['awb' => $awbNumber];
+
+        try {
+            $response = $this->http->baseUrl($jne['base_url'])
+                ->asForm()
+                ->acceptJson()
+                ->timeout((int) $this->config->get('services.jne.timeout', 5))
+                ->post(self::TRACKING.rawurlencode($awbNumber), ['username' => $jne['username'], 'api_key' => $jne['api_key']]);
+        } catch (ConnectionException $e) {
+            $this->log->warning('JNE tracking gagal', [...$context, 'reason' => $e::class]);
+            throw ShippingUnavailable::tracking();
+        }
+
+        // Resi baru biasanya belum dikenal JNE sampai paket dipindai di agen.
+        if ($response->status() === 404) {
+            return TrackingResult::unknown();
+        }
+        $body = $response->json();
+        if ($response->failed() || ! is_array($body)) {
+            $this->log->warning('JNE tracking gagal', [...$context, 'status' => $response->status()]);
+            throw ShippingUnavailable::tracking();
+        }
+
+        return $this->trackingResult($body, $context);
+    }
+
+    /**
+     * Pemetaan status (FSD §6): pod_status DELIVERED → diterima; retur/gagal → gagal kirim;
+     * ada riwayat → dalam perjalanan. Nama field mengikuti dokumentasi publik JNE.
+     *
+     * @param  array<mixed>  $body
+     * @param  array<string, string>  $context
+     */
+    private function trackingResult(array $body, array $context): TrackingResult
+    {
+        $events = [];
+        foreach (is_array($body['history'] ?? null) ? $body['history'] : [] as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $at = $this->jneTime($row['date'] ?? null);
+            $description = trim((string) (is_scalar($row['desc'] ?? null) ? $row['desc'] : ''));
+            if ($at === null || $description === '') {
+                $this->log->warning('JNE tracking: baris riwayat tidak dikenal', $context);
+
+                continue;
+            }
+            $code = is_scalar($row['code'] ?? null) ? mb_substr(trim((string) $row['code']), 0, 16) : null;
+            $events[] = new TrackingEvent($at, mb_substr($description, 0, 255), $code === '' ? null : $code, null, $row);
+        }
+        usort($events, fn (TrackingEvent $a, TrackingEvent $b) => $a->occurredAt <=> $b->occurredAt);
+
+        $cnote = is_array($body['cnote'] ?? null) ? $body['cnote'] : [];
+        $pod = strtoupper(trim((string) (is_scalar($cnote['pod_status'] ?? null) ? $cnote['pod_status'] : '')));
+        $last = $events === [] ? null : $events[array_key_last($events)];
+        $lastStatus = trim((string) (is_scalar($cnote['last_status'] ?? null) ? $cnote['last_status'] : '')) ?: $last?->description;
+
+        return match (true) {
+            str_contains($pod, 'RETUR') || str_contains($pod, 'UNDELIVER') || str_contains($pod, 'FAIL') => new TrackingResult(TrackingResult::FAILED, $events, null, $lastStatus, $body),
+            str_starts_with($pod, 'DELIVERED') => new TrackingResult(
+                TrackingResult::DELIVERED, $events, $this->jneTime($cnote['cnote_pod_date'] ?? null) ?? $last?->occurredAt, $lastStatus, $body,
+            ),
+            $events !== [] => new TrackingResult(TrackingResult::IN_TRANSIT, $events, null, $lastStatus, $body),
+            default => TrackingResult::unknown(),
+        };
+    }
+
+    /** Waktu WIB dari JNE, dikembalikan dalam UTC. */
+    private function jneTime(mixed $value): ?DateTimeImmutable
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        $zone = new DateTimeZone(self::JNE_TIMEZONE);
+        foreach (self::JNE_DATE_FORMATS as $format) {
+            $at = DateTimeImmutable::createFromFormat('!'.$format, trim($value), $zone);
+            if ($at !== false && DateTimeImmutable::getLastErrors() === false) {
+                return $at->setTimezone(new DateTimeZone('UTC'));
+            }
+        }
+
+        return null;
     }
 
     /**

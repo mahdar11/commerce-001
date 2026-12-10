@@ -23,7 +23,7 @@ const order = {
     created_at: '2026-12-10T03:00:00+00:00', can_cancel: false, can_pay: false,
     items: [{ variant_id: 7, product_name: 'Gamis Katun', variant_label: 'Hitam / S', sku: 'G-HTM-S', unit_price: 150000, qty: 1, line_total: 150000 }],
     customer: { name: 'Siti Aminah', email: 'siti@example.test' },
-    shipment: { service_name: 'JNE Reguler', awb_number: null, status: 'pending', status_label: 'Menunggu resi', awb_error: 'Resi JNE belum bisa dibuat.', awb_failed_at: '2026-12-10T07:00:00+00:00', shipped_at: null },
+    shipment: { service_name: 'JNE Reguler', awb_number: null, status: 'pending', status_label: 'Menunggu resi', awb_error: 'Resi JNE belum bisa dibuat.', awb_failed_at: '2026-12-10T07:00:00+00:00', shipped_at: null, delivered_at: null, tracking: [] },
     history: [{ from_status: null, to_status: 'pending_payment', to_label: 'Menunggu pembayaran', actor: 'Pembeli', reason: null, created_at: '2026-12-10T03:00:00+00:00' }],
 };
 

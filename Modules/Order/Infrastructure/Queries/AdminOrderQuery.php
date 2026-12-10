@@ -117,6 +117,8 @@ final class AdminOrderQuery
                 'awb_error' => $shipment->awbFailed() ? $shipment->awbError : null,
                 'awb_failed_at' => $shipment->awbFailed() ? $shipment->awbFailedAt?->format(DATE_ATOM) : null,
                 'shipped_at' => $shipment->shippedAt?->format(DATE_ATOM),
+                'delivered_at' => $shipment->deliveredAt?->format(DATE_ATOM),
+                'tracking' => $this->orders->tracking($order->id),
             ],
             'history' => array_values(OrderStatusHistory::query()
                 ->where('order_id', $order->id)

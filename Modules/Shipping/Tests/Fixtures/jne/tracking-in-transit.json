@@ -1,0 +1,13 @@
+{
+    "cnote": {
+        "cnote_no": "0114541800009306",
+        "cnote_date": "2026-12-10T17:00:00.000",
+        "cnote_pod_date": null,
+        "pod_status": "ON PROCESS",
+        "last_status": "SHIPMENT RECEIVED BY JNE COUNTER OFFICER AT [BANDUNG]"
+    },
+    "detail": [],
+    "history": [
+        { "date": "10-12-2026 17:00", "desc": "SHIPMENT RECEIVED BY JNE COUNTER OFFICER AT [BANDUNG]", "code": "RC1" }
+    ]
+}

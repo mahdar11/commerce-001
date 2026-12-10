@@ -19,4 +19,10 @@ final class ShippingUnavailable extends RuntimeException
     {
         return new self('Resi JNE belum bisa dibuat.');
     }
+
+    /** Tracking tidak bisa diambil (gangguan atau belum dikonfigurasi); dicoba lagi di sinkron berikutnya. */
+    public static function tracking(): self
+    {
+        return new self('Tracking JNE belum bisa diambil.');
+    }
 }

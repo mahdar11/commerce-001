@@ -18,6 +18,23 @@ export interface OrderItem {
     line_total: number;
 }
 
+/** Satu baris riwayat dari kurir; waktu ISO 8601 UTC. */
+export interface TrackingRow {
+    occurred_at: string;
+    description: string;
+    location: string | null;
+}
+
+export interface OrderShipment {
+    service_name: string;
+    awb_number: string | null;
+    status: string;
+    status_label: string;
+    delivered_at: string | null;
+    /** Terbaru di atas. */
+    tracking: TrackingRow[];
+}
+
 export interface OrderDetail {
     ulid: string;
     number: string;
@@ -46,7 +63,7 @@ export interface OrderDetail {
     created_at: string;
     can_cancel: boolean;
     can_pay: boolean;
-    shipment: { service_name: string; awb_number: string | null; status: string; status_label: string } | null;
+    shipment: OrderShipment | null;
     items: OrderItem[];
 }
 

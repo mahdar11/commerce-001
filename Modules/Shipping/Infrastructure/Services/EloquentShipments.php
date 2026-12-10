@@ -12,8 +12,10 @@ use Modules\Shipping\Domain\Contracts\Shipments;
 use Modules\Shipping\Domain\Contracts\ShipmentSummary;
 use Modules\Shipping\Domain\Contracts\ShippingQuote;
 use Modules\Shipping\Domain\Contracts\ShippingQuotes;
+use Modules\Shipping\Domain\Contracts\TrackingEvent;
 use Modules\Shipping\Domain\Events\ShipmentAwbCreated;
 use Modules\Shipping\Infrastructure\Models\Shipment;
+use Modules\Shipping\Infrastructure\Models\ShipmentTracking;
 
 final class EloquentShipments implements Shipments
 {
@@ -107,6 +109,17 @@ final class EloquentShipments implements Shipments
         Shipment::query()->where('order_id', $orderId)->whereNull('shipped_at')->update(['shipped_at' => now(), 'updated_at' => now()]);
     }
 
+    public function trackingFor(int $orderId): array
+    {
+        return array_values(ShipmentTracking::query()
+            ->whereIn('shipment_id', Shipment::query()->select('id')->where('order_id', $orderId))
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (ShipmentTracking $row) => new TrackingEvent($row->occurred_at->toDateTimeImmutable(), $row->description, $row->code, $row->location))
+            ->all());
+    }
+
     private function summary(Shipment $shipment): ShipmentSummary
     {
         return new ShipmentSummary(
@@ -116,6 +129,7 @@ final class EloquentShipments implements Shipments
             $shipment->awb_error,
             $shipment->awb_failed_at?->toDateTimeImmutable(),
             $shipment->shipped_at?->toDateTimeImmutable(),
+            $shipment->delivered_at?->toDateTimeImmutable(),
         );
     }
 }

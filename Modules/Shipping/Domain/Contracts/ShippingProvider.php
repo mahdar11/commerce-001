@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Shipping\Domain\Contracts;
 
+use DateTimeImmutable;
 use Modules\Shipping\Domain\Contracts\Exceptions\AwbRejected;
 use Modules\Shipping\Domain\Contracts\Exceptions\ShippingUnavailable;
 
 /**
- * Kurir pengiriman (FSD §6). Implementasi pertama JNE; track() menyusul bersama tracking.
+ * Kurir pengiriman (FSD §6): tarif, resi, dan tracking. Implementasi pertama JNE.
  */
 interface ShippingProvider
 {
@@ -35,4 +36,13 @@ interface ShippingProvider
      * @throws AwbRejected kurir menolak datanya; mencoba lagi tidak akan berhasil
      */
     public function createShipment(AwbRequest $request): IssuedAwb;
+
+    /**
+     * Riwayat dan status terkini satu resi. Dipanggil dari sinkron tracking terjadwal, tidak di request HTTP.
+     *
+     * @param  DateTimeImmutable  $shippedAt  saat paket diserahkan ke kurir
+     *
+     * @throws ShippingUnavailable gangguan sementara; dicoba lagi di sinkron berikutnya
+     */
+    public function track(string $awbNumber, DateTimeImmutable $shippedAt): TrackingResult;
 }

@@ -12,6 +12,7 @@ use Modules\Order\Domain\Events\OrderExpired;
 use Modules\Order\Domain\Events\OrderPaid;
 use Modules\Order\Domain\Events\OrderPlaced;
 use Modules\Shipping\Domain\Events\ShipmentAwbCreated;
+use Modules\Shipping\Domain\Events\ShipmentDelivered;
 
 /** Notifikasi ke pembeli (FSD §9). Modul ini hanya mendengar event dan membaca lewat kontrak. */
 final class NotificationServiceProvider extends ServiceProvider
@@ -19,7 +20,7 @@ final class NotificationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(
-            [OrderPlaced::class, OrderPaid::class, OrderCancelled::class, OrderExpired::class, ShipmentAwbCreated::class],
+            [OrderPlaced::class, OrderPaid::class, OrderCancelled::class, OrderExpired::class, ShipmentAwbCreated::class, ShipmentDelivered::class],
             SendOrderEmails::class,
         );
     }

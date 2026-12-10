@@ -4,6 +4,7 @@
     import { apiRequest, firstError } from '@/lib/api';
     import { formatDateTime } from '@/lib/datetime';
     import { formatRupiah } from '@/lib/money';
+    import TrackingTimeline from '../../components/TrackingTimeline.svelte';
     import { statusTone, type OrderDetail } from '../../types';
 
     interface Props {
@@ -149,11 +150,21 @@
                         <dd class="font-medium text-neutral-900 select-all">{order.shipment.awb_number}</dd>
                         <dt class="text-neutral-600">Status</dt>
                         <dd class="text-neutral-900">{order.shipment.status_label}</dd>
+                        {#if order.shipment.delivered_at}
+                            <dt class="text-neutral-600">Diterima</dt>
+                            <dd class="text-neutral-900">{formatDateTime(order.shipment.delivered_at)}</dd>
+                        {/if}
                     {:else if order.paid_at}
                         <dt class="text-neutral-600">No. resi</dt>
                         <dd class="text-neutral-700">Sedang dibuat</dd>
                     {/if}
                 </dl>
+                {#if order.shipment.tracking.length > 0}
+                    <h3 id="judul-lacak" class="mt-1 font-medium text-neutral-900">Lacak paket</h3>
+                    <div class="mb-3"><TrackingTimeline tracking={order.shipment.tracking} labelledby="judul-lacak" /></div>
+                {:else if order.shipment.awb_number && order.status === 'shipped'}
+                    <p class="mb-2 text-neutral-700">Riwayat perjalanan muncul setelah paket dipindai JNE, biasanya dalam 1×24 jam.</p>
+                {/if}
             {/if}
             <p class="text-neutral-900">{address.recipient_name} · {address.phone}</p>
             <p class="text-neutral-700">{address.address_line}</p>

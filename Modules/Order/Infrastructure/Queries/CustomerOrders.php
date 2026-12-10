@@ -9,6 +9,7 @@ use Modules\Order\Domain\Enums\OrderStatus;
 use Modules\Order\Infrastructure\Models\Order;
 use Modules\Order\Infrastructure\Models\OrderItem;
 use Modules\Shipping\Domain\Contracts\Shipments;
+use Modules\Shipping\Domain\Contracts\TrackingEvent;
 
 /**
  * Order milik satu pembeli. Id internal tidak pernah keluar; URL dan API memakai ulid (FSD §1).
@@ -90,7 +91,7 @@ final class CustomerOrders
         ];
     }
 
-    /** @return array{service_name: string, awb_number: string|null, status: string, status_label: string}|null */
+    /** @return array{service_name: string, awb_number: string|null, status: string, status_label: string, delivered_at: string|null, tracking: list<array{occurred_at: string, description: string, location: string|null}>}|null */
     private function shipment(int $orderId): ?array
     {
         $shipment = $this->shipments->forOrder($orderId);
@@ -100,6 +101,18 @@ final class CustomerOrders
             'awb_number' => $shipment->awbNumber,
             'status' => $shipment->status,
             'status_label' => $shipment->statusLabel(),
+            'delivered_at' => $shipment->deliveredAt?->format(DATE_ATOM),
+            'tracking' => $this->tracking($orderId),
         ];
+    }
+
+    /** @return list<array{occurred_at: string, description: string, location: string|null}> */
+    public function tracking(int $orderId): array
+    {
+        return array_map(fn (TrackingEvent $event) => [
+            'occurred_at' => $event->occurredAt->format(DATE_ATOM),
+            'description' => $event->description,
+            'location' => $event->location,
+        ], $this->shipments->trackingFor($orderId));
     }
 }

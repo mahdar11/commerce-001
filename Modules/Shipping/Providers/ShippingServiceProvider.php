@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Shipping\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Exceptions\Handler;
@@ -16,6 +17,7 @@ use Illuminate\Validation\ValidationException;
 use LogicException;
 use Modules\Order\Domain\Events\OrderPaid;
 use Modules\Shipping\Console\ImportShippingLocations;
+use Modules\Shipping\Console\SyncShipmentTracking;
 use Modules\Shipping\Domain\Contracts\Exceptions\ShippingUnavailable;
 use Modules\Shipping\Domain\Contracts\Shipments;
 use Modules\Shipping\Domain\Contracts\ShippingLocations;
@@ -24,6 +26,7 @@ use Modules\Shipping\Domain\Contracts\ShippingQuoter;
 use Modules\Shipping\Domain\Exceptions\QuoteRejected;
 use Modules\Shipping\Infrastructure\Couriers\FlatRateProvider;
 use Modules\Shipping\Infrastructure\Couriers\JneProvider;
+use Modules\Shipping\Infrastructure\Jobs\SyncJneTrackingJob;
 use Modules\Shipping\Infrastructure\Listeners\QueueAwbWhenOrderPaid;
 use Modules\Shipping\Infrastructure\Services\EloquentShipments;
 use Modules\Shipping\Infrastructure\Services\EloquentShippingLocations;
@@ -57,7 +60,12 @@ final class ShippingServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ImportShippingLocations::class]);
+            $this->commands([ImportShippingLocations::class, SyncShipmentTracking::class]);
+
+            // FSD §6: tracking tiap 2 jam.
+            $this->app->booted(function (): void {
+                $this->app->make(Schedule::class)->job(new SyncJneTrackingJob, 'shipping')->everyTwoHours();
+            });
         }
 
         Event::listen(OrderPaid::class, QueueAwbWhenOrderPaid::class);
