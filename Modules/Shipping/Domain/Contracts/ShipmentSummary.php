@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Shipping\Domain\Contracts;
 
-/** Status kiriman satu order untuk ditampilkan ke pembeli. */
+use DateTimeImmutable;
+
+/** Status kiriman satu order untuk ditampilkan ke pembeli dan admin. */
 final readonly class ShipmentSummary
 {
     private const LABELS = [
@@ -19,7 +21,16 @@ final readonly class ShipmentSummary
         public string $serviceName,
         public ?string $awbNumber,
         public string $status,
+        /** Alasan resi otomatis gagal setelah semua percobaan; null bila tidak gagal atau resi sudah ada. */
+        public ?string $awbError = null,
+        public ?DateTimeImmutable $awbFailedAt = null,
+        public ?DateTimeImmutable $shippedAt = null,
     ) {}
+
+    public function awbFailed(): bool
+    {
+        return $this->awbNumber === null && $this->awbFailedAt !== null;
+    }
 
     public function statusLabel(): string
     {

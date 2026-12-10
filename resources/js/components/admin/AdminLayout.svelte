@@ -14,6 +14,7 @@
     // Menu hanya tampilan; setiap route tetap dijaga middleware admin.permission di server.
     const navigation = [
         { href: '/admin', label: 'Dasbor', permission: 'admin.access' },
+        { href: '/admin/orders', label: 'Pesanan', permission: 'orders.view' },
         { href: '/admin/products', label: 'Produk', permission: 'catalog.manage' },
         { href: '/admin/categories', label: 'Kategori', permission: 'catalog.manage' },
         { href: '/admin/size-charts', label: 'Size chart', permission: 'catalog.manage' },
