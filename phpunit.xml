@@ -42,6 +42,11 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="MAIL_FROM_ADDRESS" value="no-reply@example.test" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SHIPPING_DRIVER" value="jne" force="true"/>
+        <env name="JNE_BASE_URL" value="" force="true"/>
+        <env name="JNE_USERNAME" value="" force="true"/>
+        <env name="JNE_API_KEY" value="" force="true"/>
+        <env name="JNE_ORIGIN_CODE" value="" force="true"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

@@ -28,6 +28,17 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // API JNE online shop (FSD §6). Host dan kredensial diberikan JNE saat onboarding.
+    'jne' => [
+        'base_url' => env('JNE_BASE_URL'),
+        'username' => env('JNE_USERNAME'),
+        'api_key' => env('JNE_API_KEY'),
+        'branch' => env('JNE_BRANCH'),
+        'cust_no' => env('JNE_CUST_NO'),
+        'origin_code' => env('JNE_ORIGIN_CODE'),
+        'timeout' => 5,
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

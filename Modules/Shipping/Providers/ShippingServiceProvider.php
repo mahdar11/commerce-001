@@ -5,11 +5,21 @@ declare(strict_types=1);
 namespace Modules\Shipping\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\ValidationException;
+use LogicException;
 use Modules\Shipping\Console\ImportShippingLocations;
+use Modules\Shipping\Domain\Contracts\Exceptions\ShippingUnavailable;
 use Modules\Shipping\Domain\Contracts\ShippingLocations;
+use Modules\Shipping\Domain\Contracts\ShippingProvider;
+use Modules\Shipping\Domain\Exceptions\QuoteRejected;
+use Modules\Shipping\Infrastructure\Couriers\FlatRateProvider;
+use Modules\Shipping\Infrastructure\Couriers\JneProvider;
 use Modules\Shipping\Infrastructure\Services\EloquentShippingLocations;
 
 final class ShippingServiceProvider extends ServiceProvider
@@ -17,6 +27,19 @@ final class ShippingServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(ShippingLocations::class, EloquentShippingLocations::class);
+
+        $this->app->bind(ShippingProvider::class, function (Application $app): ShippingProvider {
+            $driver = $app->make('config')->get('shipping.driver');
+
+            return match ($driver) {
+                'jne' => $app->make(JneProvider::class),
+                // FSD §6: tanpa tarif JNE checkout diblokir; tarif tetap tidak boleh dipakai pembeli sungguhan.
+                'flat' => $app->environment('production')
+                    ? throw new LogicException('SHIPPING_DRIVER=flat hanya untuk development; production wajib memakai jne.')
+                    : $app->make(FlatRateProvider::class),
+                default => throw new LogicException('SHIPPING_DRIVER tidak dikenal: '.(is_scalar($driver) ? (string) $driver : gettype($driver)).'.'),
+            };
+        });
     }
 
     public function boot(): void
@@ -32,5 +55,29 @@ final class ShippingServiceProvider extends ServiceProvider
         RateLimiter::for('locations', fn (Request $request) => Limit::perMinute(60)->by(
             $request->user('web')?->getAuthIdentifier() ?? $request->ip(),
         ));
+
+        // FSD §10: quotes 30/menit per user.
+        RateLimiter::for('shipping-quotes', fn (Request $request) => Limit::perMinute(30)->by(
+            $request->user('web')?->getAuthIdentifier() ?? $request->ip(),
+        ));
+
+        $this->callAfterResolving(ExceptionHandler::class, function (ExceptionHandler $handler): void {
+            if (! $handler instanceof Handler) {
+                return;
+            }
+
+            $handler->renderable(function (QuoteRejected $e) {
+                throw ValidationException::withMessages([$e->field => $e->getMessage()]);
+            });
+
+            // API: 503 dengan pesan ramah. Halaman Inertia: tampil sebagai error form "shipping".
+            $handler->renderable(function (ShippingUnavailable $e, Request $request) {
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => $e->getMessage()], 503);
+                }
+
+                throw ValidationException::withMessages(['shipping' => $e->getMessage()]);
+            });
+        });
     }
 }
