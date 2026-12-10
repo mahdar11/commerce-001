@@ -14,7 +14,23 @@ final class EloquentCustomerAddresses implements CustomerAddresses
     {
         $address = CustomerAddress::query()->where('customer_id', $customerId)->find($addressId);
 
-        return $address === null ? null : new AddressSnapshot(
+        return $address === null ? null : $this->snapshot($address);
+    }
+
+    public function forCustomer(int $customerId): array
+    {
+        return array_values(CustomerAddress::query()
+            ->where('customer_id', $customerId)
+            ->orderByDesc('is_default')
+            ->orderBy('id')
+            ->get()
+            ->map($this->snapshot(...))
+            ->all());
+    }
+
+    private function snapshot(CustomerAddress $address): AddressSnapshot
+    {
+        return new AddressSnapshot(
             $address->id,
             $address->customer_id,
             $address->label,
@@ -23,6 +39,7 @@ final class EloquentCustomerAddresses implements CustomerAddresses
             $address->address_line,
             $address->shipping_location_id,
             $address->postal_code,
+            $address->is_default,
         );
     }
 }

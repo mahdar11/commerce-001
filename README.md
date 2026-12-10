@@ -128,6 +128,16 @@ php artisan horizon          # atau: php artisan queue:work --queue=payments,def
 php artisan schedule:work    # orders:expire-unpaid tiap menit
 ```
 
+### Mencoba alur belanja di lokal
+
+1. Di `.env`: `SHIPPING_DRIVER=flat`, isi `XENDIT_SECRET_KEY` dan `XENDIT_CALLBACK_TOKEN` mode Test, lalu `php artisan config:clear`.
+2. Impor kecamatan contoh (lihat di atas) dan buat produk lewat `/admin/products`: varian, harga, stok, foto, size chart, lalu aktifkan.
+3. Jalankan `php artisan serve`, `php artisan horizon`, dan `php artisan schedule:work`.
+4. Buka `/p/<slug-produk>`, pilih warna dan ukuran, tambah ke keranjang, lalu buka `/cart` → **Lanjut ke checkout**. Tamu diarahkan ke login/daftar (email wajib terverifikasi), keranjangnya digabung.
+5. Di `/checkout` pilih alamat dan layanan JNE, lalu **Buat pesanan & bayar**: browser dibawa ke halaman bayar Xendit (Test). Setelah bayar, Xendit mengembalikan ke `/account/orders/<ulid>`.
+
+Status order menjadi **Dibayar** hanya setelah callback Xendit masuk (butuh URL callback yang bisa dijangkau, lihat bagian Pembayaran). Tanpa tunnel, order tetap "Menunggu pembayaran" lalu kedaluwarsa setelah batas bayar.
+
 ### Email development (Brevo)
 
 Tanpa pengaturan apa pun, email ditulis ke `storage/logs/laravel.log` (`MAIL_MAILER=log`). Untuk mengirim sungguhan lewat Brevo:

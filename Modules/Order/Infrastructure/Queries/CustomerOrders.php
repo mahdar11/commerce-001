@@ -72,6 +72,8 @@ final class CustomerOrders
             'cancel_reason' => $order->cancel_reason,
             'created_at' => $order->created_at->toIso8601String(),
             'can_cancel' => $order->status === OrderStatus::PendingPayment,
+            // Sama dengan syarat POST /orders/{ulid}/payment; server tetap mengecek ulang.
+            'can_pay' => $order->status === OrderStatus::PendingPayment && $order->payment_expires_at->isFuture(),
             'items' => $order->items->map(fn (OrderItem $item) => [
                 'variant_id' => $item->variant_id,
                 'product_name' => $item->product_name,

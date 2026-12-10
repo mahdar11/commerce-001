@@ -1,0 +1,70 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { readable } from 'svelte/store';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { OrderDetail } from '../../types';
+import Show from './Show.svelte';
+
+const router = vi.hoisted(() => ({ reload: vi.fn() }));
+
+vi.mock('@inertiajs/svelte', async () => {
+    const { default: Link } = await import('@/test/LinkStub.svelte');
+
+    return { Link, router, page: readable({ url: '/account/orders/01jf', props: { auth: { customer: { name: 'Siti' } } } }) };
+});
+
+const normalize = (text: string | null | undefined) => (text ?? '').replace(/\s/g, ' ');
+
+function order(overrides: Partial<OrderDetail> = {}): OrderDetail {
+    return {
+        ulid: '01jf', number: 'INV/20261210/ABC234', status: 'pending_payment', status_label: 'Menunggu pembayaran',
+        subtotal: 150000, discount_total: 0, shipping_cost: 12000, insurance_cost: 0, grand_total: 162000, total_weight_g: 600,
+        shipping_address: { recipient_name: 'Siti', phone: '0812', address_line: 'Jl. Melawai 5', district: 'Kebayoran Baru', city: 'Kota Jakarta Selatan', province: 'DKI Jakarta', postal_code: '12110' },
+        notes: null, payment_expires_at: '2026-12-10T04:00:00+00:00', paid_at: null, cancelled_at: null, cancel_reason: null,
+        created_at: '2026-12-10T03:00:00+00:00', can_cancel: true, can_pay: true,
+        items: [{ variant_id: 7, product_name: 'Gamis Katun', variant_label: 'Hitam / S', sku: 'G-HTM-S', unit_price: 150000, qty: 1, line_total: 150000 }],
+        ...overrides,
+    };
+}
+
+describe('order detail page', () => {
+    afterEach(() => {
+        cleanup();
+        vi.unstubAllGlobals();
+        router.reload.mockReset();
+    });
+
+    it('shows the amount and deadline in WIB, and opens the Xendit link to pay', async () => {
+        const assign = vi.fn();
+        vi.stubGlobal('location', { ...window.location, assign });
+        const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: { payment_url: 'https://checkout-staging.xendit.co/web/abc' } }) });
+        vi.stubGlobal('fetch', fetchMock);
+        render(Show, { props: { order: order() } });
+
+        expect(normalize(screen.getByText(/sebelum/).textContent)).toContain('Bayar Rp 162.000 sebelum 10 Des 2026, 11.00 WIB.');
+
+        await fireEvent.click(screen.getByRole('button', { name: 'Bayar sekarang' }));
+
+        await waitFor(() => expect(assign).toHaveBeenCalledWith('https://checkout-staging.xendit.co/web/abc'));
+        expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/orders/01jf/payment');
+    });
+
+    it('explains why payment is refused and reloads the order', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+            ok: false, status: 409, json: async () => ({ message: 'Batas waktu pembayaran sudah lewat.', code: 'PAYMENT_NOT_ALLOWED' }),
+        }));
+        render(Show, { props: { order: order() } });
+
+        await fireEvent.click(screen.getByRole('button', { name: 'Bayar sekarang' }));
+
+        expect((await screen.findByRole('alert')).textContent).toBe('Batas waktu pembayaran sudah lewat.');
+        expect(router.reload).toHaveBeenCalledWith({ only: ['order'] });
+    });
+
+    it('shows a paid order without pay or cancel buttons', () => {
+        render(Show, { props: { order: order({ status: 'paid', status_label: 'Dibayar', paid_at: '2026-12-10T03:10:00+00:00', can_pay: false, can_cancel: false }) } });
+
+        expect(normalize(screen.getByText(/Pembayaran diterima/).textContent)).toBe('Pembayaran diterima 10 Des 2026, 10.10 WIB. Pesanan sedang kami siapkan.');
+        expect(screen.queryByRole('button', { name: 'Bayar sekarang' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Batalkan pesanan' })).toBeNull();
+    });
+});
