@@ -11,6 +11,7 @@ use Modules\Catalog\Database\Factories\ProductFactory;
 
 /**
  * @property int $id
+ * @property string|null $code awalan SKU, mis. MKN-0012
  * @property string $name
  * @property string $slug
  * @property string $status
@@ -23,7 +24,7 @@ final class Product extends Model
     protected $table = 'products';
 
     /** @var list<string> */
-    protected $fillable = ['name', 'slug', 'status'];
+    protected $fillable = ['code', 'name', 'slug', 'status'];
 
     protected static function newFactory(): ProductFactory
     {
