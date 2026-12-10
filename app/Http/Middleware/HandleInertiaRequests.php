@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Modules\Identity\Infrastructure\Models\AdminUser;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -37,7 +38,18 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            //
+            // Dipakai layout admin untuk nama dan menu sesuai permission. Menu hanya tampilan;
+            // setiap route tetap dijaga middleware admin.permission.
+            'auth' => fn () => [
+                'admin' => ($admin = $request->user('admin')) instanceof AdminUser ? [
+                    'name' => $admin->name,
+                    'email' => $admin->email,
+                    'permissions' => $admin->getAllPermissions()->pluck('name')->values()->all(),
+                ] : null,
+            ],
+            'flash' => fn () => [
+                'success' => $request->session()->get('flash.success'),
+            ],
         ];
     }
 }
