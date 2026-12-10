@@ -12,6 +12,7 @@ use Modules\Order\Domain\Contracts\NewOrderLine;
 use Modules\Order\Domain\Contracts\PlacedOrder;
 use Modules\Order\Domain\Contracts\PlacesOrders;
 use Modules\Order\Domain\Enums\OrderStatus;
+use Modules\Order\Domain\Events\OrderPlaced;
 use Modules\Order\Infrastructure\Models\Order;
 use Modules\Order\Infrastructure\Models\OrderItem;
 use Modules\Order\Infrastructure\Models\OrderStatusHistory;
@@ -59,6 +60,8 @@ final class OrderPlacer implements PlacesOrders
                 'actor_type' => 'customer',
                 'actor_id' => $order->customerId,
             ]);
+
+            event(new OrderPlaced($model->id, $model->order_number));
 
             return new PlacedOrder(
                 $model->id,
