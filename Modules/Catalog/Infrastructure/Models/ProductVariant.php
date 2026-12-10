@@ -6,6 +6,7 @@ namespace Modules\Catalog\Infrastructure\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Catalog\Database\Factories\ProductVariantFactory;
 
@@ -33,6 +34,18 @@ final class ProductVariant extends Model
     protected function casts(): array
     {
         return ['price' => 'integer', 'weight_g' => 'integer'];
+    }
+
+    /**
+     * Nilai atribut varian (ukuran, warna, ...). Pivot menyimpan attribute_id agar DB
+     * menjamin satu nilai per atribut.
+     *
+     * @return BelongsToMany<AttributeValue, $this>
+     */
+    public function attributeValues(): BelongsToMany
+    {
+        return $this->belongsToMany(AttributeValue::class, 'variant_attribute_values', 'variant_id', 'attribute_value_id')
+            ->withPivot('attribute_id');
     }
 
     protected static function newFactory(): ProductVariantFactory

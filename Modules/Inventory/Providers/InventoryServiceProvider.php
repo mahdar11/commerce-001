@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Modules\Inventory\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Catalog\Domain\Events\VariantsGenerated;
 use Modules\Inventory\Console\ReleaseExpiredReservations;
 use Modules\Inventory\Domain\Contracts\ReleasesExpiredReservations;
 use Modules\Inventory\Domain\Contracts\ReservesStock;
+use Modules\Inventory\Infrastructure\Listeners\CreateStockForNewVariants;
 use Modules\Inventory\Infrastructure\Services\StockReleaser;
 use Modules\Inventory\Infrastructure\Services\StockReserver;
 
@@ -23,6 +26,8 @@ final class InventoryServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
+
+        Event::listen(VariantsGenerated::class, CreateStockForNewVariants::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([ReleaseExpiredReservations::class]);

@@ -22,6 +22,7 @@ final class ProductFactory extends Factory
         $name = rtrim(fake()->unique()->sentence(3), '.');
 
         return [
+            'code' => strtoupper(fake()->unique()->bothify('???-####')),
             'name' => $name,
             'slug' => str($name)->slug()->toString(),
             'status' => 'active',
