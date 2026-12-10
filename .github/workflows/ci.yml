@@ -104,6 +104,10 @@ jobs:
               run: npm run lint
 
             - name: svelte-check
+              # svelte-check memuat vite.config; laravel-vite-plugin menolak dimuat bila CI=true
+              # karena mengira server HMR dijalankan. Tidak ada server di langkah ini.
+              env:
+                  LARAVEL_BYPASS_ENV_CHECK: '1'
               run: npm run check
 
             - name: Vitest
