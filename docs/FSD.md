@@ -86,7 +86,7 @@ Keranjang hanya menyimpan `variant_id` + `qty`; semua harga dihitung ulang dari 
 1. Ringkasan item (harga terbaru, peringatan jika harga berubah sejak dimasukkan keranjang).
 2. Alamat pengiriman: pilih dari buku alamat atau tambah baru (provinsi → kota → kecamatan dari dropdown; kecamatan menentukan kode tujuan JNE).
 3. Pilih layanan JNE: sistem memanggil modul Shipping → daftar layanan + ongkir + estimasi hari.
-4. Voucher (opsional): validasi masa berlaku, kuota global & per user, minimal belanja, kategori berlaku.
+4. Voucher (opsional): validasi masa berlaku, kuota global & per user, minimal belanja, kategori berlaku. Bila voucher dibatasi kategori, potongan dan minimal belanja hanya menghitung barang dari kategori itu beserta subkategorinya. Kuota kembali bila order kedaluwarsa atau dibatalkan sebelum dibayar.
 5. Konfirmasi → `POST /checkout` dengan `Idempotency-Key` → order dibuat (status `pending_payment`), stok direservasi, transaksi payment dibuat → pembeli diarahkan ke halaman bayar.
 
 **Rumus total (dihitung di server, modul Checkout)**

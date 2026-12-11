@@ -29,6 +29,8 @@ final class OrderPlacer implements PlacesOrders
                 'ulid' => strtolower((string) Str::ulid()),
                 'order_number' => $this->number(),
                 'customer_id' => $order->customerId,
+                'voucher_id' => $order->voucherId,
+                'voucher_code' => $order->voucherCode,
                 'subtotal' => $order->subtotal()->amount,
                 'discount_total' => $order->discountTotal->amount,
                 'shipping_cost' => $order->shippingCost->amount,

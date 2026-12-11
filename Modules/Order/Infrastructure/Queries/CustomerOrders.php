@@ -69,6 +69,7 @@ final class CustomerOrders
             'status_label' => $order->status->label(),
             'subtotal' => $order->subtotal,
             'discount_total' => $order->discount_total,
+            'voucher_code' => $order->voucher_code,
             'shipping_cost' => $order->shipping_cost,
             'insurance_cost' => $order->insurance_cost,
             'grand_total' => $order->grand_total,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Checkout\Domain\Exceptions;
 
 use DomainException;
+use Modules\Promotion\Domain\Contracts\Exceptions\VoucherRejected;
 use Modules\SharedKernel\Domain\ValueObjects\Money;
 
 /**
@@ -50,6 +51,11 @@ final class CheckoutRejected extends DomainException
     public static function serviceUnavailable(): self
     {
         return new self('Layanan JNE ini tidak tersedia untuk alamat tersebut.', 'SHIPPING_SERVICE_UNAVAILABLE', 'shipping_service');
+    }
+
+    public static function voucher(VoucherRejected $reason): self
+    {
+        return new self($reason->getMessage(), $reason->errorCode, 'voucher_code');
     }
 
     public static function totalChanged(Money $total): self

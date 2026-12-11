@@ -26,6 +26,7 @@ final class CheckoutRequest extends FormRequest
             'shipping_service' => ['required', 'string', Rule::in(array_keys($services))],
             'notes' => ['nullable', 'string', 'max:500'],
             'expected_total' => ['nullable', 'integer', 'min:0'],
+            'voucher_code' => ['nullable', 'string', 'max:40'],
         ];
     }
 
@@ -42,6 +43,7 @@ final class CheckoutRequest extends FormRequest
             'address_id.min' => $address,
             'shipping_service.required' => 'Pilih layanan pengiriman.',
             'shipping_service.in' => 'Pilih layanan pengiriman.',
+            'voucher_code.max' => 'Kode voucher tidak ditemukan.',
             'notes.max' => 'Catatan maksimal 500 karakter.',
         ];
     }
@@ -68,6 +70,13 @@ final class CheckoutRequest extends FormRequest
         return $this->filled('expected_total') ? $this->integer('expected_total') : null;
     }
 
+    public function voucherCode(): ?string
+    {
+        $code = trim((string) $this->input('voucher_code'));
+
+        return $code === '' ? null : $code;
+    }
+
     /** Sidik jari isi request untuk Idempotency-Key: kunci sama + isi beda = 409. */
     public function fingerprint(): string
     {
@@ -76,6 +85,7 @@ final class CheckoutRequest extends FormRequest
             'expected_total' => $this->expectedTotal(),
             'notes' => $this->notes(),
             'shipping_service' => (string) $this->input('shipping_service'),
+            ...($this->voucherCode() === null ? [] : ['voucher_code' => $this->voucherCode()]),
         ];
         ksort($payload);
 

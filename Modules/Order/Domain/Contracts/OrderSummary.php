@@ -19,6 +19,8 @@ final readonly class OrderSummary
         public string $number,
         public int $customerId,
         public Money $subtotal,
+        public Money $discountTotal,
+        public ?string $voucherCode,
         public Money $shippingCost,
         public Money $grandTotal,
         public DateTimeImmutable $paymentExpiresAt,

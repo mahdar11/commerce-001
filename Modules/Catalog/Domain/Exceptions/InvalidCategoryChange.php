@@ -31,4 +31,10 @@ final class InvalidCategoryChange extends DomainException
     {
         return new self("Kategori masih dipakai {$count} produk. Pindahkan produknya dulu, atau nonaktifkan kategorinya.", 'category');
     }
+
+    /** Dirujuk data modul lain (foreign key). */
+    public static function inUse(): self
+    {
+        return new self('Kategori masih dipakai, mis. oleh voucher. Lepaskan dulu dari sana.', 'category');
+    }
 }

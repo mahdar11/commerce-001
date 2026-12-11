@@ -16,6 +16,7 @@ use Modules\Order\Domain\Events\OrderExpired;
 use Modules\Order\Domain\Events\OrderPaid;
 use Modules\Order\Infrastructure\Models\Order;
 use Modules\Order\Infrastructure\Models\OrderStatusHistory;
+use Modules\Promotion\Domain\Contracts\ReleasesOrderVouchers;
 
 /**
  * Satu-satunya jalan mengubah status order (FSD §7). Optimistic: UPDATE … WHERE status = :from,
@@ -26,6 +27,7 @@ final class OrderStateMachine
     public function __construct(
         private readonly ReleasesOrderReservations $releases,
         private readonly CommitsOrderReservations $commits,
+        private readonly ReleasesOrderVouchers $vouchers,
     ) {}
 
     /**
@@ -65,6 +67,7 @@ final class OrderStateMachine
 
             if ($from === OrderStatus::PendingPayment && in_array($to, [OrderStatus::Cancelled, OrderStatus::Expired], true)) {
                 $this->releases->releaseForOrder($orderId);
+                $this->vouchers->releaseForOrder($orderId);
             }
 
             // Aturan 3: stok dikurangi permanen hanya setelah pembayaran tervalidasi.

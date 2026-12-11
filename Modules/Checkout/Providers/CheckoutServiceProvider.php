@@ -26,6 +26,10 @@ final class CheckoutServiceProvider extends ServiceProvider
             $request->user('web')?->getAuthIdentifier() ?? $request->ip(),
         ));
 
+        RateLimiter::for('voucher', fn (Request $request) => Limit::perMinute(20)->by(
+            (string) ($request->user('web')?->getAuthIdentifier() ?? $request->ip()),
+        ));
+
         $this->callAfterResolving(ExceptionHandler::class, function (ExceptionHandler $handler): void {
             if ($handler instanceof Handler) {
                 // Format error API FSD §1: message + code + errors.

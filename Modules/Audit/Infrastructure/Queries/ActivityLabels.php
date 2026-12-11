@@ -14,6 +14,7 @@ final class ActivityLabels
         'inventory' => ['Stok', ['admin.inventory.']],
         'catalog' => ['Katalog', ['admin.catalog.']],
         'resellers' => ['Reseller', ['admin.resellers.']],
+        'vouchers' => ['Voucher', ['admin.vouchers.']],
         'cms' => ['Konten', ['admin.cms.']],
     ];
 
@@ -65,6 +66,9 @@ final class ActivityLabels
         'admin.catalog.attributes.values.store' => 'Tambah nilai atribut',
         'admin.catalog.attribute-values.update' => 'Ubah nilai atribut',
         'admin.catalog.attribute-values.destroy' => 'Hapus nilai atribut',
+        'admin.vouchers.store' => 'Tambah voucher',
+        'admin.vouchers.update' => 'Ubah voucher',
+        'admin.vouchers.destroy' => 'Hapus voucher',
         'admin.resellers.approve' => 'Setujui reseller',
         'admin.resellers.reject' => 'Tolak reseller',
         'admin.resellers.revoke' => 'Cabut status reseller',

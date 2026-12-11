@@ -156,9 +156,10 @@ Semua tabel memiliki `id`, `created_at`, `updated_at` kecuali disebut lain; kolo
 | Inventory | `stock_reservations` | order\_id, variant\_id, qty, status (`active`,`committed`,`released`), expires\_at | Unik (order\_id, variant\_id) |
 | Cart | `carts` | customer\_id (nullable), token (unik), expires\_at | Tamu atau member |
 | Cart | `cart_items` | cart\_id, variant\_id, qty | Unik (cart\_id, variant\_id); `CHECK (qty BETWEEN 1 AND 10)` |
-| Promotion | `vouchers` | code (citext, unik), type (`fixed`,`percent`), value, max\_discount, min\_subtotal, quota, per\_customer\_limit, used\_count, starts\_at, ends\_at, is\_active, deleted\_at |  |
-| Promotion | `voucher_redemptions` | voucher\_id, customer\_id, order\_id (unik), discount\_amount, status | Dibatalkan bila order expired |
-| Order | `orders` | ulid, order\_number (unik), customer\_id, voucher\_id, status, subtotal, discount\_total, shipping\_cost, insurance\_cost, grand\_total, total\_weight\_g, shipping\_address (jsonb), notes, payment\_expires\_at, paid\_at, cancelled\_at, cancel\_reason | Snapshot penuh |
+| Promotion | `vouchers` | code (citext, unik), type (`fixed`,`percent`), value, max\_discount, min\_subtotal, quota, per\_customer\_limit, used\_count, for\_resellers, starts\_at, ends\_at, is\_active, deleted\_at | Kode voucher terhapus boleh dipakai lagi |
+| Promotion | `voucher_categories` | voucher\_id, category\_id (PK gabungan) | Tanpa baris = semua kategori; kategori yang dipakai voucher tidak bisa dihapus |
+| Promotion | `voucher_redemptions` | voucher\_id, customer\_id, order\_id (unik), discount\_amount, status (`used`,`released`) | Dikembalikan (`released`) bila order expired atau dibatalkan sebelum bayar |
+| Order | `orders` | ulid, order\_number (unik), customer\_id, voucher\_id, voucher\_code (snapshot), status, subtotal, discount\_total, shipping\_cost, insurance\_cost, grand\_total, total\_weight\_g, shipping\_address (jsonb), notes, payment\_expires\_at, paid\_at, cancelled\_at, cancel\_reason | Snapshot penuh |
 | Order | `order_items` | order\_id, variant\_id, product\_name, variant\_label, sku, unit\_price, price\_group (retail/reseller), qty, line\_total, weight\_g | Snapshot saat checkout |
 | Order | `order_status_histories` | order\_id, from\_status, to\_status, actor\_type, actor\_id, reason | Append-only |
 | Payment | `payments` | order\_id, provider (`xendit`), method, external\_id (= invoice id Xendit), invoice\_url, amount, status, paid\_at, expires\_at, raw\_response (jsonb) | Satu order bisa punya > 1 percobaan bayar |
@@ -188,7 +189,7 @@ Aturan bisnis yang paling mahal bila dilanggar (stok, uang, duplikasi) dijaga di
 | `shipments` | `UNIQUE (order_id)`, `UNIQUE (awb_number)`; indeks `(status)` | Satu order satu kiriman (MVP); sinkron tracking |
 | `shipment_trackings` | `UNIQUE (shipment_id, occurred_at, description)` | Sinkron berulang tidak menggandakan event |
 | `customer_addresses` | Partial unique `(customer_id) WHERE is_default` | Hanya satu alamat utama |
-| `vouchers` | `UNIQUE (code)`; `CHECK (used_count <= quota)` | Kuota tidak terlampaui saat promo ramai |
+| `vouchers` | `UNIQUE (code) WHERE deleted_at IS NULL`; `CHECK (used_count <= quota)` | Kuota tidak terlampaui saat promo ramai |
 | `cart_items` | `UNIQUE (cart_id, variant_id)` | Tambah item yang sama = update qty |
 | `stock_movements`, `order_status_histories`, `activity_logs` | Tanpa UPDATE/DELETE dari aplikasi (dicek di repository + test) | Jejak audit utuh |
 | variant\_group\_prices | UNIQUE (variant\_id, customer\_group\_id, min\_qty); CHECK (min\_qty >= 1 AND price >= 0) | Satu harga per tier; aturan harga reseller ≤ retail dicek di aplikasi karena lintas tabel |

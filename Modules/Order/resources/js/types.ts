@@ -57,6 +57,7 @@ export interface OrderDetail {
     status_label: string;
     subtotal: number;
     discount_total: number;
+    voucher_code: string | null;
     shipping_cost: number;
     insurance_cost: number;
     grand_total: number;

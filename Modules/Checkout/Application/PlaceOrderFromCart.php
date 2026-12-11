@@ -8,9 +8,6 @@ use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Support\Facades\DB;
 use Modules\Cart\Domain\Contracts\CartLine;
 use Modules\Cart\Domain\Contracts\CustomerCart;
-use Modules\Catalog\Domain\Contracts\PriceLine;
-use Modules\Catalog\Domain\Contracts\PriceResolver;
-use Modules\Catalog\Domain\Contracts\VariantDirectory;
 use Modules\Checkout\Domain\Exceptions\CheckoutRejected;
 use Modules\Customer\Domain\Contracts\CustomerAddresses;
 use Modules\Inventory\Domain\Contracts\Exceptions\InsufficientStock;
@@ -22,6 +19,8 @@ use Modules\Order\Domain\Contracts\PlacesOrders;
 use Modules\Payment\Domain\Contracts\Exceptions\PaymentNotAllowed;
 use Modules\Payment\Domain\Contracts\Exceptions\PaymentUnavailable;
 use Modules\Payment\Domain\Contracts\StartsPayments;
+use Modules\Promotion\Domain\Contracts\Exceptions\VoucherRejected;
+use Modules\Promotion\Domain\Contracts\Vouchers;
 use Modules\SharedKernel\Domain\ValueObjects\Money;
 use Modules\Shipping\Domain\Contracts\Exceptions\ShippingUnavailable;
 use Modules\Shipping\Domain\Contracts\Shipments;
@@ -30,7 +29,7 @@ use Modules\Shipping\Domain\Contracts\ShippingQuoter;
 
 /**
  * Keranjang → order pending_payment (FSD §3, §4). Semua angka dihitung ulang di server: harga dari
- * PriceResolver, ongkir dari kurir. Order, reservasi stok, dan snapshot pengiriman dalam satu
+ * PriceResolver, potongan dari Vouchers, ongkir dari kurir. Order, reservasi stok, dan snapshot pengiriman dalam satu
  * transaksi: satu gagal, semua batal (AC-01).
  *
  * @phpstan-type CheckoutResult array{ulid: string, number: string, status: string, subtotal: int, discount_total: int, shipping_cost: int, insurance_cost: int, grand_total: int, payment_expires_at: string, payment_url: string|null, payment_error: string|null}
@@ -41,8 +40,8 @@ final class PlaceOrderFromCart
         private readonly CustomerCart $cart,
         private readonly CustomerAddresses $addresses,
         private readonly ShippingLocations $locations,
-        private readonly VariantDirectory $variants,
-        private readonly PriceResolver $prices,
+        private readonly CartPricer $pricer,
+        private readonly Vouchers $vouchers,
         private readonly ShippingQuoter $quoter,
         private readonly PlacesOrders $orders,
         private readonly ReservesStock $stock,
@@ -57,17 +56,22 @@ final class PlaceOrderFromCart
      * @throws CheckoutRejected
      * @throws ShippingUnavailable
      */
-    public function __invoke(int $customerId, int $addressId, string $service, ?string $notes, ?int $expectedTotal): array
+    public function __invoke(int $customerId, int $addressId, string $service, ?string $notes, ?int $expectedTotal, ?string $voucherCode = null): array
     {
         $address = $this->addresses->find($customerId, $addressId) ?? throw CheckoutRejected::unknownAddress();
         $location = $this->locations->find($address->shippingLocationId) ?? throw CheckoutRejected::unknownAddress();
 
-        $lines = $this->buyableLines($customerId);
-        $orderLines = $this->price($customerId, $lines);
-        $itemsWeight = array_sum(array_map(fn (NewOrderLine $line) => $line->weightG * $line->qty, $orderLines));
+        $cart = $this->pricer->forCustomer($customerId);
+        [$lines, $orderLines] = [$cart->cartLines, $cart->orderLines];
+
+        try {
+            $discount = $voucherCode === null ? null : $this->vouchers->discountFor($voucherCode, $customerId, $cart->voucherLines());
+        } catch (VoucherRejected $e) {
+            throw CheckoutRejected::voucher($e);
+        }
 
         // Di luar transaksi DB: memanggil API kurir.
-        $quotes = $this->quoter->quote($address->shippingLocationId, $itemsWeight);
+        $quotes = $this->quoter->quote($address->shippingLocationId, $cart->weightG());
         $chosen = $quotes->find($service) ?? throw CheckoutRejected::serviceUnavailable();
 
         $expiresAt = now()->addMinutes((int) $this->config->get('checkout.payment_ttl_minutes'));
@@ -75,7 +79,7 @@ final class PlaceOrderFromCart
             customerId: $customerId,
             lines: $orderLines,
             shippingCost: $chosen->cost,
-            discountTotal: Money::of(0),
+            discountTotal: $discount->amount ?? Money::of(0),
             insuranceCost: Money::of(0),
             shippingAddress: [
                 'recipient_name' => $address->recipientName,
@@ -89,13 +93,15 @@ final class PlaceOrderFromCart
             ],
             notes: $notes,
             paymentExpiresAt: $expiresAt,
+            voucherId: $discount?->voucherId,
+            voucherCode: $discount?->code,
         );
 
         if ($expectedTotal !== null && $expectedTotal !== $order->grandTotal()->amount) {
             throw CheckoutRejected::totalChanged($order->grandTotal());
         }
 
-        $placed = DB::transaction(function () use ($order, $lines, $expiresAt, $quotes, $chosen, $customerId, $orderLines) {
+        $placed = DB::transaction(function () use ($order, $lines, $expiresAt, $quotes, $chosen, $customerId, $orderLines, $discount) {
             $placed = $this->orders->place($order);
 
             try {
@@ -108,6 +114,15 @@ final class PlaceOrderFromCart
                 $name = array_values(array_filter($orderLines, fn (NewOrderLine $line) => $line->variantId === $e->variantId))[0]->productName ?? 'barang';
 
                 throw CheckoutRejected::insufficientStock($name);
+            }
+
+            // Setelah stok, sama seperti saat order dibatalkan, agar urutan penguncian tidak saling silang.
+            if ($discount !== null) {
+                try {
+                    $this->vouchers->redeem($discount, $customerId, $placed->id);
+                } catch (VoucherRejected $e) {
+                    throw CheckoutRejected::voucher($e);
+                }
             }
 
             $this->shipments->open($placed->id, $quotes, $chosen);
@@ -137,48 +152,5 @@ final class PlaceOrderFromCart
             'payment_url' => $paymentUrl,
             'payment_error' => $paymentError,
         ];
-    }
-
-    /**
-     * Baris yang stoknya habis/kurang atau tidak dijual lagi tetap di keranjang, tidak ikut dipesan.
-     *
-     * @return non-empty-list<CartLine>
-     */
-    private function buyableLines(int $customerId): array
-    {
-        $all = $this->cart->lines($customerId);
-
-        if ($all === []) {
-            throw CheckoutRejected::emptyCart();
-        }
-
-        $buyable = array_values(array_filter($all, fn (CartLine $line) => $line->buyable));
-
-        return $buyable !== [] ? $buyable : throw CheckoutRejected::soldOut();
-    }
-
-    /**
-     * @param  non-empty-list<CartLine>  $lines
-     * @return non-empty-list<NewOrderLine>
-     */
-    private function price(int $customerId, array $lines): array
-    {
-        $variantIds = array_map(fn (CartLine $line) => $line->variantId, $lines);
-        $snapshots = $this->variants->find($variantIds);
-        $prices = $this->prices->unitPrices(array_map(fn (CartLine $line) => new PriceLine($line->variantId, $line->qty), $lines), $customerId);
-
-        return array_map(function (CartLine $line) use ($snapshots, $prices): NewOrderLine {
-            $snapshot = $snapshots[$line->variantId] ?? null;
-            $price = $prices[$line->variantId] ?? null;
-
-            if ($snapshot === null || ! $snapshot->purchasable || $price === null) {
-                throw CheckoutRejected::cartChanged();
-            }
-
-            return new NewOrderLine(
-                $line->variantId, $snapshot->productName, $snapshot->label, $snapshot->sku,
-                $price->price, $price->priceGroup, $line->qty, $snapshot->weightG,
-            );
-        }, $lines);
     }
 }

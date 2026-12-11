@@ -13,3 +13,4 @@ require_once __DIR__.'/Feature/Checkout/helpers.php';
 require_once __DIR__.'/Feature/Order/helpers.php';
 require_once __DIR__.'/Feature/Payment/helpers.php';
 require_once __DIR__.'/Feature/Pricing/helpers.php';
+require_once __DIR__.'/Feature/Promotion/helpers.php';

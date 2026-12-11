@@ -17,7 +17,7 @@ vi.mock('@inertiajs/svelte', async () => {
 
 const order = {
     ulid: '01jf', number: 'INV/20261210/ABC234', status: 'paid', status_label: 'Dibayar',
-    subtotal: 150000, discount_total: 0, shipping_cost: 12000, insurance_cost: 0, grand_total: 162000, total_weight_g: 600,
+    subtotal: 150000, discount_total: 0, voucher_code: null, shipping_cost: 12000, insurance_cost: 0, grand_total: 162000, total_weight_g: 600,
     shipping_address: { recipient_name: 'Siti', phone: '0812', address_line: 'Jl. Melawai 5', district: 'Kebayoran Baru', city: 'Kota Jakarta Selatan', province: 'DKI Jakarta', postal_code: '12110' },
     notes: null, payment_expires_at: '2026-12-10T04:00:00+00:00', paid_at: '2026-12-10T03:10:00+00:00', cancelled_at: null, cancel_reason: null,
     created_at: '2026-12-10T03:00:00+00:00', can_cancel: false, can_pay: false,
