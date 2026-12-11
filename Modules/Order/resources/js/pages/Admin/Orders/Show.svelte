@@ -4,7 +4,7 @@
     import { formatDateTime } from '@/lib/datetime';
     import { formatRupiah } from '@/lib/money';
     import TrackingTimeline from '../../../components/TrackingTimeline.svelte';
-    import { statusTone, type OrderDetail, type TrackingRow } from '../../../types';
+    import { statusTone, type OrderComplaint, type OrderDetail, type TrackingRow } from '../../../types';
 
     interface AdminShipment {
         service_name: string;
@@ -28,19 +28,23 @@
     }
 
     interface Props {
-        order: Omit<OrderDetail, 'shipment'> & {
+        order: Omit<OrderDetail, 'shipment' | 'complaint' | 'can_complain_until'> & {
             customer: { name: string; email: string } | null;
             shipment: AdminShipment | null;
             history: HistoryRow[];
+            complaint: (OrderComplaint & { resolved_by: string | null }) | null;
+            /** Pesanan diterima tanpa komplain selesai sendiri pada waktu ini. */
+            auto_complete_at: string | null;
         };
-        actions: { process: boolean; manual_awb: boolean; ship: boolean; label: boolean; cancel: boolean };
-        errors?: { order?: string; awb_number?: string; reason?: string };
+        actions: { process: boolean; manual_awb: boolean; ship: boolean; label: boolean; complete: boolean; cancel: boolean };
+        errors?: { order?: string; awb_number?: string; reason?: string; note?: string };
     }
 
     let { order, actions, errors = {} }: Props = $props();
 
     let awbNumber = $state('');
     let cancelReason = $state('');
+    let resolution = $state('');
     let busy = $state(false);
 
     const base = $derived(`/admin/orders/${order.ulid}`);
@@ -68,6 +72,18 @@
     function saveAwb(event: SubmitEvent) {
         event.preventDefault();
         post('awb', { awb_number: awbNumber }, () => (awbNumber = ''));
+    }
+
+    let complaintOpen = $derived(order.complaint !== null && order.complaint.resolved_at === null);
+
+    function complete(event?: SubmitEvent) {
+        event?.preventDefault();
+        const question = complaintOpen
+            ? `Tandai komplain ${order.number} selesai? Pembeli melihat catatan penyelesaian dan menerima email pesanan selesai.`
+            : `Tandai ${order.number} selesai? Pembeli menerima email pesanan selesai.`;
+        if (window.confirm(question)) {
+            post('complete', complaintOpen ? { note: resolution } : {});
+        }
     }
 
     function cancel(event: SubmitEvent) {
@@ -214,6 +230,45 @@
                     </form>
                 {/if}
             </section>
+
+            {#if order.complaint}
+                <section class="grid gap-2 rounded-lg border p-4 text-sm {complaintOpen ? 'border-amber-300 bg-amber-50' : 'border-neutral-200 bg-white'}" aria-labelledby="judul-komplain">
+                    <h2 id="judul-komplain" class="font-semibold text-neutral-900">Komplain pembeli</h2>
+                    <p class="text-neutral-900"><span class="font-medium">{order.complaint.category_label}</span> · {formatDateTime(order.complaint.created_at)}</p>
+                    <p class="whitespace-pre-line text-neutral-800">{order.complaint.description}</p>
+                    {#if order.complaint.resolved_at}
+                        <p class="border-t border-neutral-200 pt-2 text-neutral-700">
+                            Diselesaikan {order.complaint.resolved_by ? `oleh ${order.complaint.resolved_by} ` : ''}{formatDateTime(order.complaint.resolved_at)}:
+                        </p>
+                        <p class="whitespace-pre-line text-neutral-900">{order.complaint.resolution_note}</p>
+                    {:else if actions.complete}
+                        <form onsubmit={complete} class="grid gap-2 border-t border-amber-200 pt-3">
+                            <label for="penyelesaian" class="text-neutral-800">Penyelesaian (tampil ke pembeli)</label>
+                            <textarea id="penyelesaian" bind:value={resolution} rows="3" maxlength="500"
+                                aria-invalid={errors.note ? 'true' : undefined} aria-describedby={errors.note ? 'penyelesaian-error' : undefined}
+                                class="rounded-md border border-neutral-300 bg-white px-3 py-2"></textarea>
+                            {#if errors.note}<p id="penyelesaian-error" class="text-red-700">{errors.note}</p>{/if}
+                            <button type="submit" disabled={busy}
+                                class="justify-self-start rounded-md bg-neutral-900 px-3 py-2 font-medium text-white hover:bg-neutral-800 disabled:bg-neutral-400">
+                                Komplain selesai, tutup pesanan
+                            </button>
+                        </form>
+                    {/if}
+                </section>
+            {:else if order.status === 'delivered'}
+                <section class="grid gap-2 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-labelledby="judul-selesai">
+                    <h2 id="judul-selesai" class="font-semibold text-neutral-900">Penyelesaian</h2>
+                    {#if order.auto_complete_at}
+                        <p class="text-neutral-700">Selesai otomatis pada {formatDateTime(order.auto_complete_at)} bila pembeli tidak komplain.</p>
+                    {/if}
+                    {#if actions.complete}
+                        <button type="button" onclick={() => complete()} disabled={busy}
+                            class="justify-self-start rounded-md border border-neutral-300 px-3 py-2 font-medium text-neutral-900 hover:bg-neutral-100 disabled:opacity-50">
+                            Tandai selesai sekarang
+                        </button>
+                    {/if}
+                </section>
+            {/if}
 
             {#if actions.cancel}
                 <section class="grid gap-2 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-labelledby="judul-batal">

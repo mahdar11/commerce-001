@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
-use Modules\Customer\Domain\Contracts\CustomerProfiles;
 use Modules\Customer\Infrastructure\Models\Customer;
 use Modules\Notification\Infrastructure\Listeners\SendOrderEmails;
 use Modules\Notification\Infrastructure\Mail\OrderAwaitingPayment;
@@ -18,12 +17,10 @@ use Modules\Notification\Infrastructure\Mail\OrderCancelledMail;
 use Modules\Notification\Infrastructure\Mail\OrderExpiredMail;
 use Modules\Notification\Infrastructure\Mail\OrderPaymentReceived;
 use Modules\Notification\Infrastructure\Mail\OrderShipped;
-use Modules\Order\Domain\Contracts\OrderSummaries;
 use Modules\Order\Domain\Enums\OrderStatus;
 use Modules\Order\Domain\Events\OrderPaid;
 use Modules\Order\Infrastructure\Models\Order;
 use Modules\Order\Infrastructure\Services\OrderStateMachine;
-use Modules\Shipping\Domain\Contracts\Shipments;
 use Modules\Shipping\Infrastructure\Jobs\CreateJneAwbJob;
 use Modules\Shipping\Infrastructure\Models\Shipment;
 
@@ -129,7 +126,7 @@ describe('order emails to the buyer (FSD §9)', function () {
 });
 
 it('works in the notifications queue so a slow mail server never holds up checkout or the Xendit callback', function () {
-    expect(new SendOrderEmails(app(OrderSummaries::class), app(CustomerProfiles::class), app(Shipments::class)))
+    expect(app(SendOrderEmails::class))
         ->toBeInstanceOf(ShouldQueue::class)
         ->and((new ReflectionClass(SendOrderEmails::class))->getProperty('queue')->getDefaultValue())->toBe('notifications');
 });

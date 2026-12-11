@@ -17,6 +17,7 @@
         item_count: number;
         awb_number: string | null;
         awb_failed: boolean;
+        complaint_open: boolean;
         label_ready: boolean;
     }
 
@@ -54,8 +55,12 @@
     const tabs: { status: string | null; label: string }[] = [
         { status: 'paid', label: 'Perlu diproses' },
         { status: 'awb_failed', label: 'Resi gagal' },
+        { status: 'complaint', label: 'Komplain' },
         { status: 'processing', label: 'Diproses' },
         { status: 'shipped', label: 'Dikirim' },
+        { status: 'delivery_failed', label: 'Gagal kirim' },
+        { status: 'delivered', label: 'Diterima' },
+        { status: 'completed', label: 'Selesai' },
         { status: 'pending_payment', label: 'Menunggu bayar' },
         { status: 'cancelled', label: 'Dibatalkan' },
         { status: 'expired', label: 'Kedaluwarsa' },
@@ -81,7 +86,7 @@
                 class="flex items-center gap-1.5 rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium hover:bg-neutral-100 aria-[current=page]:border-neutral-900 aria-[current=page]:bg-neutral-900 aria-[current=page]:text-white">
                 {tab.label}
                 {#if tab.status && counts[tab.status]}
-                    <span class="rounded-full px-1.5 text-xs {tab.status === 'awb_failed' ? 'bg-red-600 text-white' : 'bg-neutral-200 text-neutral-800'}">{counts[tab.status]}</span>
+                    <span class="rounded-full px-1.5 text-xs {tab.status === 'awb_failed' || tab.status === 'complaint' ? 'bg-red-600 text-white' : 'bg-neutral-200 text-neutral-800'}">{counts[tab.status]}</span>
                 {/if}
             </Link>
         {/each}
@@ -147,6 +152,9 @@
                             <td class="px-4 py-3 text-neutral-900">{order.recipient}</td>
                             <td class="px-4 py-3">
                                 <span class="rounded-full border px-2 py-0.5 text-xs font-medium {statusTone(order.status)}">{order.status_label}</span>
+                                {#if order.complaint_open}
+                                    <span class="ml-1 rounded bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">Komplain</span>
+                                {/if}
                             </td>
                             <td class="px-4 py-3">
                                 {#if order.awb_number}

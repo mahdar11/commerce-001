@@ -9,6 +9,7 @@ use Modules\Order\Domain\Contracts\Exceptions\InvalidOrderTransition;
 use Modules\Order\Domain\Enums\OrderStatus;
 use Modules\Order\Domain\Exceptions\AdminOrderActionRejected;
 use Modules\Order\Infrastructure\Models\Order;
+use Modules\Order\Infrastructure\Models\OrderComplaint;
 use Modules\Order\Infrastructure\Services\OrderStateMachine;
 use Modules\Shipping\Domain\Contracts\Exceptions\AwbAssignmentRejected;
 use Modules\Shipping\Domain\Contracts\Shipments;
@@ -66,6 +67,25 @@ final class AdminOrderActions
         }
 
         $this->move($order, OrderStatus::PendingPayment, OrderStatus::Cancelled, $adminId, $reason);
+    }
+
+    /**
+     * Diterima → selesai oleh admin. Bila pembeli komplain, catatan penyelesaian wajib dan ikut
+     * tersimpan di komplain; pembeli melihatnya di halaman pesanan.
+     */
+    public function complete(Order $order, int $adminId, ?string $note): void
+    {
+        $this->db->transaction(function () use ($order, $adminId, $note): void {
+            $complaint = OrderComplaint::query()->where('order_id', $order->id)->whereNull('resolved_at')->lockForUpdate()->first();
+            if ($complaint !== null) {
+                if ($note === null) {
+                    throw AdminOrderActionRejected::resolutionRequired();
+                }
+                $complaint->forceFill(['resolved_at' => now(), 'resolved_by' => $adminId, 'resolution_note' => $note])->save();
+            }
+
+            $this->move($order, OrderStatus::Delivered, OrderStatus::Completed, $adminId, $complaint === null ? null : 'Komplain selesai: '.mb_substr((string) $note, 0, 230));
+        });
     }
 
     private function move(Order $order, OrderStatus $from, OrderStatus $to, int $adminId, ?string $reason = null): void

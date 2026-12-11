@@ -24,10 +24,12 @@ const order = {
     items: [{ variant_id: 7, product_name: 'Gamis Katun', variant_label: 'Hitam / S', sku: 'G-HTM-S', unit_price: 150000, qty: 1, line_total: 150000 }],
     customer: { name: 'Siti Aminah', email: 'siti@example.test' },
     shipment: { service_name: 'JNE Reguler', awb_number: null, status: 'pending', status_label: 'Menunggu resi', awb_error: 'Resi JNE belum bisa dibuat.', awb_failed_at: '2026-12-10T07:00:00+00:00', shipped_at: null, delivered_at: null, tracking: [] },
+    complaint: null,
+    auto_complete_at: null,
     history: [{ from_status: null, to_status: 'pending_payment', to_label: 'Menunggu pembayaran', actor: 'Pembeli', reason: null, created_at: '2026-12-10T03:00:00+00:00' }],
 };
 
-const none = { process: false, manual_awb: false, ship: false, label: false, cancel: false };
+const none = { process: false, manual_awb: false, ship: false, label: false, complete: false, cancel: false };
 
 describe('admin order detail', () => {
     afterEach(() => {
@@ -77,5 +79,34 @@ describe('admin order detail', () => {
         const link = screen.getByRole('link', { name: /Cetak label A6/ });
         expect(link.getAttribute('href')).toBe('/admin/orders/01jf/label');
         expect(link.getAttribute('target')).toBe('_blank');
+    });
+
+    it('says when a delivered order without complaint completes by itself', async () => {
+        vi.stubGlobal('confirm', vi.fn(() => true));
+        const delivered = { ...order, status: 'delivered', status_label: 'Diterima', auto_complete_at: '2026-12-13T03:00:00+00:00' };
+        render(Show, { props: { order: delivered, actions: { ...none, complete: true } } });
+
+        expect(screen.getByText(/Selesai otomatis pada 13 Des 2026, 10.00 WIB/)).toBeTruthy();
+        await fireEvent.click(screen.getByRole('button', { name: 'Tandai selesai sekarang' }));
+
+        expect(router.post.mock.calls[0][0]).toBe('/admin/orders/01jf/complete');
+        expect(router.post.mock.calls[0][1]).toEqual({});
+    });
+
+    it("shows the buyer's complaint and closes it with a resolution note", async () => {
+        vi.stubGlobal('confirm', vi.fn(() => true));
+        const complaint = {
+            category: 'wrong_size', category_label: 'Ukuran tidak sesuai pesanan', description: 'Datang L, pesan M.',
+            created_at: '2026-12-11T05:00:00+00:00', resolved_at: null, resolution_note: null, resolved_by: null,
+        };
+        render(Show, { props: { order: { ...order, status: 'delivered', status_label: 'Diterima', complaint }, actions: { ...none, complete: true } } });
+
+        expect(screen.getByText('Ukuran tidak sesuai pesanan')).toBeTruthy();
+        expect(screen.getByText('Datang L, pesan M.')).toBeTruthy();
+        await fireEvent.input(screen.getByLabelText(/Penyelesaian/), { target: { value: 'Tukar ukuran dikirim.' } });
+        await fireEvent.click(screen.getByRole('button', { name: 'Komplain selesai, tutup pesanan' }));
+
+        expect(router.post.mock.calls[0][0]).toBe('/admin/orders/01jf/complete');
+        expect(router.post.mock.calls[0][1]).toEqual({ note: 'Tukar ukuran dikirim.' });
     });
 });

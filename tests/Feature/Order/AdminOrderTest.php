@@ -156,7 +156,7 @@ describe('order detail', function () {
                 ->where('order.history.0.to_status', 'pending_payment')
                 ->where('order.history.1.to_status', 'paid')
                 ->where('order.history.1.actor', 'Sistem')
-                ->where('actions', ['process' => true, 'manual_awb' => true, 'ship' => false, 'label' => false, 'cancel' => false]));
+                ->where('actions', ['process' => true, 'manual_awb' => true, 'ship' => false, 'label' => false, 'complete' => false, 'cancel' => false]));
     });
 
     it('offers warehouse staff only the hand-over once the order is processed and has an AWB', function () {
@@ -164,7 +164,7 @@ describe('order detail', function () {
         setAwb($order);
 
         $this->actingAs(orderStaff(AdminRole::WarehouseStaff), 'admin')->get("/admin/orders/{$order->ulid}")
-            ->assertInertia(fn (Assert $page) => $page->where('actions', ['process' => false, 'manual_awb' => false, 'ship' => true, 'label' => true, 'cancel' => false]));
+            ->assertInertia(fn (Assert $page) => $page->where('actions', ['process' => false, 'manual_awb' => false, 'ship' => true, 'label' => true, 'complete' => false, 'cancel' => false]));
     });
 
     it('answers 404 for an unknown order', function () {

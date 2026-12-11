@@ -6,6 +6,8 @@ import Show from './Show.svelte';
 
 const router = vi.hoisted(() => ({ reload: vi.fn() }));
 
+const categories = [{ value: 'wrong_size', label: 'Ukuran tidak sesuai pesanan' }, { value: 'damaged', label: 'Barang rusak atau cacat' }];
+
 vi.mock('@inertiajs/svelte', async () => {
     const { default: Link } = await import('@/test/LinkStub.svelte');
 
@@ -20,7 +22,7 @@ function order(overrides: Partial<OrderDetail> = {}): OrderDetail {
         subtotal: 150000, discount_total: 0, shipping_cost: 12000, insurance_cost: 0, grand_total: 162000, total_weight_g: 600,
         shipping_address: { recipient_name: 'Siti', phone: '0812', address_line: 'Jl. Melawai 5', district: 'Kebayoran Baru', city: 'Kota Jakarta Selatan', province: 'DKI Jakarta', postal_code: '12110' },
         notes: null, payment_expires_at: '2026-12-10T04:00:00+00:00', paid_at: null, cancelled_at: null, cancel_reason: null,
-        created_at: '2026-12-10T03:00:00+00:00', can_cancel: true, can_pay: true,
+        created_at: '2026-12-10T03:00:00+00:00', can_cancel: true, can_pay: true, complaint: null, can_complain_until: null,
         shipment: { service_name: 'JNE Reguler', awb_number: null, status: 'pending', status_label: 'Menunggu resi', delivered_at: null, tracking: [] },
         items: [{ variant_id: 7, product_name: 'Gamis Katun', variant_label: 'Hitam / S', sku: 'G-HTM-S', unit_price: 150000, qty: 1, line_total: 150000 }],
         ...overrides,
@@ -108,5 +110,53 @@ describe('order detail page', () => {
         }) } });
 
         expect(screen.getByText(/setelah paket dipindai JNE/)).toBeTruthy();
+    });
+
+    describe('complaints', () => {
+        const delivered = {
+            status: 'delivered', status_label: 'Diterima', paid_at: '2026-12-10T03:10:00+00:00', can_pay: false, can_cancel: false,
+            can_complain_until: '2026-12-13T03:00:00+00:00',
+        };
+
+        it('lets the buyer complain until the deadline and sends the chosen problem', async () => {
+            const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 201, json: async () => ({ data: {} }) });
+            vi.stubGlobal('fetch', fetchMock);
+            render(Show, { props: { order: order(delivered), complaint_categories: categories } });
+
+            expect(normalize(screen.getByText(/Ajukan komplain sampai/).textContent)).toContain('13 Des 2026, 10.00 WIB');
+            await fireEvent.click(screen.getByRole('button', { name: 'Ajukan komplain' }));
+            await fireEvent.click(screen.getByLabelText('Ukuran tidak sesuai pesanan'));
+            await fireEvent.input(screen.getByLabelText('Ceritakan masalahnya'), { target: { value: 'Datang L, saya pesan M.' } });
+            await fireEvent.click(screen.getByRole('button', { name: 'Kirim komplain' }));
+
+            await waitFor(() => expect(router.reload).toHaveBeenCalledWith({ only: ['order'] }));
+            expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/orders/01jf/complaint');
+            expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ category: 'wrong_size', description: 'Datang L, saya pesan M.' });
+        });
+
+        it('shows what is missing next to the field', async () => {
+            vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+                ok: false, status: 422,
+                json: async () => ({ message: 'x', errors: { category: ['Pilih jenis masalahnya.'], description: ['Ceritakan masalahnya.'] } }),
+            }));
+            render(Show, { props: { order: order(delivered), complaint_categories: categories } });
+
+            await fireEvent.click(screen.getByRole('button', { name: 'Ajukan komplain' }));
+            await fireEvent.click(screen.getByRole('button', { name: 'Kirim komplain' }));
+
+            expect(await screen.findByText('Pilih jenis masalahnya.')).toBeTruthy();
+            expect(screen.getByLabelText('Ceritakan masalahnya').getAttribute('aria-invalid')).toBe('true');
+        });
+
+        it('shows the complaint and, once resolved, what the shop did', () => {
+            render(Show, { props: { order: order({ ...delivered, status: 'completed', status_label: 'Selesai', can_complain_until: null, complaint: {
+                category: 'wrong_size', category_label: 'Ukuran tidak sesuai pesanan', description: 'Datang L, saya pesan M.',
+                created_at: '2026-12-11T05:00:00+00:00', resolved_at: '2026-12-12T02:00:00+00:00', resolution_note: 'Tukar ukuran M sudah dikirim.',
+            } }) } });
+
+            expect(screen.getByText('Komplain Anda')).toBeTruthy();
+            expect(screen.getByText('Tukar ukuran M sudah dikirim.')).toBeTruthy();
+            expect(screen.queryByRole('button', { name: 'Ajukan komplain' })).toBeNull();
+        });
     });
 });

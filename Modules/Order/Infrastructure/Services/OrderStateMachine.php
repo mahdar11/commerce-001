@@ -11,6 +11,7 @@ use Modules\Inventory\Domain\Contracts\ReleasesOrderReservations;
 use Modules\Order\Domain\Contracts\Exceptions\InvalidOrderTransition;
 use Modules\Order\Domain\Enums\OrderStatus;
 use Modules\Order\Domain\Events\OrderCancelled;
+use Modules\Order\Domain\Events\OrderCompleted;
 use Modules\Order\Domain\Events\OrderExpired;
 use Modules\Order\Domain\Events\OrderPaid;
 use Modules\Order\Infrastructure\Models\Order;
@@ -77,6 +78,7 @@ final class OrderStateMachine
                 OrderStatus::Paid => event(new OrderPaid($orderId, $number)),
                 OrderStatus::Expired => event(new OrderExpired($orderId, $number)),
                 OrderStatus::Cancelled => event(new OrderCancelled($orderId, $number, $actorType)),
+                OrderStatus::Completed => event(new OrderCompleted($orderId, $number)),
                 default => null,
             };
         });
@@ -90,6 +92,8 @@ final class OrderStateMachine
         return match ($to) {
             OrderStatus::Paid => ['paid_at' => now()],
             OrderStatus::Cancelled => ['cancelled_at' => now(), 'cancel_reason' => $reason],
+            OrderStatus::Delivered => ['delivered_at' => now()],
+            OrderStatus::Completed => ['completed_at' => now()],
             default => [],
         };
     }

@@ -33,4 +33,9 @@ final class AdminOrderActionRejected extends DomainException
     {
         return new self('Pesanan yang sudah dibayar belum bisa dibatalkan dari panel (perlu refund).');
     }
+
+    public static function resolutionRequired(): self
+    {
+        return new self('Tulis penyelesaian komplain; pembeli akan melihatnya.', 'note');
+    }
 }

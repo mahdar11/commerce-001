@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Notification\Infrastructure\Listeners;
 
+use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
 use Modules\Customer\Domain\Contracts\CustomerProfiles;
 use Modules\Notification\Infrastructure\Mail\OrderAwaitingPayment;
 use Modules\Notification\Infrastructure\Mail\OrderCancelledMail;
+use Modules\Notification\Infrastructure\Mail\OrderCompletedMail;
 use Modules\Notification\Infrastructure\Mail\OrderDeliveredMail;
 use Modules\Notification\Infrastructure\Mail\OrderExpiredMail;
 use Modules\Notification\Infrastructure\Mail\OrderMail;
@@ -16,6 +18,7 @@ use Modules\Notification\Infrastructure\Mail\OrderPaymentReceived;
 use Modules\Notification\Infrastructure\Mail\OrderShipped;
 use Modules\Order\Domain\Contracts\OrderSummaries;
 use Modules\Order\Domain\Events\OrderCancelled;
+use Modules\Order\Domain\Events\OrderCompleted;
 use Modules\Order\Domain\Events\OrderExpired;
 use Modules\Order\Domain\Events\OrderPaid;
 use Modules\Order\Domain\Events\OrderPlaced;
@@ -41,9 +44,10 @@ final class SendOrderEmails implements ShouldQueue
         private readonly OrderSummaries $orders,
         private readonly CustomerProfiles $customers,
         private readonly Shipments $shipments,
+        private readonly Config $config,
     ) {}
 
-    public function handle(OrderPlaced|OrderPaid|OrderCancelled|OrderExpired|ShipmentAwbCreated|ShipmentDelivered $event): void
+    public function handle(OrderPlaced|OrderPaid|OrderCancelled|OrderExpired|OrderCompleted|ShipmentAwbCreated|ShipmentDelivered $event): void
     {
         $order = $this->orders->find($event->orderId);
         $customer = $order === null ? null : $this->customers->find($order->customerId);
@@ -63,7 +67,8 @@ final class SendOrderEmails implements ShouldQueue
                 $this->shipments->forOrder($order->id)->serviceName ?? 'JNE',
                 $event->awbNumber,
             ),
-            $event instanceof ShipmentDelivered => new OrderDeliveredMail($order, $customer->name, $event->deliveredAt),
+            $event instanceof ShipmentDelivered => new OrderDeliveredMail($order, $customer->name, $event->deliveredAt, max(1, (int) $this->config->get('order.auto_complete_days', 3))),
+            $event instanceof OrderCompleted => new OrderCompletedMail($order, $customer->name),
         };
 
         $this->send($customer->email, $customer->name, $mail);
