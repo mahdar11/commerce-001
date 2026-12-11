@@ -16,6 +16,7 @@ final readonly class ProductData
         public string $slug,
         public ?int $categoryId,
         public ?int $sizeChartId,
+        public ?int $brandId = null,
     ) {}
 
     /**
@@ -28,6 +29,7 @@ final readonly class ProductData
             'code' => $this->code,
             'slug' => $this->slug,
             'category_id' => $this->categoryId,
+            'brand_id' => $this->brandId,
             'size_chart_id' => $this->sizeChartId,
         ];
     }

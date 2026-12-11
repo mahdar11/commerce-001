@@ -26,7 +26,7 @@
     }
 
     interface Props {
-        product: { name: string; slug: string };
+        product: { name: string; slug: string; brand?: { name: string; slug: string } | null };
         price_group: string;
         max_qty: number;
         variants: Variant[];
@@ -121,6 +121,11 @@
 
         <section class="grid content-start gap-6">
             <header class="grid gap-2">
+                {#if product.brand}
+                    <Link href={`/b/${product.brand.slug}`} class="justify-self-start text-sm font-medium tracking-wide text-neutral-600 uppercase hover:text-neutral-900 hover:underline">
+                        {product.brand.name}
+                    </Link>
+                {/if}
                 <h1 class="text-2xl font-semibold text-neutral-900">{product.name}</h1>
                 <div class="flex flex-wrap items-baseline gap-2">
                     {#if variant}

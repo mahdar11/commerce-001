@@ -233,6 +233,12 @@ Beranda menampilkan kategori, produk terbaru, dan terlaris (unit terjual 90 hari
 - Filter dan urutan harga memakai harga retail. Harga di kartu produk tetap mengikuti akun yang login, jadi reseller melihat harga reseller.
 - Menu kategori di header disimpan di cache dan diperbarui setiap kali kategori diubah di admin.
 
+### Brand
+
+Brand bersifat opsional per produk (FR-04). Admin dengan izin `catalog.manage` mengelolanya di `/admin/brands` (menu **Brand**): nama, slug, dan logo. Logo diperiksa seperti foto produk lalu disimpan sebagai WebP maksimal 400 px. Brand yang masih dipakai produk tidak bisa dihapus.
+
+Pilih brand di form produk. Nama brand tampil di atas nama produk dan menaut ke `/b/{slug}`, halaman berisi produk brand itu dengan filter dan urutan yang sama seperti kategori. Pencarian juga mencocokkan nama brand.
+
 ### Wishlist
 
 Pembeli yang login menekan **Wishlist** di halaman produk untuk menyimpannya, lalu melihat semuanya di `/account/wishlist` (menu **Wishlist** di header). Tamu yang menekan tombol itu diminta login dan setelahnya kembali ke produk yang sama.

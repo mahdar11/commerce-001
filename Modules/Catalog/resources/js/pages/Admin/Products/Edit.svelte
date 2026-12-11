@@ -41,6 +41,7 @@
         slug: product.slug,
         category_id: product.category_id,
         size_chart_id: product.size_chart_id,
+        brand_id: product.brand_id,
     });
 
     let activating = $state(false);

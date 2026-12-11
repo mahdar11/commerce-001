@@ -24,7 +24,7 @@ use Modules\Order\Domain\Contracts\SalesRanking;
 /**
  * Daftar produk storefront: beranda, halaman kategori, dan pencarian (FR-08, FSD §2).
  *
- * Kata kunci dicocokkan ke nama dan kode produk (full-text `simple`, awalan kata), nama kategori,
+ * Kata kunci dicocokkan ke nama dan kode produk (full-text `simple`, awalan kata), nama kategori dan brand,
  * awalan SKU, dan salah ketik pada nama (pg_trgm word_similarity). Filter harga dan urutan harga
  * memakai harga retail varian; harga yang tampil di kartu tetap dari PriceResolver untuk akun
  * yang membuka (CLAUDE.md aturan 2).
@@ -56,9 +56,9 @@ final class StorefrontListingQuery
      * @param  list<int>|null  $categoryIds  null = semua kategori
      * @return array{products: array{data: list<ProductCard>, current_page: int, last_page: int, per_page: int, total: int}, price_group: string}
      */
-    public function paginate(ListingFilters $filters, ?array $categoryIds, ?int $customerId): array
+    public function paginate(ListingFilters $filters, ?array $categoryIds, ?int $customerId, ?int $brandId = null): array
     {
-        $query = $this->scope($filters, $categoryIds);
+        $query = $this->scope($filters, $categoryIds, $brandId);
         $this->filterVariants($query, $filters);
         $this->sort($query, $filters);
 
@@ -126,9 +126,9 @@ final class StorefrontListingQuery
      * @param  list<int>|null  $categoryIds
      * @return Facets
      */
-    public function facets(ListingFilters $filters, ?array $categoryIds): array
+    public function facets(ListingFilters $filters, ?array $categoryIds, ?int $brandId = null): array
     {
-        $products = $this->scope($filters, $categoryIds)->select('products.id')->toBase();
+        $products = $this->scope($filters, $categoryIds, $brandId)->select('products.id')->toBase();
 
         $values = AttributeValue::query()
             ->join('attributes', 'attributes.id', '=', 'attribute_values.attribute_id')
@@ -157,12 +157,12 @@ final class StorefrontListingQuery
     }
 
     /**
-     * Produk aktif yang punya varian aktif, dibatasi kategori, gender, dan kata kunci.
+     * Produk aktif yang punya varian aktif, dibatasi kategori, brand, gender, dan kata kunci.
      *
      * @param  list<int>|null  $categoryIds
      * @return Builder<Product>
      */
-    private function scope(ListingFilters $filters, ?array $categoryIds): Builder
+    private function scope(ListingFilters $filters, ?array $categoryIds, ?int $brandId = null): Builder
     {
         $query = Product::query()
             ->where('products.status', ProductStatus::Active->value)
@@ -170,6 +170,10 @@ final class StorefrontListingQuery
 
         if ($categoryIds !== null) {
             $query->whereIn('products.category_id', $categoryIds);
+        }
+
+        if ($brandId !== null) {
+            $query->where('products.brand_id', $brandId);
         }
 
         if ($filters->gender !== null) {
@@ -206,6 +210,9 @@ final class StorefrontListingQuery
                 $match->whereRaw("products.search_vector @@ to_tsquery('simple', ?)", [$tsQuery])
                     ->orWhereIn('products.category_id', fn (QueryBuilder $q) => $q->select('id')
                         ->from('categories')
+                        ->whereRaw("to_tsvector('simple', name) @@ to_tsquery('simple', ?)", [$tsQuery]))
+                    ->orWhereIn('products.brand_id', fn (QueryBuilder $q) => $q->select('id')
+                        ->from('brands')
                         ->whereRaw("to_tsvector('simple', name) @@ to_tsquery('simple', ?)", [$tsQuery]));
             }
 

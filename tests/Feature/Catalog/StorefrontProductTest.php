@@ -88,7 +88,7 @@ describe('product page data (FR-05, FR-06)', function () {
         InventoryStock::where('variant_id', $v['HTM-S']->id)->update(['reserved' => 2]);
 
         $this->get('/p/gamis-katun')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('product', ['name' => 'Gamis Katun', 'slug' => 'gamis-katun'])
+            ->where('product', ['name' => 'Gamis Katun', 'slug' => 'gamis-katun', 'brand' => null])
             ->where('price_group', 'retail')
             ->where('max_qty', 10)
             ->has('variants', 3)

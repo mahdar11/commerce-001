@@ -80,4 +80,13 @@ describe('product page', () => {
 
         expect((await screen.findByRole('alert')).textContent).toBe('Stok tersisa 1.');
     });
+
+    it('links the brand when the product has one', () => {
+        render(Show, { props: { ...props, product: { ...props.product, brand: { name: 'Zahra', slug: 'zahra' } } } });
+        expect(screen.getByRole('link', { name: 'Zahra' }).getAttribute('href')).toBe('/b/zahra');
+        cleanup();
+
+        render(Show, { props });
+        expect(screen.queryByRole('link', { name: 'Zahra' })).toBeNull();
+    });
 });

@@ -16,6 +16,7 @@ use Modules\Catalog\Domain\Contracts\PriceResolver;
 use Modules\Catalog\Domain\Contracts\VariantDirectory;
 use Modules\Catalog\Domain\Enums\ActivationRequirement;
 use Modules\Catalog\Domain\Exceptions\AttributeValueInUse;
+use Modules\Catalog\Domain\Exceptions\BrandInUse;
 use Modules\Catalog\Domain\Exceptions\InvalidCategoryChange;
 use Modules\Catalog\Domain\Exceptions\InvalidGroupPrice;
 use Modules\Catalog\Domain\Exceptions\InvalidProductImage;
@@ -80,6 +81,10 @@ final class CatalogServiceProvider extends ServiceProvider
 
             $handler->renderable(function (AttributeValueInUse $e, Request $request) {
                 throw ValidationException::withMessages(['attribute_value' => $e->getMessage()]);
+            });
+
+            $handler->renderable(function (BrandInUse $e, Request $request) {
+                throw ValidationException::withMessages(['brand' => $e->getMessage()]);
             });
 
             $handler->renderable(function (SizeChartInUse $e, Request $request) {

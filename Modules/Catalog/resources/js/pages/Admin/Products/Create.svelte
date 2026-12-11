@@ -10,7 +10,7 @@
 
     let { options }: Props = $props();
 
-    const form = useForm<ProductFormData>({ name: '', code: '', slug: '', category_id: null, size_chart_id: null });
+    const form = useForm<ProductFormData>({ name: '', code: '', slug: '', category_id: null, size_chart_id: null, brand_id: null });
 </script>
 
 <AdminLayout title="Tambah produk">

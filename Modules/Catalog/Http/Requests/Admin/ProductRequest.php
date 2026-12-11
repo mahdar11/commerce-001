@@ -50,6 +50,7 @@ final class ProductRequest extends FormRequest
             'slug' => ['required', 'string', 'max:220', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('products', 'slug')->ignore($product?->id)],
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
             'size_chart_id' => ['nullable', 'integer', Rule::exists('size_charts', 'id')],
+            'brand_id' => ['nullable', 'integer', Rule::exists('brands', 'id')],
         ];
     }
 
@@ -93,6 +94,7 @@ final class ProductRequest extends FormRequest
     {
         $categoryId = $this->input('category_id');
         $sizeChartId = $this->input('size_chart_id');
+        $brandId = $this->input('brand_id');
 
         return new ProductData(
             name: (string) $this->input('name'),
@@ -100,6 +102,7 @@ final class ProductRequest extends FormRequest
             slug: (string) $this->input('slug'),
             categoryId: $categoryId === null || $categoryId === '' ? null : (int) $categoryId,
             sizeChartId: $sizeChartId === null || $sizeChartId === '' ? null : (int) $sizeChartId,
+            brandId: $brandId === null || $brandId === '' ? null : (int) $brandId,
         );
     }
 
