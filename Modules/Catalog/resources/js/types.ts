@@ -5,12 +5,31 @@ export interface ProductFormData {
     category_id: number | string | null;
     size_chart_id: number | string | null;
     brand_id?: number | string | null;
+    tag_ids?: number[];
 }
 
 export interface ProductFormOptions {
     categories: { id: number; label: string }[];
     size_charts: { id: number; name: string }[];
     brands: { id: number; name: string }[];
+    tags: { id: number; name: string }[];
+}
+
+export interface AdminTag {
+    id: number;
+    name: string;
+    slug: string;
+    show_badge: boolean;
+}
+
+export interface AdminTagRow extends AdminTag {
+    products_count: number;
+}
+
+export interface TagFormData {
+    name: string;
+    slug: string;
+    show_badge: boolean;
 }
 
 export interface AdminBrand {
@@ -139,6 +158,8 @@ export interface ProductCard {
     image: { url: string; alt: string } | null;
     in_stock: boolean;
     colors: { label: string; hex_color: string | null }[];
+    /** Nama tag berlabel (maks. 2), mis. "Best Seller". */
+    badges: string[];
 }
 
 export interface CategoryLink {

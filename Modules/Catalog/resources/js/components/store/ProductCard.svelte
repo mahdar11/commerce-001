@@ -23,6 +23,9 @@
             {:else if onSale && product.compare_at_price}
                 <span class="rounded bg-red-700 px-1.5 py-0.5 text-xs font-semibold text-white">-{discountPercent(product.price, product.compare_at_price)}%</span>
             {/if}
+            {#each product.badges ?? [] as badge (badge)}
+                <span class="rounded bg-white/90 px-1.5 py-0.5 text-xs font-medium text-neutral-900 ring-1 ring-neutral-900/10">{badge}</span>
+            {/each}
         </div>
     </div>
 

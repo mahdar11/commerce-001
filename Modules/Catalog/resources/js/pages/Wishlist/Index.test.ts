@@ -11,7 +11,7 @@ vi.mock('@inertiajs/svelte', async () => {
 });
 
 const card = (slug: string, name: string, overrides: Partial<ProductCard> = {}): ProductCard => ({
-    slug, name, price: 150000, price_varies: false, compare_at_price: null, image: null, in_stock: true, colors: [], ...overrides,
+    slug, name, price: 150000, price_varies: false, compare_at_price: null, image: null, in_stock: true, colors: [], badges: [], ...overrides,
 });
 
 describe('wishlist page', () => {

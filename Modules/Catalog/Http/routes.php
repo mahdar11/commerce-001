@@ -6,6 +6,7 @@ use Modules\Catalog\Http\Controllers\SearchController;
 use Modules\Catalog\Http\Controllers\ShowBrandController;
 use Modules\Catalog\Http\Controllers\ShowCategoryController;
 use Modules\Catalog\Http\Controllers\ShowProductController;
+use Modules\Catalog\Http\Controllers\ShowTagController;
 use Modules\Catalog\Http\Controllers\WishlistController;
 use Modules\Catalog\Http\Requests\WishlistRequest;
 
@@ -13,6 +14,7 @@ Route::middleware('web')->group(function () {
     Route::get('/', HomeController::class)->name('catalog.home');
     Route::get('c/{slug}', ShowCategoryController::class)->name('catalog.category.show');
     Route::get('b/{slug}', ShowBrandController::class)->name('catalog.brand.show');
+    Route::get('t/{slug}', ShowTagController::class)->name('catalog.tag.show');
     Route::get('search', SearchController::class)->name('catalog.search');
     Route::get('p/{slug}', ShowProductController::class)->name('catalog.product.show');
     // Tamu yang ingin menyimpan produk: login dulu lalu kembali ke produk.

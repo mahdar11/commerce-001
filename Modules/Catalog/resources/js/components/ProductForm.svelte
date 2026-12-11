@@ -3,6 +3,7 @@
     import type { Writable } from 'svelte/store';
     import FormField from '@/components/FormField.svelte';
     import SelectField from '@/components/SelectField.svelte';
+    import ProductTagPicker from './ProductTagPicker.svelte';
     import type { ProductFormData, ProductFormOptions } from '../types';
 
     interface Props {
@@ -81,6 +82,12 @@
         value={$form.brand_id ?? null}
         error={$form.errors.brand_id}
         onchange={(value) => ($form.brand_id = value === '' ? null : Number(value))}
+    />
+    <ProductTagPicker
+        tags={options.tags}
+        selected={$form.tag_ids ?? []}
+        error={$form.errors.tag_ids}
+        onchange={(selected) => ($form.tag_ids = selected)}
     />
     <SelectField
         id="size_chart_id"
