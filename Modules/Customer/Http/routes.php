@@ -8,6 +8,7 @@ use Modules\Customer\Http\Controllers\EmailVerificationController;
 use Modules\Customer\Http\Controllers\GoogleLoginController;
 use Modules\Customer\Http\Controllers\LoginController;
 use Modules\Customer\Http\Controllers\PasswordResetController;
+use Modules\Customer\Http\Controllers\ProfileController;
 use Modules\Customer\Http\Controllers\RegisterController;
 use Modules\Customer\Http\Controllers\ResellerApplicationController;
 
@@ -31,6 +32,9 @@ Route::middleware('web')->name('customer.')->group(function () {
 
     Route::middleware('auth:web')->group(function () {
         Route::get('account', [AccountController::class, 'show'])->name('account');
+        Route::get('account/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::put('account/profile', [ProfileController::class, 'update'])->middleware('throttle:30,1')->name('profile.update');
+        Route::put('account/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1')->name('password.change');
         // Hapus akun (NFR-10): konfirmasi lewat link bertanda tangan di email.
         Route::get('account/delete', [AccountDeletionController::class, 'show'])->name('account-deletion.show');
         Route::post('account/delete', [AccountDeletionController::class, 'store'])->middleware('throttle:6,1')->name('account-deletion.store');
