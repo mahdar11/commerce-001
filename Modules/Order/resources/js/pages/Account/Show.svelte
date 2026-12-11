@@ -1,19 +1,25 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
     import StoreLayout from '@/components/store/StoreLayout.svelte';
-    import { apiRequest, firstError } from '@/lib/api';
+    import { apiRequest, firstError, type ApiError } from '@/lib/api';
     import { formatDateTime } from '@/lib/datetime';
     import { formatRupiah } from '@/lib/money';
     import TrackingTimeline from '../../components/TrackingTimeline.svelte';
-    import { statusTone, type OrderDetail } from '../../types';
+    import { statusTone, type ComplaintCategoryOption, type OrderDetail } from '../../types';
 
     interface Props {
         order: OrderDetail;
+        complaint_categories?: ComplaintCategoryOption[];
     }
 
-    let { order }: Props = $props();
+    let { order, complaint_categories = [] }: Props = $props();
 
-    let busy = $state<'pay' | 'cancel' | 'refresh' | null>(null);
+    let complaintOpen = $state(false);
+    let complaintCategory = $state('');
+    let complaintText = $state('');
+    let complaintErrors = $state<{ category?: string; description?: string }>({});
+
+    let busy = $state<'pay' | 'cancel' | 'refresh' | 'complaint' | null>(null);
     let error = $state<string | null>(null);
 
     let address = $derived(order.shipping_address);
@@ -44,6 +50,32 @@
         if (!result.ok) {
             error = firstError(result.data);
         }
+        router.reload({ only: ['order'] });
+    }
+
+    async function submitComplaint(event: SubmitEvent) {
+        event.preventDefault();
+        busy = 'complaint';
+        error = null;
+        complaintErrors = {};
+        const result = await apiRequest<ApiError>('POST', `/api/v1/orders/${order.ulid}/complaint`, {
+            category: complaintCategory,
+            description: complaintText,
+        });
+        busy = null;
+        if (result.ok) {
+            complaintOpen = false;
+            router.reload({ only: ['order'] });
+            return;
+        }
+        if (result.status === 422) {
+            complaintErrors = {
+                category: result.data.errors?.category?.[0],
+                description: result.data.errors?.description?.[0],
+            };
+            return;
+        }
+        error = firstError(result.data);
         router.reload({ only: ['order'] });
     }
 
@@ -88,6 +120,10 @@
                 </div>
             {:else if order.status === 'pending_payment'}
                 <p class="text-neutral-900">Batas waktu pembayaran sudah lewat. Pesanan akan dibatalkan otomatis.</p>
+            {:else if order.status === 'completed'}
+                <p class="text-neutral-900">Pesanan selesai. Terima kasih sudah berbelanja.</p>
+            {:else if order.status === 'delivered'}
+                <p class="text-neutral-900">Paket sudah diterima{order.shipment?.delivered_at ? ` ${formatDateTime(order.shipment.delivered_at)}` : ''}.</p>
             {:else if order.paid_at}
                 <p class="text-neutral-900">Pembayaran diterima {formatDateTime(order.paid_at)}. Pesanan sedang kami siapkan.</p>
             {:else if order.cancelled_at}
@@ -107,6 +143,70 @@
                 <p role="alert" class="rounded-md bg-red-50 px-3 py-2 text-red-800">{error}</p>
             {/if}
         </section>
+
+        {#if order.complaint}
+            <section class="grid gap-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm" aria-labelledby="judul-komplain">
+                <h2 id="judul-komplain" class="font-semibold text-neutral-900">Komplain Anda</h2>
+                <p class="text-neutral-900"><span class="font-medium">{order.complaint.category_label}</span> · dikirim {formatDateTime(order.complaint.created_at)}</p>
+                <p class="whitespace-pre-line text-neutral-800">{order.complaint.description}</p>
+                {#if order.complaint.resolved_at}
+                    <div class="mt-1 rounded-md bg-white px-3 py-2">
+                        <p class="font-medium text-neutral-900">Diselesaikan {formatDateTime(order.complaint.resolved_at)}</p>
+                        <p class="whitespace-pre-line text-neutral-800">{order.complaint.resolution_note}</p>
+                    </div>
+                {:else}
+                    <p class="text-neutral-700">Tim kami akan menghubungi Anda lewat email atau telepon. Pesanan tidak selesai otomatis selama komplain diproses.</p>
+                {/if}
+            </section>
+        {:else if order.can_complain_until}
+            <section class="grid gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-labelledby="judul-komplain">
+                <h2 id="judul-komplain" class="font-semibold text-neutral-900">Ada masalah dengan pesanan?</h2>
+                <p class="text-neutral-700">
+                    Ajukan komplain sampai <strong>{formatDateTime(order.can_complain_until)}</strong>. Setelah itu pesanan otomatis selesai.
+                </p>
+                {#if !complaintOpen}
+                    <button type="button" onclick={() => (complaintOpen = true)}
+                        class="justify-self-start rounded-md border border-neutral-300 px-4 py-2 font-medium text-neutral-900 hover:bg-neutral-100">
+                        Ajukan komplain
+                    </button>
+                {:else}
+                    <form onsubmit={submitComplaint} class="grid gap-3" novalidate>
+                        <fieldset class="grid gap-2" aria-describedby={complaintErrors.category ? 'komplain-jenis-error' : undefined}>
+                            <legend class="mb-1 font-medium text-neutral-900">Jenis masalah</legend>
+                            {#each complaint_categories as option (option.value)}
+                                <label class="flex items-center gap-2 text-neutral-900">
+                                    <input type="radio" name="category" value={option.value} bind:group={complaintCategory} class="size-4" />
+                                    {option.label}
+                                </label>
+                            {/each}
+                            {#if complaintErrors.category}<p id="komplain-jenis-error" class="text-red-700">{complaintErrors.category}</p>{/if}
+                        </fieldset>
+                        <label class="grid gap-1 font-medium text-neutral-900">
+                            Ceritakan masalahnya
+                            <textarea bind:value={complaintText} rows="4" maxlength="1000"
+                                aria-invalid={complaintErrors.description ? 'true' : undefined}
+                                aria-describedby={complaintErrors.description ? 'komplain-cerita-error' : 'komplain-cerita-bantuan'}
+                                class="rounded-md border border-neutral-300 px-3 py-2 font-normal"></textarea>
+                        </label>
+                        {#if complaintErrors.description}
+                            <p id="komplain-cerita-error" class="text-red-700">{complaintErrors.description}</p>
+                        {:else}
+                            <p id="komplain-cerita-bantuan" class="text-neutral-600">Misalnya ukuran yang datang, kerusakan yang terlihat, atau barang yang kurang.</p>
+                        {/if}
+                        <div class="flex flex-wrap gap-3">
+                            <button type="submit" disabled={busy !== null}
+                                class="rounded-md bg-neutral-900 px-4 py-2 font-medium text-white hover:bg-neutral-800 disabled:bg-neutral-400">
+                                {busy === 'complaint' ? 'Mengirim…' : 'Kirim komplain'}
+                            </button>
+                            <button type="button" onclick={() => (complaintOpen = false)} disabled={busy !== null}
+                                class="rounded-md border border-neutral-300 px-4 py-2 font-medium text-neutral-900 hover:bg-neutral-100 disabled:opacity-50">
+                                Batal
+                            </button>
+                        </div>
+                    </form>
+                {/if}
+            </section>
+        {/if}
 
         <section class="grid gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-labelledby="judul-barang">
             <h2 id="judul-barang" class="font-semibold text-neutral-900">Barang</h2>

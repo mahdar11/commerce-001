@@ -4,7 +4,7 @@
     import { formatDateTime } from '@/lib/datetime';
     import { formatRupiah } from '@/lib/money';
     import TrackingTimeline from '../../../components/TrackingTimeline.svelte';
-    import { statusTone, type OrderDetail, type TrackingRow } from '../../../types';
+    import { statusTone, type OrderComplaint, type OrderDetail, type TrackingRow } from '../../../types';
 
     interface AdminShipment {
         service_name: string;
@@ -27,30 +27,24 @@
         created_at: string | null;
     }
 
-    interface Completion {
-        auto_complete_at: string | null;
-        held_at: string | null;
-        hold_reason: string | null;
-        held_by: string | null;
-    }
-
     interface Props {
-        order: Omit<OrderDetail, 'shipment'> & {
+        order: Omit<OrderDetail, 'shipment' | 'complaint' | 'can_complain_until'> & {
             customer: { name: string; email: string } | null;
             shipment: AdminShipment | null;
             history: HistoryRow[];
-            /** Hanya untuk pesanan berstatus Diterima. */
-            completion: Completion | null;
+            complaint: (OrderComplaint & { resolved_by: string | null }) | null;
+            /** Pesanan diterima tanpa komplain selesai sendiri pada waktu ini. */
+            auto_complete_at: string | null;
         };
-        actions: { process: boolean; manual_awb: boolean; ship: boolean; label: boolean; hold: boolean; complete: boolean; cancel: boolean };
-        errors?: { order?: string; awb_number?: string; reason?: string };
+        actions: { process: boolean; manual_awb: boolean; ship: boolean; label: boolean; complete: boolean; cancel: boolean };
+        errors?: { order?: string; awb_number?: string; reason?: string; note?: string };
     }
 
     let { order, actions, errors = {} }: Props = $props();
 
     let awbNumber = $state('');
     let cancelReason = $state('');
-    let holdReason = $state('');
+    let resolution = $state('');
     let busy = $state(false);
 
     const base = $derived(`/admin/orders/${order.ulid}`);
@@ -80,14 +74,15 @@
         post('awb', { awb_number: awbNumber }, () => (awbNumber = ''));
     }
 
-    function hold(event: SubmitEvent) {
-        event.preventDefault();
-        post('hold', { reason: holdReason }, () => (holdReason = ''));
-    }
+    let complaintOpen = $derived(order.complaint !== null && order.complaint.resolved_at === null);
 
-    function complete() {
-        if (window.confirm(`Tandai ${order.number} selesai? Pembeli menerima email pesanan selesai.`)) {
-            post('complete');
+    function complete(event?: SubmitEvent) {
+        event?.preventDefault();
+        const question = complaintOpen
+            ? `Tandai komplain ${order.number} selesai? Pembeli melihat catatan penyelesaian dan menerima email pesanan selesai.`
+            : `Tandai ${order.number} selesai? Pembeli menerima email pesanan selesai.`;
+        if (window.confirm(question)) {
+            post('complete', complaintOpen ? { note: resolution } : {});
         }
     }
 
@@ -236,35 +231,40 @@
                 {/if}
             </section>
 
-            {#if order.completion}
-                <section class="grid gap-2 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-labelledby="judul-selesai">
-                    <h2 id="judul-selesai" class="font-semibold text-neutral-900">Penyelesaian</h2>
-                    {#if order.completion.held_at}
-                        <p class="rounded-md bg-amber-50 px-3 py-2 text-amber-900">
-                            Ditahan {order.completion.held_by ? `oleh ${order.completion.held_by} ` : ''}pada {formatDateTime(order.completion.held_at)}:
-                            {order.completion.hold_reason}
+            {#if order.complaint}
+                <section class="grid gap-2 rounded-lg border p-4 text-sm {complaintOpen ? 'border-amber-300 bg-amber-50' : 'border-neutral-200 bg-white'}" aria-labelledby="judul-komplain">
+                    <h2 id="judul-komplain" class="font-semibold text-neutral-900">Komplain pembeli</h2>
+                    <p class="text-neutral-900"><span class="font-medium">{order.complaint.category_label}</span> · {formatDateTime(order.complaint.created_at)}</p>
+                    <p class="whitespace-pre-line text-neutral-800">{order.complaint.description}</p>
+                    {#if order.complaint.resolved_at}
+                        <p class="border-t border-neutral-200 pt-2 text-neutral-700">
+                            Diselesaikan {order.complaint.resolved_by ? `oleh ${order.complaint.resolved_by} ` : ''}{formatDateTime(order.complaint.resolved_at)}:
                         </p>
-                        <p class="text-neutral-700">Pesanan tidak selesai otomatis. Tandai selesai setelah komplain beres.</p>
-                    {:else if order.completion.auto_complete_at}
-                        <p class="text-neutral-700">Selesai otomatis pada {formatDateTime(order.completion.auto_complete_at)} bila tidak ada komplain.</p>
-                    {/if}
-                    {#if actions.hold}
-                        <form onsubmit={hold} class="grid gap-2 border-t border-neutral-200 pt-3">
-                            <label for="komplain" class="text-neutral-700">Ada komplain? Tulis isinya untuk menahan penyelesaian otomatis.</label>
-                            <input id="komplain" bind:value={holdReason} maxlength="255"
-                                aria-invalid={errors.reason ? 'true' : undefined} aria-describedby={errors.reason ? 'komplain-error' : undefined}
-                                class="rounded-md border border-neutral-300 px-3 py-2" />
-                            {#if errors.reason}<p id="komplain-error" class="text-red-700">{errors.reason}</p>{/if}
+                        <p class="whitespace-pre-line text-neutral-900">{order.complaint.resolution_note}</p>
+                    {:else if actions.complete}
+                        <form onsubmit={complete} class="grid gap-2 border-t border-amber-200 pt-3">
+                            <label for="penyelesaian" class="text-neutral-800">Penyelesaian (tampil ke pembeli)</label>
+                            <textarea id="penyelesaian" bind:value={resolution} rows="3" maxlength="500"
+                                aria-invalid={errors.note ? 'true' : undefined} aria-describedby={errors.note ? 'penyelesaian-error' : undefined}
+                                class="rounded-md border border-neutral-300 bg-white px-3 py-2"></textarea>
+                            {#if errors.note}<p id="penyelesaian-error" class="text-red-700">{errors.note}</p>{/if}
                             <button type="submit" disabled={busy}
-                                class="justify-self-start rounded-md border border-neutral-300 px-3 py-2 font-medium text-neutral-900 hover:bg-neutral-100 disabled:opacity-50">
-                                Tahan pesanan
+                                class="justify-self-start rounded-md bg-neutral-900 px-3 py-2 font-medium text-white hover:bg-neutral-800 disabled:bg-neutral-400">
+                                Komplain selesai, tutup pesanan
                             </button>
                         </form>
                     {/if}
+                </section>
+            {:else if order.status === 'delivered'}
+                <section class="grid gap-2 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-labelledby="judul-selesai">
+                    <h2 id="judul-selesai" class="font-semibold text-neutral-900">Penyelesaian</h2>
+                    {#if order.auto_complete_at}
+                        <p class="text-neutral-700">Selesai otomatis pada {formatDateTime(order.auto_complete_at)} bila pembeli tidak komplain.</p>
+                    {/if}
                     {#if actions.complete}
-                        <button type="button" onclick={complete} disabled={busy}
-                            class="justify-self-start rounded-md bg-neutral-900 px-3 py-2 font-medium text-white hover:bg-neutral-800 disabled:bg-neutral-400">
-                            Tandai selesai
+                        <button type="button" onclick={() => complete()} disabled={busy}
+                            class="justify-self-start rounded-md border border-neutral-300 px-3 py-2 font-medium text-neutral-900 hover:bg-neutral-100 disabled:opacity-50">
+                            Tandai selesai sekarang
                         </button>
                     {/if}
                 </section>

@@ -19,7 +19,7 @@ vi.mock('@inertiajs/svelte', async () => {
 function row(ulid: string, labelReady: boolean) {
     return {
         ulid, number: `INV/${ulid}`, created_at: '2026-12-10T03:00:00+00:00', status: 'processing', status_label: 'Diproses',
-        recipient: 'Siti', grand_total: 162000, item_count: 1, awb_number: labelReady ? `AWB${ulid}` : null, awb_failed: false, label_ready: labelReady,
+        recipient: 'Siti', grand_total: 162000, item_count: 1, awb_number: labelReady ? `AWB${ulid}` : null, awb_failed: false, complaint_open: false, label_ready: labelReady,
     };
 }
 

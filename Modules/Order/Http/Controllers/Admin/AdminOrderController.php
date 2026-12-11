@@ -17,7 +17,7 @@ use Modules\Order\Application\Admin\AdminOrderActions;
 use Modules\Order\Domain\Enums\OrderStatus;
 use Modules\Order\Domain\Exceptions\AdminOrderActionRejected;
 use Modules\Order\Http\Requests\Admin\CancelOrderRequest;
-use Modules\Order\Http\Requests\Admin\HoldCompletionRequest;
+use Modules\Order\Http\Requests\Admin\CompleteOrderRequest;
 use Modules\Order\Http\Requests\Admin\ManualAwbRequest;
 use Modules\Order\Http\Requests\Admin\PrintLabelsRequest;
 use Modules\Order\Infrastructure\Models\Order;
@@ -69,7 +69,6 @@ final class AdminOrderController
                 'manual_awb' => $can('shipping.manual_awb') && ! $hasAwb && in_array($model->status, [OrderStatus::Paid, OrderStatus::Processing], true),
                 'ship' => $can('shipping.label') && $hasAwb && $model->status === OrderStatus::Processing,
                 'label' => $can('shipping.label') && $hasAwb && in_array($model->status, AdminOrderQuery::LABEL_STATUSES, true),
-                'hold' => $can('orders.process') && $model->status === OrderStatus::Delivered && $model->completion_held_at === null,
                 'complete' => $can('orders.process') && $model->status === OrderStatus::Delivered,
                 'cancel' => $can('orders.cancel') && $model->status === OrderStatus::PendingPayment,
             ],
@@ -119,21 +118,11 @@ final class AdminOrderController
         return $this->attempt(fn () => $this->actions->assignAwb($model, $request->awbNumber()), 'Nomor resi disimpan.');
     }
 
-    public function hold(HoldCompletionRequest $request, string $order): RedirectResponse
+    public function complete(CompleteOrderRequest $request, string $order): RedirectResponse
     {
         $model = $this->find($order);
 
-        return $this->attempt(
-            fn () => $this->actions->holdCompletion($model, $this->adminId($request), $request->reason()),
-            "Pesanan {$model->order_number} ditahan dan tidak akan selesai otomatis.",
-        );
-    }
-
-    public function complete(Request $request, string $order): RedirectResponse
-    {
-        $model = $this->find($order);
-
-        return $this->attempt(fn () => $this->actions->complete($model, $this->adminId($request)), "Pesanan {$model->order_number} selesai.");
+        return $this->attempt(fn () => $this->actions->complete($model, $this->adminId($request), $request->note()), "Pesanan {$model->order_number} selesai.");
     }
 
     public function cancel(CancelOrderRequest $request, string $order): RedirectResponse

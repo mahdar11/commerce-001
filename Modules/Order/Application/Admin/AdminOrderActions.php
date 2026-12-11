@@ -9,6 +9,7 @@ use Modules\Order\Domain\Contracts\Exceptions\InvalidOrderTransition;
 use Modules\Order\Domain\Enums\OrderStatus;
 use Modules\Order\Domain\Exceptions\AdminOrderActionRejected;
 use Modules\Order\Infrastructure\Models\Order;
+use Modules\Order\Infrastructure\Models\OrderComplaint;
 use Modules\Order\Infrastructure\Services\OrderStateMachine;
 use Modules\Shipping\Domain\Contracts\Exceptions\AwbAssignmentRejected;
 use Modules\Shipping\Domain\Contracts\Shipments;
@@ -69,32 +70,22 @@ final class AdminOrderActions
     }
 
     /**
-     * Ada komplain dari pembeli: pesanan tidak diselesaikan otomatis sampai CS menyelesaikannya.
-     * UPDATE bersyarat agar dua admin tidak menimpa alasan satu sama lain.
+     * Diterima → selesai oleh admin. Bila pembeli komplain, catatan penyelesaian wajib dan ikut
+     * tersimpan di komplain; pembeli melihatnya di halaman pesanan.
      */
-    public function holdCompletion(Order $order, int $adminId, string $reason): void
+    public function complete(Order $order, int $adminId, ?string $note): void
     {
-        if ($order->status !== OrderStatus::Delivered) {
-            throw AdminOrderActionRejected::holdNotAllowed();
-        }
+        $this->db->transaction(function () use ($order, $adminId, $note): void {
+            $complaint = OrderComplaint::query()->where('order_id', $order->id)->whereNull('resolved_at')->lockForUpdate()->first();
+            if ($complaint !== null) {
+                if ($note === null) {
+                    throw AdminOrderActionRejected::resolutionRequired();
+                }
+                $complaint->forceFill(['resolved_at' => now(), 'resolved_by' => $adminId, 'resolution_note' => $note])->save();
+            }
 
-        $held = Order::query()
-            ->whereKey($order->id)
-            ->where('status', OrderStatus::Delivered->value)
-            ->whereNull('completion_held_at')
-            ->update(['completion_held_at' => now(), 'completion_hold_reason' => $reason, 'completion_held_by' => $adminId, 'updated_at' => now()]);
-
-        if ($held === 0) {
-            throw $order->refresh()->status === OrderStatus::Delivered
-                ? AdminOrderActionRejected::alreadyHeld()
-                : AdminOrderActionRejected::statusChanged();
-        }
-    }
-
-    /** Diterima → selesai oleh admin, misalnya setelah komplain beres. */
-    public function complete(Order $order, int $adminId): void
-    {
-        $this->move($order, OrderStatus::Delivered, OrderStatus::Completed, $adminId);
+            $this->move($order, OrderStatus::Delivered, OrderStatus::Completed, $adminId, $complaint === null ? null : 'Komplain selesai: '.mb_substr((string) $note, 0, 230));
+        });
     }
 
     private function move(Order $order, OrderStatus $from, OrderStatus $to, int $adminId, ?string $reason = null): void

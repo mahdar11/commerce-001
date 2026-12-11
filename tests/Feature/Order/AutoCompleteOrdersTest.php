@@ -15,10 +15,7 @@ use Modules\Identity\Domain\Enums\AdminRole;
 use Modules\Identity\Infrastructure\Models\AdminUser;
 use Modules\Notification\Infrastructure\Mail\OrderCompletedMail;
 use Modules\Order\Domain\Enums\OrderStatus;
-use Modules\Order\Infrastructure\Models\Order;
 use Modules\Order\Infrastructure\Models\OrderStatusHistory;
-use Modules\Order\Infrastructure\Services\OrderStateMachine;
-use Modules\Shipping\Domain\Contracts\Shipments;
 use Modules\Shipping\Infrastructure\Jobs\CreateJneAwbJob;
 
 beforeEach(function () {
@@ -37,25 +34,6 @@ beforeEach(function () {
 });
 
 afterEach(fn () => Carbon::setTestNow());
-
-/** Order yang JNE nyatakan diterima pada waktu "sekarang" saat dipanggil. */
-function deliveredOrder(string $email = 'siti@example.test', OrderStatus $until = OrderStatus::Delivered): Order
-{
-    [, $order] = checkoutOneGamis(Customer::factory()->create(['name' => 'Siti Aminah', 'email' => $email]));
-    $machine = app(OrderStateMachine::class);
-    $machine->transition($order->id, OrderStatus::PendingPayment, OrderStatus::Paid, 'payment', null);
-    app(Shipments::class)->assignAwb($order->id, 'AWB'.$order->id.'0000000');
-    $from = OrderStatus::Paid;
-    foreach ([OrderStatus::Processing, OrderStatus::Shipped, OrderStatus::Delivered] as $to) {
-        $machine->transition($order->id, $from, $to, $to === OrderStatus::Delivered ? 'shipping' : 'admin', null);
-        $from = $to;
-        if ($to === $until) {
-            break;
-        }
-    }
-
-    return $order->refresh();
-}
 
 function completionAdmin(AdminRole $role = AdminRole::OrderAdmin): AdminUser
 {
@@ -94,10 +72,11 @@ describe('auto-completion (FSD §6: delivered > 3 hari tanpa komplain → comple
         expect($order->refresh()->status)->toBe(OrderStatus::Delivered);
     });
 
-    it('leaves orders on hold for a complaint, however long ago they were delivered', function () {
+    it('leaves orders with a complaint, however long ago they were delivered', function () {
         $order = deliveredOrder();
-        $this->actingAs(completionAdmin(), 'admin')
-            ->post("/admin/orders/{$order->ulid}/hold", ['reason' => 'Pembeli bilang ukuran salah kirim']);
+        $this->actingAs(Customer::findOrFail($order->customer_id), 'web')
+            ->postJson("/api/v1/orders/{$order->ulid}/complaint", ['category' => 'wrong_size', 'description' => 'Ukuran yang datang L, saya pesan M.'])
+            ->assertCreated();
 
         Carbon::setTestNow('2026-12-30 03:00:00');
         $this->artisan('orders:auto-complete')->assertSuccessful();
@@ -124,43 +103,14 @@ describe('auto-completion (FSD §6: delivered > 3 hari tanpa komplain → comple
     });
 });
 
-describe('holding and completing from the admin panel', function () {
-    it('holds a delivered order with the reason and who held it', function () {
+describe('completing from the admin panel', function () {
+    it('lets the order team complete a delivered order without a complaint by hand', function () {
         $order = deliveredOrder();
         $admin = completionAdmin();
-
-        $this->actingAs($admin, 'admin')
-            ->from("/admin/orders/{$order->ulid}")
-            ->post("/admin/orders/{$order->ulid}/hold", ['reason' => '  Pembeli bilang ukuran salah kirim  '])
-            ->assertRedirect("/admin/orders/{$order->ulid}")
-            ->assertSessionHas('flash.success', "Pesanan {$order->order_number} ditahan dan tidak akan selesai otomatis.");
-
-        $order->refresh();
-        expect($order->completion_held_at?->toIso8601String())->toBe('2026-12-10T03:00:00+00:00')
-            ->and($order->completion_hold_reason)->toBe('Pembeli bilang ukuran salah kirim')
-            ->and($order->completion_held_by)->toBe($admin->id);
-    });
-
-    it('requires a reason and a delivered order that is not already on hold', function () {
-        $order = deliveredOrder();
-        $shipped = deliveredOrder('b@example.test', OrderStatus::Shipped);
-        $admin = completionAdmin();
-
-        $this->actingAs($admin, 'admin')->post("/admin/orders/{$order->ulid}/hold", ['reason' => ' '])->assertSessionHasErrors('reason');
-        $this->actingAs($admin, 'admin')->post("/admin/orders/{$shipped->ulid}/hold", ['reason' => 'Komplain'])
-            ->assertSessionHasErrors(['order' => 'Hanya pesanan berstatus Diterima yang bisa ditahan.']);
-        $this->actingAs($admin, 'admin')->post("/admin/orders/{$order->ulid}/hold", ['reason' => 'Komplain'])->assertSessionHasNoErrors();
-        $this->actingAs($admin, 'admin')->post("/admin/orders/{$order->ulid}/hold", ['reason' => 'Komplain lagi'])
-            ->assertSessionHasErrors(['order' => 'Pesanan ini sudah ditahan.']);
-    });
-
-    it('lets the order team complete a delivered order by hand, held or not', function () {
-        $order = deliveredOrder();
-        $admin = completionAdmin();
-        $this->actingAs($admin, 'admin')->post("/admin/orders/{$order->ulid}/hold", ['reason' => 'Komplain warna']);
 
         $this->actingAs($admin, 'admin')
             ->post("/admin/orders/{$order->ulid}/complete")
+            ->assertSessionHasNoErrors()
             ->assertSessionHas('flash.success', "Pesanan {$order->order_number} selesai.");
 
         expect($order->refresh()->status)->toBe(OrderStatus::Completed)
@@ -177,10 +127,9 @@ describe('holding and completing from the admin panel', function () {
             ->assertSessionHasErrors(['order' => 'Status pesanan sudah berubah. Muat ulang halaman.']);
     });
 
-    it('keeps holding and completing to the order team (orders.process)', function (AdminRole $role, int $status) {
+    it('keeps completing to the order team (orders.process)', function (AdminRole $role, int $status) {
         $order = deliveredOrder();
 
-        $this->actingAs(completionAdmin($role), 'admin')->post("/admin/orders/{$order->ulid}/hold", ['reason' => 'Komplain'])->assertStatus($status);
         $this->actingAs(completionAdmin($role), 'admin')->post("/admin/orders/{$order->ulid}/complete")->assertStatus($status);
     })->with([
         'order admin' => [AdminRole::OrderAdmin, 302],
@@ -189,22 +138,13 @@ describe('holding and completing from the admin panel', function () {
         'catalog admin' => [AdminRole::CatalogAdmin, 403],
     ]);
 
-    it('shows when the order completes by itself, or why it is held', function () {
+    it('shows when a delivered order completes by itself', function () {
         $order = deliveredOrder();
-        $admin = completionAdmin();
 
-        $this->actingAs($admin, 'admin')->get("/admin/orders/{$order->ulid}")
+        $this->actingAs(completionAdmin(), 'admin')->get("/admin/orders/{$order->ulid}")
             ->assertInertia(fn (Assert $page) => $page
-                ->where('order.completion', ['auto_complete_at' => '2026-12-13T03:00:00+00:00', 'held_at' => null, 'hold_reason' => null, 'held_by' => null])
-                ->where('actions.hold', true)
-                ->where('actions.complete', true));
-
-        $this->actingAs($admin, 'admin')->post("/admin/orders/{$order->ulid}/hold", ['reason' => 'Komplain warna']);
-
-        $this->actingAs($admin, 'admin')->get("/admin/orders/{$order->ulid}")
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('order.completion', ['auto_complete_at' => null, 'held_at' => '2026-12-10T03:00:00+00:00', 'hold_reason' => 'Komplain warna', 'held_by' => $admin->name])
-                ->where('actions.hold', false)
+                ->where('order.auto_complete_at', '2026-12-13T03:00:00+00:00')
+                ->where('order.complaint', null)
                 ->where('actions.complete', true));
     });
 });

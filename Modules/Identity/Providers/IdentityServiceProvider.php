@@ -15,9 +15,11 @@ use Inertia\Inertia;
 use Laravel\Fortify\Fortify;
 use Modules\Identity\Domain\Contracts\AdminDirectory;
 use Modules\Identity\Infrastructure\Listeners\NotifyAdminsOfFailedAwb;
+use Modules\Identity\Infrastructure\Listeners\NotifyOrderTeamOfComplaint;
 use Modules\Identity\Infrastructure\Listeners\NotifyOrderTeamOfFailedDelivery;
 use Modules\Identity\Infrastructure\Models\AdminUser;
 use Modules\Identity\Infrastructure\Services\EloquentAdminDirectory;
+use Modules\Order\Domain\Events\ComplaintFiled;
 use Modules\Shipping\Domain\Events\ShipmentAwbFailed;
 use Modules\Shipping\Domain\Events\ShipmentDeliveryFailed;
 
@@ -35,6 +37,7 @@ final class IdentityServiceProvider extends ServiceProvider
 
         Event::listen(ShipmentAwbFailed::class, NotifyAdminsOfFailedAwb::class);
         Event::listen(ShipmentDeliveryFailed::class, NotifyOrderTeamOfFailedDelivery::class);
+        Event::listen(ComplaintFiled::class, NotifyOrderTeamOfComplaint::class);
 
         // AC-11: maks 5 percobaan login per menit per email+IP.
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by(

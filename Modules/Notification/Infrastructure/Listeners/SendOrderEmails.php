@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Notification\Infrastructure\Listeners;
 
+use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
 use Modules\Customer\Domain\Contracts\CustomerProfiles;
@@ -43,6 +44,7 @@ final class SendOrderEmails implements ShouldQueue
         private readonly OrderSummaries $orders,
         private readonly CustomerProfiles $customers,
         private readonly Shipments $shipments,
+        private readonly Config $config,
     ) {}
 
     public function handle(OrderPlaced|OrderPaid|OrderCancelled|OrderExpired|OrderCompleted|ShipmentAwbCreated|ShipmentDelivered $event): void
@@ -65,7 +67,7 @@ final class SendOrderEmails implements ShouldQueue
                 $this->shipments->forOrder($order->id)->serviceName ?? 'JNE',
                 $event->awbNumber,
             ),
-            $event instanceof ShipmentDelivered => new OrderDeliveredMail($order, $customer->name, $event->deliveredAt),
+            $event instanceof ShipmentDelivered => new OrderDeliveredMail($order, $customer->name, $event->deliveredAt, max(1, (int) $this->config->get('order.auto_complete_days', 3))),
             $event instanceof OrderCompleted => new OrderCompletedMail($order, $customer->name),
         };
 

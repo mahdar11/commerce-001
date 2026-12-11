@@ -7,10 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * FSD §6 AutoCompleteOrders: order diterima > 3 hari tanpa komplain menjadi selesai. Komplain
- * dicatat CS sebagai "tahan" (completion_held_*) sampai fitur retur hadir di Fase 2.
- */
+/** FSD §6 AutoCompleteOrders: order diterima > 3 hari tanpa komplain menjadi selesai. */
 return new class extends Migration
 {
     public function up(): void
@@ -18,13 +15,10 @@ return new class extends Migration
         Schema::table('orders', function (Blueprint $table): void {
             $table->timestampTz('delivered_at')->nullable();
             $table->timestampTz('completed_at')->nullable();
-            $table->timestampTz('completion_held_at')->nullable();
-            $table->string('completion_hold_reason', 255)->nullable();
-            $table->unsignedBigInteger('completion_held_by')->nullable();
         });
 
-        // Pemindaian harian hanya melihat order diterima yang tidak ditahan.
-        DB::statement("CREATE INDEX orders_auto_complete_idx ON orders (delivered_at) WHERE status = 'delivered' AND completion_held_at IS NULL");
+        // Pemindaian harian hanya melihat order berstatus diterima.
+        DB::statement("CREATE INDEX orders_auto_complete_idx ON orders (delivered_at) WHERE status = 'delivered'");
 
         DB::statement(<<<'SQL'
             UPDATE orders SET delivered_at = h.at
@@ -42,7 +36,7 @@ return new class extends Migration
     {
         DB::statement('DROP INDEX IF EXISTS orders_auto_complete_idx');
         Schema::table('orders', function (Blueprint $table): void {
-            $table->dropColumn(['delivered_at', 'completed_at', 'completion_held_at', 'completion_hold_reason', 'completion_held_by']);
+            $table->dropColumn(['delivered_at', 'completed_at']);
         });
     }
 };

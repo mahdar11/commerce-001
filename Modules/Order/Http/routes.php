@@ -12,6 +12,7 @@ Route::middleware(['web', 'auth:web', 'throttle:orders'])
         Route::get('/', [CustomerOrderController::class, 'index'])->name('index');
         Route::get('{order}', [CustomerOrderController::class, 'show'])->whereUlid('order')->name('show');
         Route::post('{order}/cancel', [CustomerOrderController::class, 'cancel'])->whereUlid('order')->name('cancel');
+        Route::post('{order}/complaint', [CustomerOrderController::class, 'complaint'])->whereUlid('order')->name('complaint');
     });
 
 Route::middleware(['web', 'auth:web'])

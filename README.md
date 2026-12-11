@@ -124,7 +124,7 @@ Gangguan JNE diulang otomatis (1, 5, 15, 60, 180 menit). Bila tetap gagal, atau 
 
 Pesanan berstatus **Diterima** otomatis menjadi **Selesai** 3 hari setelah diterima (`order.auto_complete_days`). Pembeli lalu menerima email "Pesanan selesai". Scheduler menjalankan `orders:auto-complete` setiap hari pukul 01.00 WIB; untuk menjalankannya saat itu juga: `php artisan orders:auto-complete`.
 
-Bila pembeli komplain (email "Pesanan diterima" meminta mereka membalas dalam 3 hari), CS membuka pesanan di admin dan mengisi **Tahan pesanan** beserta isi komplainnya. Pesanan yang ditahan tidak selesai otomatis; setelah komplain beres, klik **Tandai selesai**. Keduanya butuh izin `orders.process`. Retur dan refund menyusul di Fase 2.
+**Komplain.** Selama 3 hari itu, pembeli bisa menekan **Ajukan komplain** di halaman pesanannya (`/account/orders/{ulid}`), memilih jenis masalah, lalu menceritakannya (`POST /api/v1/orders/{ulid}/complaint`). Admin dengan izin `orders.process` menerima email, dan pesanan muncul di tab **Komplain** di `/admin/orders`. Pesanan yang dikomplain tidak selesai otomatis. Setelah masalahnya beres, CS menulis penyelesaian lalu menutup pesanan; pembeli melihat catatan itu di halaman pesanannya. Retur dan refund menyusul di Fase 2.
 
 ### Label pengiriman (A6)
 

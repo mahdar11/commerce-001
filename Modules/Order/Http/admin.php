@@ -22,8 +22,6 @@ Route::middleware(['web', 'auth:admin', 'admin.2fa'])
             ->middleware('admin.permission:shipping.label')->name('labels');
         Route::post('{order}/ship', [AdminOrderController::class, 'ship'])
             ->whereUlid('order')->middleware('admin.permission:shipping.label')->name('ship');
-        Route::post('{order}/hold', [AdminOrderController::class, 'hold'])
-            ->whereUlid('order')->middleware('admin.permission:orders.process')->name('hold');
         Route::post('{order}/complete', [AdminOrderController::class, 'complete'])
             ->whereUlid('order')->middleware('admin.permission:orders.process')->name('complete');
         Route::post('{order}/cancel', [AdminOrderController::class, 'cancel'])

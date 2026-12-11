@@ -7,6 +7,7 @@ namespace Modules\Order\Http\Controllers;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Order\Domain\Enums\ComplaintCategory;
 use Modules\Order\Infrastructure\Queries\CustomerOrders;
 
 /**
@@ -29,7 +30,13 @@ final class AccountOrderPageController
     {
         $model = $this->orders->find($this->customerId($request), $order) ?? abort(404);
 
-        return Inertia::render('Order/Account/Show', ['order' => $this->orders->detail($model)]);
+        return Inertia::render('Order/Account/Show', [
+            'order' => $this->orders->detail($model),
+            'complaint_categories' => array_map(
+                fn (ComplaintCategory $category) => ['value' => $category->value, 'label' => $category->label()],
+                ComplaintCategory::cases(),
+            ),
+        ]);
     }
 
     private function customerId(Request $request): int

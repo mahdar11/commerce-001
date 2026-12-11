@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\Order\Infrastructure\Queries;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Modules\Order\Application\CompletionSchedule;
 use Modules\Order\Domain\Enums\OrderStatus;
 use Modules\Order\Infrastructure\Models\Order;
+use Modules\Order\Infrastructure\Models\OrderComplaint;
 use Modules\Order\Infrastructure\Models\OrderItem;
 use Modules\Shipping\Domain\Contracts\Shipments;
 use Modules\Shipping\Domain\Contracts\TrackingEvent;
@@ -20,7 +22,10 @@ final class CustomerOrders
 {
     private const PER_PAGE = 20;
 
-    public function __construct(private readonly Shipments $shipments) {}
+    public function __construct(
+        private readonly Shipments $shipments,
+        private readonly CompletionSchedule $schedule,
+    ) {}
 
     /**
      * @return LengthAwarePaginator<int, OrderSummary>
@@ -78,6 +83,9 @@ final class CustomerOrders
             'can_cancel' => $order->status === OrderStatus::PendingPayment,
             // Sama dengan syarat POST /orders/{ulid}/payment; server tetap mengecek ulang.
             'can_pay' => $order->status === OrderStatus::PendingPayment && $order->payment_expires_at->isFuture(),
+            'complaint' => $this->complaint($order->id),
+            // Batas ajukan komplain; null bila tidak bisa (belum diterima, sudah komplain, atau lewat).
+            'can_complain_until' => $this->complaintDeadline($order),
             'shipment' => $this->shipment($order->id),
             'items' => $order->items->map(fn (OrderItem $item) => [
                 'variant_id' => $item->variant_id,
@@ -104,6 +112,33 @@ final class CustomerOrders
             'delivered_at' => $shipment->deliveredAt?->format(DATE_ATOM),
             'tracking' => $this->tracking($orderId),
         ];
+    }
+
+    /**
+     * @return array{category: string, category_label: string, description: string, created_at: string, resolved_at: string|null, resolution_note: string|null}|null
+     */
+    public function complaint(int $orderId): ?array
+    {
+        $complaint = OrderComplaint::query()->where('order_id', $orderId)->first();
+
+        return $complaint === null ? null : [
+            'category' => $complaint->category->value,
+            'category_label' => $complaint->category->label(),
+            'description' => $complaint->description,
+            'created_at' => $complaint->created_at->toIso8601String(),
+            'resolved_at' => $complaint->resolved_at?->toIso8601String(),
+            'resolution_note' => $complaint->resolution_note,
+        ];
+    }
+
+    private function complaintDeadline(Order $order): ?string
+    {
+        $deadline = $this->schedule->deadline($order);
+        if ($deadline === null || ! $deadline->isFuture() || OrderComplaint::query()->where('order_id', $order->id)->exists()) {
+            return null;
+        }
+
+        return $deadline->toIso8601String();
     }
 
     /** @return list<array{occurred_at: string, description: string, location: string|null}> */

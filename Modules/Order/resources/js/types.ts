@@ -35,6 +35,21 @@ export interface OrderShipment {
     tracking: TrackingRow[];
 }
 
+export interface OrderComplaint {
+    category: string;
+    category_label: string;
+    description: string;
+    created_at: string;
+    resolved_at: string | null;
+    /** Penyelesaian dari tim kami, tampil ke pembeli. */
+    resolution_note: string | null;
+}
+
+export interface ComplaintCategoryOption {
+    value: string;
+    label: string;
+}
+
 export interface OrderDetail {
     ulid: string;
     number: string;
@@ -64,6 +79,9 @@ export interface OrderDetail {
     can_cancel: boolean;
     can_pay: boolean;
     shipment: OrderShipment | null;
+    complaint: OrderComplaint | null;
+    /** Batas mengajukan komplain; null bila tidak bisa lagi. */
+    can_complain_until: string | null;
     items: OrderItem[];
 }
 

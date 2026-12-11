@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Order\Infrastructure\Queries;
 
-use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Customer\Domain\Contracts\CustomerProfiles;
 use Modules\Identity\Domain\Contracts\AdminDirectory;
+use Modules\Order\Application\CompletionSchedule;
 use Modules\Order\Domain\Enums\OrderStatus;
 use Modules\Order\Infrastructure\Models\Order;
+use Modules\Order\Infrastructure\Models\OrderComplaint;
 use Modules\Order\Infrastructure\Models\OrderStatusHistory;
 use Modules\Shipping\Domain\Contracts\Shipments;
 
@@ -18,11 +19,14 @@ use Modules\Shipping\Domain\Contracts\Shipments;
  * Daftar dan detail order untuk panel admin (FSD §8). Filter "awb_failed" berisi order yang resi
  * otomatisnya gagal dan belum diisi manual (AC-06).
  *
- * @phpstan-type AdminOrderRow array{ulid: string, number: string, created_at: string, status: string, status_label: string, recipient: string, grand_total: int, item_count: int, awb_number: string|null, awb_failed: bool, label_ready: bool}
+ * @phpstan-type AdminOrderRow array{ulid: string, number: string, created_at: string, status: string, status_label: string, recipient: string, grand_total: int, item_count: int, awb_number: string|null, awb_failed: bool, complaint_open: bool, label_ready: bool}
  */
 final class AdminOrderQuery
 {
     public const AWB_FAILED = 'awb_failed';
+
+    /** Pesanan dengan komplain pembeli yang belum diselesaikan. */
+    public const COMPLAINT = 'complaint';
 
     /** Status order yang labelnya boleh dicetak (bila resi sudah terbit): disiapkan atau dicetak ulang saat dikirim. */
     public const LABEL_STATUSES = [OrderStatus::Paid, OrderStatus::Processing, OrderStatus::Shipped];
@@ -42,13 +46,13 @@ final class AdminOrderQuery
         private readonly CustomerProfiles $customers,
         private readonly CustomerOrders $orders,
         private readonly AdminDirectory $admins,
-        private readonly Config $config,
+        private readonly CompletionSchedule $schedule,
     ) {}
 
     /** @return list<string> nilai filter yang dikenal */
     public static function filters(): array
     {
-        return [...array_map(fn (OrderStatus $s) => $s->value, OrderStatus::cases()), self::AWB_FAILED];
+        return [...array_map(fn (OrderStatus $s) => $s->value, OrderStatus::cases()), self::AWB_FAILED, self::COMPLAINT];
     }
 
     /**
@@ -60,6 +64,8 @@ final class AdminOrderQuery
 
         if ($filter === self::AWB_FAILED) {
             $query->whereIn('id', $this->shipments->orderIdsWithFailedAwb());
+        } elseif ($filter === self::COMPLAINT) {
+            $query->whereIn('id', OrderComplaint::query()->whereNull('resolved_at')->select('order_id'));
         } elseif ($filter !== null) {
             $query->where('status', $filter);
         }
@@ -72,7 +78,9 @@ final class AdminOrderQuery
         }
 
         $page = $query->orderByDesc('created_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
-        $shipments = $this->shipments->forOrders(array_values(array_map(fn (Order $o) => $o->id, $page->items())));
+        $ids = array_values(array_map(fn (Order $o) => $o->id, $page->items()));
+        $shipments = $this->shipments->forOrders($ids);
+        $openComplaints = array_flip(OrderComplaint::query()->whereIn('order_id', $ids)->whereNull('resolved_at')->pluck('order_id')->map(fn (mixed $id) => (int) $id)->all());
 
         /** @var LengthAwarePaginator<int, AdminOrderRow> */
         return $page->through(fn (Order $order) => [
@@ -86,11 +94,12 @@ final class AdminOrderQuery
             'item_count' => (int) $order->getAttribute('item_count'),
             'awb_number' => ($shipments[$order->id] ?? null)?->awbNumber,
             'awb_failed' => ($shipments[$order->id] ?? null)?->awbFailed() ?? false,
+            'complaint_open' => isset($openComplaints[$order->id]),
             'label_ready' => ($shipments[$order->id] ?? null)?->awbNumber !== null && in_array($order->status, self::LABEL_STATUSES, true),
         ]);
     }
 
-    /** @return array<string, int> jumlah order per status, plus awb_failed */
+    /** @return array<string, int> jumlah order per status, plus awb_failed dan complaint */
     public function counts(): array
     {
         $counts = array_fill_keys(self::filters(), 0);
@@ -99,6 +108,7 @@ final class AdminOrderQuery
             $counts[(string) $status] = (int) $total;
         }
         $counts[self::AWB_FAILED] = count($this->shipments->orderIdsWithFailedAwb());
+        $counts[self::COMPLAINT] = OrderComplaint::query()->whereNull('resolved_at')->count();
 
         return $counts;
     }
@@ -121,26 +131,21 @@ final class AdminOrderQuery
     }
 
     /**
-     * Kapan pesanan diterima selesai sendiri, atau siapa yang menahannya karena komplain.
+     * Komplain pembeli, plus nama admin yang menyelesaikannya.
      *
-     * @return array{auto_complete_at: string|null, held_at: string|null, hold_reason: string|null, held_by: string|null}|null
+     * @return array<string, string|null>|null
      */
-    private function completion(Order $order): ?array
+    private function complaint(Order $order): ?array
     {
-        if ($order->status !== OrderStatus::Delivered) {
+        $complaint = $this->orders->complaint($order->id);
+        if ($complaint === null) {
             return null;
         }
-
-        $held = $order->completion_held_at !== null;
-        $heldBy = $order->completion_held_by;
+        $resolverId = OrderComplaint::query()->where('order_id', $order->id)->value('resolved_by');
 
         return [
-            'auto_complete_at' => $held || $order->delivered_at === null
-                ? null
-                : $order->delivered_at->copy()->addDays((int) $this->config->get('order.auto_complete_days', 3))->toIso8601String(),
-            'held_at' => $order->completion_held_at?->toIso8601String(),
-            'hold_reason' => $order->completion_hold_reason,
-            'held_by' => $heldBy === null ? null : ($this->admins->names([$heldBy])[$heldBy] ?? 'Admin'),
+            ...$complaint,
+            'resolved_by' => $resolverId === null ? null : ($this->admins->names([(int) $resolverId])[(int) $resolverId] ?? 'Admin'),
         ];
     }
 
@@ -169,7 +174,11 @@ final class AdminOrderQuery
                 'delivered_at' => $shipment->deliveredAt?->format(DATE_ATOM),
                 'tracking' => $this->orders->tracking($order->id),
             ],
-            'completion' => $this->completion($order),
+            'complaint' => $this->complaint($order),
+            // Pesanan diterima tanpa komplain selesai sendiri pada waktu ini.
+            'auto_complete_at' => $order->status === OrderStatus::Delivered && ! OrderComplaint::query()->where('order_id', $order->id)->exists()
+                ? $this->schedule->deadline($order)?->toIso8601String()
+                : null,
             'history' => array_values(OrderStatusHistory::query()
                 ->where('order_id', $order->id)
                 ->orderBy('id')
