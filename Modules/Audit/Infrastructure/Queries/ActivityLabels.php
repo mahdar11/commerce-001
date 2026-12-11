@@ -14,6 +14,7 @@ final class ActivityLabels
         'inventory' => ['Stok', ['admin.inventory.']],
         'catalog' => ['Katalog', ['admin.catalog.']],
         'resellers' => ['Reseller', ['admin.resellers.']],
+        'cms' => ['Konten', ['admin.cms.']],
     ];
 
     private const EVENTS = [
@@ -46,6 +47,9 @@ final class ActivityLabels
         'admin.catalog.categories.store' => 'Tambah kategori',
         'admin.catalog.categories.update' => 'Ubah kategori',
         'admin.catalog.categories.destroy' => 'Hapus kategori',
+        'admin.cms.pages.store' => 'Tambah halaman',
+        'admin.cms.pages.update' => 'Ubah halaman',
+        'admin.cms.pages.destroy' => 'Hapus halaman',
         'admin.catalog.brands.store' => 'Tambah brand',
         'admin.catalog.brands.update' => 'Ubah brand',
         'admin.catalog.brands.destroy' => 'Hapus brand',

@@ -3,3 +3,38 @@
 /* Kelas Tailwind dari komponen tiap modul ikut terpindai. */
 @source '../../Modules';
 @source '../js';
+
+/* Isi halaman CMS (Markdown yang dirender server). */
+@layer components {
+    .cms-content {
+        @apply grid gap-4 text-[15px] leading-relaxed text-neutral-800;
+    }
+    .cms-content h2 {
+        @apply mt-4 text-xl font-semibold text-neutral-900;
+    }
+    .cms-content h3 {
+        @apply mt-2 text-lg font-semibold text-neutral-900;
+    }
+    .cms-content ul {
+        @apply grid list-disc gap-1.5 pl-5;
+    }
+    .cms-content ol {
+        @apply grid list-decimal gap-1.5 pl-5;
+    }
+    .cms-content a {
+        @apply font-medium text-neutral-900 underline underline-offset-2;
+    }
+    .cms-content strong {
+        @apply font-semibold text-neutral-900;
+    }
+    .cms-content blockquote {
+        @apply rounded-md border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-amber-900;
+    }
+    .cms-content table {
+        @apply w-full border-collapse text-sm;
+    }
+    .cms-content th,
+    .cms-content td {
+        @apply border border-neutral-200 px-3 py-2 text-left;
+    }
+}

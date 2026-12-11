@@ -12,6 +12,7 @@
     let shared = $derived($page.props as unknown as StoreSharedProps);
     let customer = $derived(shared.auth?.customer ?? null);
     let categories = $derived(shared.store?.categories ?? []);
+    let pages = $derived(shared.store?.pages ?? []);
     let path = $derived($page.url.split('?')[0] ?? '');
     // Kata kunci yang sedang dicari tetap terlihat di kotak pencarian.
     let keyword = $derived(path === '/search' ? ((shared as unknown as { filters?: { q?: string | null } }).filters?.q ?? '') : '');
@@ -89,3 +90,18 @@
 <div id="konten" class="mx-auto max-w-6xl px-4 py-8">
     {@render children()}
 </div>
+
+{#if pages.length > 0}
+    <footer class="mt-8 border-t border-neutral-200 bg-white">
+        <nav aria-label="Informasi" class="mx-auto max-w-6xl px-4 py-6">
+            <ul class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-neutral-700">
+                {#each pages as info (info.slug)}
+                    <li>
+                        <Link href={`/info/${info.slug}`} aria-current={path === `/info/${info.slug}` ? 'page' : undefined}
+                            class="hover:text-neutral-900 hover:underline aria-[current=page]:font-medium aria-[current=page]:text-neutral-900">{info.title}</Link>
+                    </li>
+                {/each}
+            </ul>
+        </nav>
+    </footer>
+{/if}
