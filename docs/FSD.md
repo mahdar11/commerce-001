@@ -218,7 +218,7 @@ Semua pekerjaan yang memanggil layanan luar atau mengirim email berjalan di queu
 | `payments` | Proses webhook payment | Tinggi |
 | `shipping` | Generate resi, sinkron tracking, cetak label | Tinggi |
 | `notifications` | Email (dan WhatsApp di Fase 2) | Sedang |
-| `default` | Laporan, ekspor CSV, resize gambar | Rendah |
+| `default` | Resize gambar (ekspor CSV laporan dialirkan langsung saat diunduh, maks. 366 hari) | Rendah |
 
 | Email ke pembeli | Pemicu (event) |
 | --- | --- |

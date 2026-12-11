@@ -48,7 +48,7 @@ it('confirms 2FA with a valid TOTP code and then lets the admin into the dashboa
     $this->actingAs($admin, 'admin')
         ->get('/admin')
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('Identity/Dashboard'));
+        ->assertInertia(fn ($page) => $page->component('Report/Dashboard'));
 });
 
 it('shows the dashboard to an admin whose 2FA is confirmed', function () {
@@ -57,7 +57,7 @@ it('shows the dashboard to an admin whose 2FA is confirmed', function () {
     $this->actingAs($admin, 'admin')
         ->get('/admin')
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('Identity/Dashboard'));
+        ->assertInertia(fn ($page) => $page->component('Report/Dashboard'));
 });
 
 it('asks for a TOTP challenge after the password when 2FA is confirmed', function () {

@@ -32,6 +32,18 @@ enum OrderStatus: string
         }, true);
     }
 
+    /**
+     * Status yang berarti barang sudah dibayar dan tetap terjual.
+     *
+     * @return list<string>
+     */
+    public static function sold(): array
+    {
+        return array_map(fn (self $status) => $status->value, [
+            self::Paid, self::Processing, self::Shipped, self::Delivered, self::Completed, self::DeliveryFailed,
+        ]);
+    }
+
     public function label(): string
     {
         return match ($this) {
