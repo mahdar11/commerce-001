@@ -17,6 +17,8 @@ final readonly class ProductData
         public ?int $categoryId,
         public ?int $sizeChartId,
         public ?int $brandId = null,
+        /** @var list<int>|null null = tag tidak dikirim form, biarkan apa adanya */
+        public ?array $tagIds = null,
     ) {}
 
     /**

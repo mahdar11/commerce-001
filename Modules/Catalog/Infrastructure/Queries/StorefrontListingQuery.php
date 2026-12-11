@@ -18,18 +18,19 @@ use Modules\Catalog\Infrastructure\Models\AttributeValue;
 use Modules\Catalog\Infrastructure\Models\Product;
 use Modules\Catalog\Infrastructure\Models\ProductImage;
 use Modules\Catalog\Infrastructure\Models\ProductVariant;
+use Modules\Catalog\Infrastructure\Models\Tag;
 use Modules\Inventory\Domain\Contracts\StockAvailability;
 use Modules\Order\Domain\Contracts\SalesRanking;
 
 /**
  * Daftar produk storefront: beranda, halaman kategori, dan pencarian (FR-08, FSD §2).
  *
- * Kata kunci dicocokkan ke nama dan kode produk (full-text `simple`, awalan kata), nama kategori dan brand,
+ * Kata kunci dicocokkan ke nama dan kode produk (full-text `simple`, awalan kata), nama kategori, brand, dan tag,
  * awalan SKU, dan salah ketik pada nama (pg_trgm word_similarity). Filter harga dan urutan harga
  * memakai harga retail varian; harga yang tampil di kartu tetap dari PriceResolver untuk akun
  * yang membuka (CLAUDE.md aturan 2).
  *
- * @phpstan-type ProductCard array{slug: string, name: string, price: int, price_varies: bool, compare_at_price: int|null, image: array{url: string, alt: string}|null, in_stock: bool, colors: list<array{label: string, hex_color: string|null}>}
+ * @phpstan-type ProductCard array{slug: string, name: string, price: int, price_varies: bool, compare_at_price: int|null, image: array{url: string, alt: string}|null, in_stock: bool, colors: list<array{label: string, hex_color: string|null}>, badges: list<string>}
  * @phpstan-type Shelf array{cards: list<ProductCard>, price_group: string}
  * @phpstan-type Facets array{sizes: list<array{value: string, label: string}>, colors: list<array{value: string, label: string, hex_color: string|null}>}
  */
@@ -56,9 +57,9 @@ final class StorefrontListingQuery
      * @param  list<int>|null  $categoryIds  null = semua kategori
      * @return array{products: array{data: list<ProductCard>, current_page: int, last_page: int, per_page: int, total: int}, price_group: string}
      */
-    public function paginate(ListingFilters $filters, ?array $categoryIds, ?int $customerId, ?int $brandId = null): array
+    public function paginate(ListingFilters $filters, ?array $categoryIds, ?int $customerId, ?int $brandId = null, ?int $tagId = null): array
     {
-        $query = $this->scope($filters, $categoryIds, $brandId);
+        $query = $this->scope($filters, $categoryIds, $brandId, $tagId);
         $this->filterVariants($query, $filters);
         $this->sort($query, $filters);
 
@@ -126,9 +127,9 @@ final class StorefrontListingQuery
      * @param  list<int>|null  $categoryIds
      * @return Facets
      */
-    public function facets(ListingFilters $filters, ?array $categoryIds, ?int $brandId = null): array
+    public function facets(ListingFilters $filters, ?array $categoryIds, ?int $brandId = null, ?int $tagId = null): array
     {
-        $products = $this->scope($filters, $categoryIds, $brandId)->select('products.id')->toBase();
+        $products = $this->scope($filters, $categoryIds, $brandId, $tagId)->select('products.id')->toBase();
 
         $values = AttributeValue::query()
             ->join('attributes', 'attributes.id', '=', 'attribute_values.attribute_id')
@@ -157,12 +158,12 @@ final class StorefrontListingQuery
     }
 
     /**
-     * Produk aktif yang punya varian aktif, dibatasi kategori, brand, gender, dan kata kunci.
+     * Produk aktif yang punya varian aktif, dibatasi kategori, brand, tag, gender, dan kata kunci.
      *
      * @param  list<int>|null  $categoryIds
      * @return Builder<Product>
      */
-    private function scope(ListingFilters $filters, ?array $categoryIds, ?int $brandId = null): Builder
+    private function scope(ListingFilters $filters, ?array $categoryIds, ?int $brandId = null, ?int $tagId = null): Builder
     {
         $query = Product::query()
             ->where('products.status', ProductStatus::Active->value)
@@ -174,6 +175,10 @@ final class StorefrontListingQuery
 
         if ($brandId !== null) {
             $query->where('products.brand_id', $brandId);
+        }
+
+        if ($tagId !== null) {
+            $query->whereIn('products.id', fn (QueryBuilder $q) => $q->select('product_id')->from('product_tag')->where('tag_id', $tagId));
         }
 
         if ($filters->gender !== null) {
@@ -213,7 +218,11 @@ final class StorefrontListingQuery
                         ->whereRaw("to_tsvector('simple', name) @@ to_tsquery('simple', ?)", [$tsQuery]))
                     ->orWhereIn('products.brand_id', fn (QueryBuilder $q) => $q->select('id')
                         ->from('brands')
-                        ->whereRaw("to_tsvector('simple', name) @@ to_tsquery('simple', ?)", [$tsQuery]));
+                        ->whereRaw("to_tsvector('simple', name) @@ to_tsquery('simple', ?)", [$tsQuery]))
+                    ->orWhereIn('products.id', fn (QueryBuilder $q) => $q->select('pt.product_id')
+                        ->from('product_tag as pt')
+                        ->join('tags', 'tags.id', '=', 'pt.tag_id')
+                        ->whereRaw("to_tsvector('simple', tags.name) @@ to_tsquery('simple', ?)", [$tsQuery]));
             }
 
             $match->orWhereRaw('word_similarity(?, products.name) >= ?', [$keyword, self::TYPO_SIMILARITY])
@@ -358,6 +367,7 @@ final class StorefrontListingQuery
         $tables = $this->prices->priceTables($variantIds, $customerId);
         $available = $this->stock->availableFor($variantIds);
         $images = $this->firstImages($productIds);
+        $badges = $this->badges($productIds);
 
         $priceGroup = 'retail';
         foreach ($tables as $table) {
@@ -401,6 +411,7 @@ final class StorefrontListingQuery
                 'image' => $images[$id] ?? null,
                 'in_stock' => $inStock,
                 'colors' => $this->colors($own),
+                'badges' => $badges[$id] ?? [],
             ];
         }
 
@@ -422,6 +433,30 @@ final class StorefrontListingQuery
             ->map(fn (AttributeValue $value) => ['label' => $value->label, 'hex_color' => $value->hex_color])
             ->values()
             ->all());
+    }
+
+    /**
+     * Nama tag berlabel (show_badge) tiap produk, urut nama, paling banyak Tag::BADGES_PER_CARD.
+     *
+     * @param  list<int>  $productIds
+     * @return array<int, list<string>>
+     */
+    private function badges(array $productIds): array
+    {
+        $badges = [];
+        foreach (DB::table('product_tag')
+            ->join('tags', 'tags.id', '=', 'product_tag.tag_id')
+            ->whereIn('product_tag.product_id', $productIds)
+            ->where('tags.show_badge', true)
+            ->orderByRaw('lower(tags.name)')
+            ->get(['product_tag.product_id', 'tags.name']) as $row) {
+            $productId = (int) $row->product_id;
+            if (count($badges[$productId] ?? []) < Tag::BADGES_PER_CARD) {
+                $badges[$productId][] = (string) $row->name;
+            }
+        }
+
+        return $badges;
     }
 
     /**

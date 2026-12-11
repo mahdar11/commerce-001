@@ -64,6 +64,7 @@ final class ProductController
                 'category_id' => $product->category_id,
                 'size_chart_id' => $product->size_chart_id,
                 'brand_id' => $product->brand_id,
+                'tag_ids' => $product->tags()->pluck('tags.id')->map(fn (mixed $id): int => (int) $id)->all(),
                 'slug_locked' => $status !== ProductStatus::Draft,
                 'code_locked' => ProductVariant::withTrashed()->where('product_id', $product->id)->exists(),
             ],

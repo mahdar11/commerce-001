@@ -9,9 +9,10 @@ use Modules\Catalog\Http\Controllers\Admin\GroupPriceController;
 use Modules\Catalog\Http\Controllers\Admin\ProductController;
 use Modules\Catalog\Http\Controllers\Admin\ProductImageController;
 use Modules\Catalog\Http\Controllers\Admin\SizeChartController;
+use Modules\Catalog\Http\Controllers\Admin\TagController;
 use Modules\Catalog\Http\Controllers\Admin\VariantController;
 
-// FSD §8: kelola produk, varian, kategori, brand, size chart = Super Admin dan Admin Katalog.
+// FSD §8: kelola produk, varian, kategori, brand, tag, size chart = Super Admin dan Admin Katalog.
 Route::middleware(['web', 'auth:admin', 'admin.2fa', 'admin.permission:catalog.manage'])
     ->prefix('admin')
     ->name('admin.catalog.')
@@ -23,6 +24,7 @@ Route::middleware(['web', 'auth:admin', 'admin.2fa', 'admin.permission:catalog.m
         Route::patch('attribute-values/{attributeValue}', [AttributeController::class, 'updateValue'])->name('attribute-values.update');
         Route::delete('attribute-values/{attributeValue}', [AttributeController::class, 'destroyValue'])->name('attribute-values.destroy');
         Route::resource('brands', BrandController::class)->except(['show']);
+        Route::resource('tags', TagController::class)->except(['show']);
         Route::resource('size-charts', SizeChartController::class)->except(['show'])->parameters(['size-charts' => 'sizeChart']);
         Route::post('products/{product}/activate', ActivateProductController::class)->name('products.activate');
         Route::post('products/{product}/variants', [VariantController::class, 'store'])->name('products.variants.store');

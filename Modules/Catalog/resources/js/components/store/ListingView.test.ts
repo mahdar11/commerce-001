@@ -18,7 +18,7 @@ const facets = {
     colors: [{ value: 'HTM', label: 'Hitam', hex_color: '#000000' }],
 };
 const products: ProductPage = {
-    data: [{ slug: 'gamis-katun', name: 'Gamis Katun', price: 150000, price_varies: false, compare_at_price: null, image: null, in_stock: true, colors: [] }],
+    data: [{ slug: 'gamis-katun', name: 'Gamis Katun', price: 150000, price_varies: false, compare_at_price: null, image: null, in_stock: true, colors: [], badges: [] }],
     current_page: 1,
     last_page: 3,
     per_page: 24,

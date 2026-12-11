@@ -30,6 +30,7 @@ final class AdminProductQuery
         private readonly Config $config,
         private readonly AdminCategoryQuery $categories,
         private readonly AdminBrandQuery $brands,
+        private readonly AdminTagQuery $tags,
     ) {}
 
     /**
@@ -59,14 +60,15 @@ final class AdminProductQuery
     }
 
     /**
-     * Pilihan kategori (berindentasi sesuai kedalaman pohon) dan size chart untuk form produk.
+     * Pilihan kategori (berindentasi sesuai kedalaman pohon), brand, tag, dan size chart untuk form produk.
      *
-     * @return array{categories: list<array{id: int, label: string}>, size_charts: list<array{id: int, name: string}>, brands: list<array{id: int, name: string}>}
+     * @return array{categories: list<array{id: int, label: string}>, size_charts: list<array{id: int, name: string}>, brands: list<array{id: int, name: string}>, tags: list<array{id: int, name: string}>}
      */
     public function formOptions(): array
     {
         return [
             'brands' => $this->brands->options(),
+            'tags' => $this->tags->options(),
             'categories' => $this->categories->parentOptions(),
             'size_charts' => array_values(SizeChart::query()->orderBy('name')->get(['id', 'name'])
                 ->map(fn (SizeChart $chart) => ['id' => $chart->id, 'name' => $chart->name])

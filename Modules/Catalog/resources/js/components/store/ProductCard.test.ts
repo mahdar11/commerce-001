@@ -14,6 +14,7 @@ const card: Card = {
     image: { url: '/storage/products/gamis.jpg', alt: 'Gamis katun navy' },
     in_stock: true,
     colors: [{ label: 'Hitam', hex_color: '#000000' }, { label: 'Navy', hex_color: '#1F2A44' }],
+    badges: [],
 };
 
 describe('product card', () => {
@@ -37,5 +38,13 @@ describe('product card', () => {
         expect(screen.queryByText('-17%')).toBeNull();
         expect(screen.queryByText(/Mulai/)).toBeNull();
         expect(screen.getByText('Belum ada foto')).toBeTruthy();
+    });
+
+    it('shows the tag badges next to the discount', () => {
+        render(ProductCard, { props: { product: { ...card, badges: ['Best Seller', 'Lebaran'] } } });
+
+        expect(screen.getByText('Best Seller')).toBeTruthy();
+        expect(screen.getByText('Lebaran')).toBeTruthy();
+        expect(screen.getByText('-17%')).toBeTruthy();
     });
 });

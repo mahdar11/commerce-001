@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Http\Requests\Admin;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -12,6 +13,7 @@ use Modules\Catalog\Application\Data\ProductData;
 use Modules\Catalog\Domain\Enums\ProductStatus;
 use Modules\Catalog\Infrastructure\Models\Product;
 use Modules\Catalog\Infrastructure\Models\ProductVariant;
+use Modules\Catalog\Infrastructure\Models\Tag;
 
 /**
  * Validasi form produk admin, dipakai untuk tambah dan ubah.
@@ -51,6 +53,7 @@ final class ProductRequest extends FormRequest
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
             'size_chart_id' => ['nullable', 'integer', Rule::exists('size_charts', 'id')],
             'brand_id' => ['nullable', 'integer', Rule::exists('brands', 'id')],
+            'tag_ids' => ['sometimes', 'array', 'max:'.Tag::PER_PRODUCT, $this->knownTags()],
         ];
     }
 
@@ -87,6 +90,7 @@ final class ProductRequest extends FormRequest
         return [
             'code.regex' => 'Kode produk hanya huruf kapital, angka, dan tanda hubung, mis. MKN-0012.',
             'slug.regex' => 'Slug hanya huruf kecil, angka, dan tanda hubung.',
+            'tag_ids.max' => 'Maksimal :max tag per produk.',
         ];
     }
 
@@ -103,7 +107,22 @@ final class ProductRequest extends FormRequest
             categoryId: $categoryId === null || $categoryId === '' ? null : (int) $categoryId,
             sizeChartId: $sizeChartId === null || $sizeChartId === '' ? null : (int) $sizeChartId,
             brandId: $brandId === null || $brandId === '' ? null : (int) $brandId,
+            tagIds: $this->has('tag_ids') ? array_values(array_unique(array_map('intval', (array) $this->input('tag_ids')))) : null,
         );
+    }
+
+    /** Setiap id harus bilangan bulat milik tag yang ada; dicek sebelum menyentuh kolom bigint. */
+    private function knownTags(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            $ids = is_array($value) ? $value : [];
+            $integers = array_filter($ids, fn (mixed $id) => is_int($id) || (is_string($id) && ctype_digit($id)));
+            $unique = array_unique(array_map('intval', $integers));
+
+            if (count($integers) !== count($ids) || Tag::query()->whereKey($unique)->count() !== count($unique)) {
+                $fail('Tag yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih lagi.');
+            }
+        };
     }
 
     private function product(): ?Product

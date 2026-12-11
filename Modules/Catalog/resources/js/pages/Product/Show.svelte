@@ -26,7 +26,7 @@
     }
 
     interface Props {
-        product: { name: string; slug: string; brand?: { name: string; slug: string } | null };
+        product: { name: string; slug: string; brand?: { name: string; slug: string } | null; tags?: { name: string; slug: string }[] };
         price_group: string;
         max_qty: number;
         variants: Variant[];
@@ -142,6 +142,18 @@
                     {/if}
                 </div>
             </header>
+
+            {#if product.tags && product.tags.length > 0}
+                <nav aria-label="Tag produk">
+                    <ul class="flex flex-wrap gap-2 text-sm">
+                        {#each product.tags as tag (tag.slug)}
+                            <li>
+                                <Link href={`/t/${tag.slug}`} class="block rounded-full border border-neutral-300 px-3 py-1 text-neutral-700 hover:border-neutral-900 hover:text-neutral-900">{tag.name}</Link>
+                            </li>
+                        {/each}
+                    </ul>
+                </nav>
+            {/if}
 
             {#if variants.length === 0}
                 <p class="rounded-md bg-neutral-100 px-3 py-2 text-sm text-neutral-700">Produk ini sedang tidak tersedia.</p>
