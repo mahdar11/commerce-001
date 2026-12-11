@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Checkout\Domain\Exceptions;
 
 use DomainException;
+use Modules\Order\Domain\Contracts\Exceptions\TooManyUnpaidOrders;
 use Modules\Promotion\Domain\Contracts\Exceptions\VoucherRejected;
 use Modules\SharedKernel\Domain\ValueObjects\Money;
 
@@ -41,6 +42,17 @@ final class CheckoutRejected extends DomainException
     public static function cartChanged(): self
     {
         return new self('Ada barang di keranjang yang sudah tidak dijual. Periksa keranjang.', 'CART_CHANGED', 'cart');
+    }
+
+    /** Isi keranjang diambil checkout lain yang berjalan bersamaan. */
+    public static function cartTaken(): self
+    {
+        return new self('Keranjang baru saja berubah atau sudah dipesan. Periksa keranjang dan halaman Pesanan.', 'CART_CHANGED', 'cart');
+    }
+
+    public static function tooManyUnpaid(TooManyUnpaidOrders $reason): self
+    {
+        return new self($reason->getMessage(), 'TOO_MANY_UNPAID_ORDERS', 'orders');
     }
 
     public static function unknownAddress(): self

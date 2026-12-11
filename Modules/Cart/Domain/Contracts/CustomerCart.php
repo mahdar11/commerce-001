@@ -33,6 +33,7 @@ interface CustomerCart
      * Mengeluarkan varian yang sudah dipesan dari keranjang.
      *
      * @param  list<int>  $variantIds
+     * @return int jumlah baris yang benar-benar dikeluarkan; kurang dari yang diminta berarti keranjang berubah
      */
-    public function remove(int $customerId, array $variantIds): void;
+    public function remove(int $customerId, array $variantIds): int;
 }
