@@ -51,6 +51,7 @@
 
     <Link href="/account/orders" class="text-sm font-medium text-neutral-900 underline underline-offset-2">Pesanan saya</Link>
     <Link href="/account/addresses" class="text-sm font-medium text-neutral-900 underline underline-offset-2">Alamat saya</Link>
+    <Link href="/account/wishlist" class="text-sm font-medium text-neutral-900 underline underline-offset-2">Wishlist</Link>
     <Link href="/account/reseller" class="text-sm font-medium text-neutral-900 underline underline-offset-2">
         {customer.group === 'reseller' ? 'Status reseller' : 'Ajukan jadi reseller'}
     </Link>

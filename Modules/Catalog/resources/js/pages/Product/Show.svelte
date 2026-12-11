@@ -3,6 +3,7 @@
     import StoreLayout from '@/components/store/StoreLayout.svelte';
     import { apiRequest, firstError } from '@/lib/api';
     import { formatRupiah } from '@/lib/money';
+    import WishlistToggle from '../../components/store/WishlistToggle.svelte';
     import {
         findVariant,
         galleryFor,
@@ -32,9 +33,11 @@
         options: PickerOption[];
         images: PickerImage[];
         size_chart: { name: string; unit: string; columns: string[]; rows: string[][] } | null;
+        /** null untuk tamu. */
+        wishlisted?: boolean | null;
     }
 
-    let { product, price_group, max_qty, variants, options, images, size_chart }: Props = $props();
+    let { product, price_group, max_qty, variants, options, images, size_chart, wishlisted = null }: Props = $props();
 
     // Pilihan awal diambil sekali dari props; selanjutnya milik pembeli.
     // svelte-ignore state_referenced_locally
@@ -192,6 +195,8 @@
                         {busy ? 'Menambahkan…' : 'Tambah ke keranjang'}
                     </button>
                 </div>
+
+                <WishlistToggle slug={product.slug} saved={wishlisted} />
 
                 <div aria-live="polite">
                     {#if added}

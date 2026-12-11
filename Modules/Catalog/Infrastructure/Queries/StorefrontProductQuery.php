@@ -34,6 +34,22 @@ final class StorefrontProductQuery
         private readonly Config $config,
     ) {}
 
+    /** Id produk yang sedang dijual (halaman produknya terbuka); null bila tidak ada. */
+    public function activeId(string $slug): ?int
+    {
+        $id = Product::query()->where('slug', $slug)->where('status', ProductStatus::Active->value)->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** Id produk apa pun statusnya (belum dihapus), mis. untuk melepasnya dari wishlist. */
+    public function idForSlug(string $slug): ?int
+    {
+        $id = Product::query()->where('slug', $slug)->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
     /** @return StorefrontProduct|null null bila produk tidak ada atau tidak aktif (AC-12) */
     public function find(string $slug, ?int $customerId): ?array
     {
