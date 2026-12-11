@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\Catalog\Domain\Contracts\VariantDirectory;
 use Modules\Catalog\Domain\Contracts\VariantSnapshot;
 use Modules\Identity\Domain\Contracts\AdminDirectory;
+use Modules\Inventory\Domain\Contracts\StockAlerts;
 use Modules\Inventory\Infrastructure\Models\InventoryStock;
 use Modules\Inventory\Infrastructure\Models\StockMovement;
 
@@ -20,7 +21,7 @@ use Modules\Inventory\Infrastructure\Models\StockMovement;
  *
  * @phpstan-type StockRow array{variant_id: int, product_name: string, label: string, sku: string, image_url: string|null, purchasable: bool, on_hand: int, reserved: int, available: int, threshold: int, state: string}
  */
-final class AdminStockQuery
+final class AdminStockQuery implements StockAlerts
 {
     public const FILTERS = ['low', 'out'];
 
@@ -73,6 +74,26 @@ final class AdminStockQuery
         };
 
         return ['all' => $count(null), 'low' => $count('low'), 'out' => $count('out')];
+    }
+
+    public function lowest(int $limit): array
+    {
+        $stocks = InventoryStock::query()
+            ->whereRaw('on_hand - reserved <= low_stock_threshold')
+            ->orderByRaw('on_hand - reserved')
+            ->orderByDesc('variant_id')
+            ->limit($limit)
+            ->get();
+        $snapshots = $this->variants->find(array_values($stocks->map(fn (InventoryStock $s) => $s->variant_id)->all()));
+
+        return array_values($stocks->map(function (InventoryStock $stock) use ($snapshots): array {
+            $row = $this->row($stock, $snapshots[$stock->variant_id] ?? null);
+
+            return [
+                'variant_id' => $row['variant_id'], 'product_name' => $row['product_name'], 'label' => $row['label'],
+                'sku' => $row['sku'], 'available' => $row['available'],
+            ];
+        })->all());
     }
 
     /** @return StockRow|null */

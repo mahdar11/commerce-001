@@ -26,6 +26,7 @@
         { href: '/admin/pages', label: 'Halaman', permission: 'cms.manage' },
         { href: '/admin/attributes', label: 'Atribut', permission: 'catalog.manage' },
         { href: '/admin/resellers', label: 'Reseller', permission: 'resellers.approve' },
+        { href: '/admin/reports/sales', label: 'Laporan', permission: 'reports.view' },
         { href: '/admin/audit', label: 'Audit log', permission: 'audit.view' },
     ];
 
@@ -40,6 +41,15 @@
         return href === '/admin' ? path === '/admin' : path.startsWith(href);
     }
 
+    // Di ponsel menu digeser ke samping; menu halaman ini harus tetap terlihat.
+    let nav = $state<HTMLElement>();
+    $effect(() => {
+        const current = nav?.querySelector<HTMLElement>('[aria-current=page]');
+        if (nav && current) {
+            nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
+        }
+    });
+
     function logout() {
         router.post('/admin/logout');
     }
@@ -51,8 +61,8 @@
 
 <div class="min-h-screen bg-neutral-50">
     <header class="border-b border-neutral-200 bg-white">
-        <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-            <nav aria-label="Menu admin" class="flex items-center gap-1">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap">
+            <nav bind:this={nav} aria-label="Menu admin" class="relative order-last flex w-full items-center gap-1 overflow-x-auto whitespace-nowrap sm:order-none sm:w-auto sm:flex-wrap sm:overflow-visible">
                 {#each items as item (item.href)}
                     <Link
                         href={item.href}
@@ -63,7 +73,7 @@
                     </Link>
                 {/each}
             </nav>
-            <div class="flex items-center gap-3 text-sm">
+            <div class="flex grow items-center justify-between gap-3 text-sm whitespace-nowrap sm:grow-0">
                 {#if admin}
                     <span class="text-neutral-600">{admin.name}</span>
                 {/if}

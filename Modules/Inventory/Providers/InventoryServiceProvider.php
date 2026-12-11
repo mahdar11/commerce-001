@@ -15,8 +15,10 @@ use Modules\Inventory\Domain\Contracts\ReceivesStock;
 use Modules\Inventory\Domain\Contracts\ReleasesExpiredReservations;
 use Modules\Inventory\Domain\Contracts\ReleasesOrderReservations;
 use Modules\Inventory\Domain\Contracts\ReservesStock;
+use Modules\Inventory\Domain\Contracts\StockAlerts;
 use Modules\Inventory\Domain\Contracts\StockAvailability;
 use Modules\Inventory\Infrastructure\Listeners\CreateStockForNewVariants;
+use Modules\Inventory\Infrastructure\Queries\AdminStockQuery;
 use Modules\Inventory\Infrastructure\Services\StockAdjuster;
 use Modules\Inventory\Infrastructure\Services\StockAvailabilityQuery;
 use Modules\Inventory\Infrastructure\Services\StockCommitter;
@@ -33,6 +35,7 @@ final class InventoryServiceProvider extends ServiceProvider
         $this->app->bind(ReleasesExpiredReservations::class, StockReleaser::class);
         $this->app->bind(ReleasesOrderReservations::class, StockReleaser::class);
         $this->app->bind(StockAvailability::class, StockAvailabilityQuery::class);
+        $this->app->bind(StockAlerts::class, AdminStockQuery::class);
         $this->app->bind(ReceivesStock::class, StockReceiver::class);
         $this->app->bind(AdjustsStock::class, StockAdjuster::class);
     }

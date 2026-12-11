@@ -11,22 +11,12 @@ use Modules\Order\Infrastructure\Models\OrderItem;
 
 final class EloquentSalesRanking implements SalesRanking
 {
-    /** Status yang berarti barang sudah dibayar dan tetap terjual. */
-    private const SOLD = [
-        OrderStatus::Paid,
-        OrderStatus::Processing,
-        OrderStatus::Shipped,
-        OrderStatus::Delivered,
-        OrderStatus::Completed,
-        OrderStatus::DeliveryFailed,
-    ];
-
     public function unitsSoldByVariant(DateTimeInterface $since): array
     {
         $rows = OrderItem::query()
             ->toBase()
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
-            ->whereIn('orders.status', array_map(fn (OrderStatus $status) => $status->value, self::SOLD))
+            ->whereIn('orders.status', OrderStatus::sold())
             ->where('orders.created_at', '>=', $since)
             ->groupBy('order_items.variant_id')
             ->orderByRaw('sum(order_items.qty) desc')
