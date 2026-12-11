@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Customer\Http\Controllers\AccountController;
+use Modules\Customer\Http\Controllers\AccountDeletionController;
 use Modules\Customer\Http\Controllers\AddressController;
 use Modules\Customer\Http\Controllers\EmailVerificationController;
 use Modules\Customer\Http\Controllers\GoogleLoginController;
@@ -30,6 +31,13 @@ Route::middleware('web')->name('customer.')->group(function () {
 
     Route::middleware('auth:web')->group(function () {
         Route::get('account', [AccountController::class, 'show'])->name('account');
+        // Hapus akun (NFR-10): konfirmasi lewat link bertanda tangan di email.
+        Route::get('account/delete', [AccountDeletionController::class, 'show'])->name('account-deletion.show');
+        Route::post('account/delete', [AccountDeletionController::class, 'store'])->middleware('throttle:6,1')->name('account-deletion.store');
+        Route::middleware('signed')->group(function () {
+            Route::get('account/delete/{customer}/{hash}', [AccountDeletionController::class, 'confirm'])->name('account-deletion.confirm');
+            Route::delete('account/delete/{customer}/{hash}', [AccountDeletionController::class, 'destroy'])->name('account-deletion.destroy');
+        });
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
         Route::get('account/addresses', [AddressController::class, 'index'])->name('addresses.index');
         Route::get('account/addresses/create', [AddressController::class, 'create'])->name('addresses.create');

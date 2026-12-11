@@ -55,4 +55,5 @@
     <Link href="/account/reseller" class="text-sm font-medium text-neutral-900 underline underline-offset-2">
         {customer.group === 'reseller' ? 'Status reseller' : 'Ajukan jadi reseller'}
     </Link>
+    <Link href="/account/delete" class="mt-4 justify-self-start text-sm text-neutral-600 underline underline-offset-2">Hapus akun</Link>
 </main>

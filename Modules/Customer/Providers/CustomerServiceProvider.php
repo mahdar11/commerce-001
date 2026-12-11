@@ -12,12 +12,15 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\Customer\Domain\Contracts\AccountDeletionBlocker;
 use Modules\Customer\Domain\Contracts\CustomerAddresses;
 use Modules\Customer\Domain\Contracts\CustomerProfiles;
 use Modules\Customer\Domain\Contracts\PriceGroups;
 use Modules\Customer\Domain\Contracts\Wishlists;
+use Modules\Customer\Domain\Exceptions\AccountCannotBeDeleted;
 use Modules\Customer\Domain\Exceptions\AddressLimitReached;
 use Modules\Customer\Domain\Exceptions\InvalidResellerApplication;
+use Modules\Customer\Infrastructure\Services\AccountDeletion;
 use Modules\Customer\Infrastructure\Services\EloquentCustomerAddresses;
 use Modules\Customer\Infrastructure\Services\EloquentCustomerProfiles;
 use Modules\Customer\Infrastructure\Services\EloquentPriceGroups;
@@ -31,6 +34,7 @@ final class CustomerServiceProvider extends ServiceProvider
         $this->app->bind(CustomerAddresses::class, EloquentCustomerAddresses::class);
         $this->app->bind(CustomerProfiles::class, EloquentCustomerProfiles::class);
         $this->app->bind(Wishlists::class, EloquentWishlists::class);
+        $this->app->when(AccountDeletion::class)->needs('$blockers')->giveTagged(AccountDeletionBlocker::TAG);
     }
 
     public function boot(): void
@@ -43,6 +47,9 @@ final class CustomerServiceProvider extends ServiceProvider
             if ($handler instanceof Handler) {
                 $handler->renderable(function (InvalidResellerApplication $e) {
                     throw ValidationException::withMessages(['application' => $e->getMessage()]);
+                });
+                $handler->renderable(function (AccountCannotBeDeleted $e) {
+                    throw ValidationException::withMessages(['account' => $e->getMessage()]);
                 });
                 $handler->renderable(function (AddressLimitReached $e) {
                     throw ValidationException::withMessages(['address' => $e->getMessage()]);

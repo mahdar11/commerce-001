@@ -184,6 +184,8 @@
                 {#if order.customer}
                     <p class="text-neutral-900">{order.customer.name}</p>
                     <p class="text-neutral-600">{order.customer.email}</p>
+                {:else}
+                    <p class="text-neutral-600">Akun pembeli sudah dihapus.</p>
                 {/if}
                 <p class="mt-2 text-neutral-900">{address.recipient_name} · {address.phone}</p>
                 <p class="text-neutral-700">{address.address_line}</p>
