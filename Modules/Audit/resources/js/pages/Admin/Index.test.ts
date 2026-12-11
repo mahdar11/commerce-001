@@ -18,7 +18,7 @@ vi.mock('@inertiajs/svelte', async () => {
 const row = {
     id: 1, created_at: '2026-12-11T03:00:00+00:00', actor: 'Budi Gudang', label: 'Barang masuk', event: 'admin.inventory.receive',
     area: 'Stok', subject_type: 'variant', subject_id: '12', subject_url: '/admin/inventory/12', outcome: 'success' as const, ip_address: '127.0.0.1',
-    properties: { input: { qty: 20, note: 'Kiriman konveksi' }, status: 302 },
+    properties: { input: { qty: 20, note: 'Kiriman konveksi' }, status: 302, changes: [{ subject_type: 'variant', subject_id: '12', label: 'GMS-0001-HTM-M', fields: { on_hand: { from: 4, to: 24 } } }] },
 };
 
 const props = {
@@ -44,6 +44,8 @@ describe('audit log page', () => {
         expect(screen.getByText('Belum masuk')).toBeTruthy();
         expect(screen.getByText('Ditolak', { selector: 'span' })).toBeTruthy();
         expect(screen.getByText('Field: email')).toBeTruthy();
+        const change = screen.getByRole('list', { name: 'Perubahan' });
+        expect(change.textContent?.replace(/\s+/g, ' ')).toContain('GMS-0001-HTM-M Stok fisik: 4 pcs → 24 pcs');
     });
 
     it('applies the chosen filters', async () => {

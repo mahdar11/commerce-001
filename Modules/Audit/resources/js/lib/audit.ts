@@ -1,3 +1,4 @@
+import { formatRupiah } from '@/lib/money';
 import type { AuditFilters, Outcome } from '../types';
 
 export const outcomeLabel: Record<Outcome, string> = {
@@ -38,4 +39,35 @@ export function displayValue(value: unknown): string {
     }
 
     return JSON.stringify(value);
+}
+
+export const fieldLabel: Record<string, string> = {
+    price: 'Harga retail',
+    compare_at_price: 'Harga coret',
+    reseller_tiers: 'Harga reseller',
+    on_hand: 'Stok fisik',
+};
+
+const MONEY_FIELDS = new Set(['price', 'compare_at_price']);
+
+/** Nilai perubahan dalam bentuk yang dibaca admin: rupiah, pcs, atau daftar tier reseller. */
+export function formatChangeValue(field: string, value: unknown): string {
+    if (value === null || value === undefined) {
+        return '—';
+    }
+    if (MONEY_FIELDS.has(field) && typeof value === 'number') {
+        return formatRupiah(value);
+    }
+    if (field === 'on_hand' && typeof value === 'number') {
+        return `${value} pcs`;
+    }
+    if (field === 'reseller_tiers' && Array.isArray(value)) {
+        if (value.length === 0) {
+            return 'Tidak ada (harga retail)';
+        }
+
+        return (value as { min_qty: number; price: number }[]).map((tier) => `≥${tier.min_qty} pcs ${formatRupiah(tier.price)}`).join(' · ');
+    }
+
+    return displayValue(value);
 }

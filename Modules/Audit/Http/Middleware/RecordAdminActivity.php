@@ -10,6 +10,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\ViewErrorBag;
 use Modules\Audit\Infrastructure\Models\ActivityLog;
 use Modules\Audit\Infrastructure\Recording\InputSanitizer;
+use Modules\Audit\Infrastructure\Recording\RequestAuditTrail;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -25,6 +26,7 @@ final class RecordAdminActivity
 
     public function __construct(
         private readonly InputSanitizer $sanitizer,
+        private readonly RequestAuditTrail $trail,
         private readonly LoggerInterface $log,
     ) {}
 
@@ -34,6 +36,7 @@ final class RecordAdminActivity
             return $next($request);
         }
 
+        $this->trail->pull(); // sisa dari luar request admin tidak ikut tercatat
         // Diambil sebelum dan sesudah: logout menghapus admin dari sesi, login baru mengisinya.
         $before = $request->user('admin')?->getAuthIdentifier();
         $input = $this->sanitizer->clean($request->all(), $request->is('admin/two-factor-challenge', 'admin/user/*two-factor*'));
@@ -59,9 +62,15 @@ final class RecordAdminActivity
         [$subjectType, $subjectId] = $route instanceof Route ? $this->subject($route) : [null, null];
         $errors = $this->errorFields($request);
 
-        $properties = ['outcome' => $this->outcome($response, $errors), 'status' => $response->getStatusCode(), 'input' => $input];
+        $outcome = $this->outcome($response, $errors);
+        $properties = ['outcome' => $outcome, 'status' => $response->getStatusCode(), 'input' => $input];
         if ($errors !== []) {
             $properties['errors'] = $errors;
+        }
+        // Perubahan dari aksi yang gagal sudah di-rollback; jangan sampai tercatat seolah terjadi.
+        $changes = $this->trail->pull();
+        if ($outcome === 'success' && $changes !== []) {
+            $properties['changes'] = $changes;
         }
 
         ActivityLog::create([

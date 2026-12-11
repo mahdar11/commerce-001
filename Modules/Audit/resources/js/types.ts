@@ -20,5 +20,13 @@ export interface ActivityRow {
     subject_url: string | null;
     outcome: Outcome;
     ip_address: string | null;
-    properties: { input?: Record<string, unknown>; errors?: string[]; status?: number };
+    properties: { input?: Record<string, unknown>; errors?: string[]; status?: number; changes?: ActivityChange[] };
+}
+
+/** Nilai sebelum → sesudah untuk harga dan stok. */
+export interface ActivityChange {
+    subject_type: string;
+    subject_id: string;
+    label: string | null;
+    fields: Record<string, { from: unknown; to: unknown }>;
 }

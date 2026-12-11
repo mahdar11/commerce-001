@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Catalog\Infrastructure\Services;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Audit\Domain\Contracts\AuditTrail;
 use Modules\Catalog\Domain\Exceptions\InvalidGroupPrice;
 use Modules\Catalog\Infrastructure\Models\Product;
 use Modules\Catalog\Infrastructure\Models\ProductVariant;
@@ -16,6 +17,8 @@ use Modules\SharedKernel\Domain\ValueObjects\Money;
  */
 final class GroupPriceEditor
 {
+    public function __construct(private readonly AuditTrail $audit) {}
+
     /**
      * @param  list<int>  $variantIds
      * @param  list<array{min_qty: int, price: int}>  $tiers  kosong = hapus harga grup, kembali ke retail
@@ -43,6 +46,13 @@ final class GroupPriceEditor
                 }
             }
 
+            $before = VariantGroupPrice::query()
+                ->where('customer_group_id', $groupId)
+                ->whereIn('variant_id', $variantIds)
+                ->orderBy('min_qty')
+                ->get(['variant_id', 'min_qty', 'price'])
+                ->groupBy('variant_id');
+
             VariantGroupPrice::query()
                 ->where('customer_group_id', $groupId)
                 ->whereIn('variant_id', $variantIds)
@@ -62,7 +72,28 @@ final class GroupPriceEditor
                     ];
                 }
             }
-            VariantGroupPrice::query()->insert($rows);
+            if ($rows !== []) {
+                VariantGroupPrice::query()->insert($rows);
+            }
+
+            $after = array_map(fn (array $tier) => ['min_qty' => $tier['min_qty'], 'price' => $tier['price']], $this->sorted($tiers));
+            foreach ($variants as $variant) {
+                $old = array_values(($before->get($variant->id) ?? collect())
+                    ->map(fn (VariantGroupPrice $tier) => ['min_qty' => $tier->min_qty, 'price' => $tier->price])
+                    ->all());
+                $this->audit->change('variant', $variant->id, $variant->sku, ['reseller_tiers' => [$old, $after]]);
+            }
         });
+    }
+
+    /**
+     * @param  list<array{min_qty: int, price: int}>  $tiers
+     * @return list<array{min_qty: int, price: int}>
+     */
+    private function sorted(array $tiers): array
+    {
+        usort($tiers, fn (array $a, array $b) => $a['min_qty'] <=> $b['min_qty']);
+
+        return $tiers;
     }
 }

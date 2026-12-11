@@ -8,6 +8,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Audit\Domain\Contracts\AuditTrail;
 use Modules\Audit\Infrastructure\Models\ActivityLog;
 use Modules\Audit\Infrastructure\Queries\ActivityLabels;
 use Modules\Catalog\Infrastructure\Models\Product;
@@ -55,7 +56,12 @@ describe('what is recorded (FR-20: siapa mengubah apa, kapan)', function () {
             'subject_id' => (string) $variant->id,
             'ip_address' => '127.0.0.1',
         ])
-            ->and($log->properties)->toEqual(['outcome' => 'success', 'status' => 302, 'input' => ['qty' => 20, 'note' => 'Kiriman konveksi']])
+            ->and($log->properties)->toEqual([
+                'outcome' => 'success',
+                'status' => 302,
+                'input' => ['qty' => 20, 'note' => 'Kiriman konveksi'],
+                'changes' => [['subject_type' => 'variant', 'subject_id' => (string) $variant->id, 'label' => null, 'fields' => ['on_hand' => ['from' => 4, 'to' => 24]]]],
+            ])
             ->and($log->created_at->toIso8601String())->toBe('2026-12-11T03:00:00+00:00');
     });
 
@@ -135,6 +141,83 @@ describe('what is recorded (FR-20: siapa mengubah apa, kapan)', function () {
         $this->actingAs($admin, 'admin')->post('/admin/logout');
 
         expect(ActivityLog::sole()->only(['event', 'causer_id']))->toBe(['event' => 'logout', 'causer_id' => $admin->id]);
+    });
+});
+
+describe('before and after for prices and stock', function () {
+    it('records the old and new retail price of a variant, leaving out fields that did not change', function () {
+        $variant = ProductVariant::factory()->for(Product::factory()->create())
+            ->create(['sku' => 'GMS-0001-HTM-M', 'price' => 150_000, 'compare_at_price' => null, 'weight_g' => 500, 'status' => 'active']);
+
+        $this->actingAs(auditAdmin(AdminRole::CatalogAdmin), 'admin')
+            ->patch("/admin/variants/{$variant->id}", ['price' => 145_000, 'compare_at_price' => 180_000, 'weight_g' => 500, 'status' => 'active'])
+            ->assertSessionHasNoErrors();
+
+        expect(ActivityLog::sole()->properties['changes'])->toEqual([[
+            'subject_type' => 'variant',
+            'subject_id' => (string) $variant->id,
+            'label' => 'GMS-0001-HTM-M',
+            'fields' => ['price' => ['from' => 150_000, 'to' => 145_000], 'compare_at_price' => ['from' => null, 'to' => 180_000]],
+        ]]);
+    });
+
+    it('records the reseller tiers of every variant before and after', function () {
+        $product = Product::factory()->create();
+        $s = ProductVariant::factory()->for($product)->create(['sku' => 'GMS-S', 'price' => 150_000]);
+        $m = ProductVariant::factory()->for($product)->create(['sku' => 'GMS-M', 'price' => 160_000]);
+        $reseller = DB::table('customer_groups')->where('code', 'reseller')->value('id');
+        DB::table('variant_group_prices')->insert(['variant_id' => $s->id, 'customer_group_id' => $reseller, 'min_qty' => 1, 'price' => 130_000, 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->actingAs(auditAdmin(AdminRole::CatalogAdmin), 'admin')
+            ->put("/admin/products/{$product->id}/group-prices", [
+                'variant_ids' => [$s->id, $m->id],
+                'tiers' => [['min_qty' => 1, 'price' => 125_000], ['min_qty' => 12, 'price' => 115_000]],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $new = [['min_qty' => 1, 'price' => 125_000], ['min_qty' => 12, 'price' => 115_000]];
+        expect(ActivityLog::sole()->properties['changes'])->toEqual([
+            ['subject_type' => 'variant', 'subject_id' => (string) $s->id, 'label' => 'GMS-S', 'fields' => ['reseller_tiers' => ['from' => [['min_qty' => 1, 'price' => 130_000]], 'to' => $new]]],
+            ['subject_type' => 'variant', 'subject_id' => (string) $m->id, 'label' => 'GMS-M', 'fields' => ['reseller_tiers' => ['from' => [], 'to' => $new]]],
+        ]);
+    });
+
+    it('records physical stock before and after receiving and counting', function () {
+        $variant = auditVariant();
+        $staff = auditAdmin(AdminRole::WarehouseStaff);
+
+        $this->actingAs($staff, 'admin')->post("/admin/inventory/{$variant->id}/receive", ['qty' => 20]);
+        $this->actingAs($staff, 'admin')->post("/admin/inventory/{$variant->id}/adjust", ['counted' => 21, 'expected_on_hand' => 24, 'reason' => 'Opname: 3 cacat']);
+
+        [$receive, $adjust] = ActivityLog::orderBy('id')->get()->all();
+        $stockChange = fn (int $from, int $to) => [['subject_type' => 'variant', 'subject_id' => (string) $variant->id, 'label' => null, 'fields' => ['on_hand' => ['from' => $from, 'to' => $to]]]];
+        expect($receive->properties['changes'])->toEqual($stockChange(4, 24))
+            ->and($adjust->properties['changes'])->toEqual($stockChange(24, 21));
+    });
+
+    it('keeps no changes for an action that was refused', function () {
+        $variant = auditVariant();
+
+        $this->actingAs(auditAdmin(AdminRole::WarehouseStaff), 'admin')
+            ->post("/admin/inventory/{$variant->id}/adjust", ['counted' => 1, 'expected_on_hand' => 99, 'reason' => 'Opname']);
+
+        expect(ActivityLog::sole()->properties)->toHaveKey('outcome', 'rejected')->not->toHaveKey('changes');
+    });
+
+    it('does not carry changes noted outside an admin request into the next one', function () {
+        app(AuditTrail::class)->change('variant', 1, 'X', ['price' => [1, 2]]);
+
+        $this->actingAs(auditAdmin(), 'admin')->post('/admin/logout');
+
+        expect(ActivityLog::sole()->properties)->not->toHaveKey('changes');
+    });
+
+    it('shows the changes on the audit page', function () {
+        $variant = auditVariant();
+        $this->actingAs(auditAdmin(AdminRole::WarehouseStaff), 'admin')->post("/admin/inventory/{$variant->id}/receive", ['qty' => 20]);
+
+        $this->actingAs(auditAdmin(), 'admin')->get('/admin/audit')
+            ->assertInertia(fn (Assert $page) => $page->where('logs.data.0.properties.changes.0.fields.on_hand', ['from' => 4, 'to' => 24]));
     });
 });
 

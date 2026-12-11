@@ -2,7 +2,7 @@
     import { Link, router } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
     import { formatDateTime } from '@/lib/datetime';
-    import { auditHref, displayValue, outcomeLabel, outcomeTone } from '../../lib/audit';
+    import { auditHref, displayValue, fieldLabel, formatChangeValue, outcomeLabel, outcomeTone } from '../../lib/audit';
     import type { ActivityRow, AuditFilters } from '../../types';
 
     interface Props {
@@ -118,6 +118,22 @@
                                 {/if}
                             </td>
                             <td class="px-4 py-3">
+                                {#if row.properties.changes?.length}
+                                    <ul class="mb-2 grid gap-1.5" aria-label="Perubahan">
+                                        {#each row.properties.changes as change, i (i)}
+                                            <li class="text-xs">
+                                                <span class="font-medium text-neutral-900">{change.label ?? `${change.subject_type} ${change.subject_id}`}</span>
+                                                {#each Object.entries(change.fields) as [field, values] (field)}
+                                                    <div class="text-neutral-700">
+                                                        {fieldLabel[field] ?? field}:
+                                                        <span class="text-neutral-500 line-through">{formatChangeValue(field, values.from)}</span>
+                                                        → <span class="font-medium text-neutral-900">{formatChangeValue(field, values.to)}</span>
+                                                    </div>
+                                                {/each}
+                                            </li>
+                                        {/each}
+                                    </ul>
+                                {/if}
                                 {#if input.length > 0}
                                     <details>
                                         <summary class="cursor-pointer text-neutral-700">Lihat input ({input.length})</summary>

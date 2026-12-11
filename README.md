@@ -211,6 +211,7 @@ Setiap aksi tulis di panel admin (POST/PUT/PATCH/DELETE ke `/admin/*`, termasuk 
 
 - Password, token, secret, API key, dan kode 2FA diganti `[disembunyikan]`; file hanya dicatat nama, ukuran, dan tipenya; teks panjang dipotong 500 karakter.
 - Append-only: trigger PostgreSQL menolak UPDATE, dan DELETE hanya untuk catatan lebih dari 365 hari. `audit:prune` menghapusnya setiap hari pukul 02.30.
+- Untuk harga dan stok, nilai **sebelum → sesudah** ikut dicatat: harga retail dan harga coret varian, tier harga reseller per varian, serta stok fisik saat barang masuk dan stock opname. Perubahan hanya disimpan bila aksinya berhasil. Modul lain melapor lewat kontrak `Modules\Audit\Domain\Contracts\AuditTrail`.
 - Dilihat di `/admin/audit` (menu **Audit log**, hanya Super Admin), dengan filter admin, area, hasil, dan tanggal (WIB).
 
 ### Email ke pembeli
