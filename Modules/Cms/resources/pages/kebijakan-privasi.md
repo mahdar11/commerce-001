@@ -41,9 +41,8 @@ Kami tidak menjual data pribadi Anda.
 
 ## Berapa lama data disimpan
 
-- Data akun disimpan selama akun aktif.
-- Data pesanan dan pembayaran disimpan selama [ISI: jangka waktu, sesuaikan dengan kewajiban pembukuan yang berlaku] untuk keperluan pembukuan dan penyelesaian sengketa.
-- Setelah masa simpan berakhir, data dihapus atau dianonimkan.
+- Data akun disimpan selama akun aktif, lalu dihapus atau dianonimkan saat Anda menghapus akun.
+- Data pesanan dan pembayaran, termasuk nama penerima dan alamat kirimnya, disimpan tanpa batas waktu untuk keperluan pembukuan dan penyelesaian sengketa, juga setelah akun dihapus.
 
 ## Keamanan
 
