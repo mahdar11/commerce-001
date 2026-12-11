@@ -2,6 +2,7 @@
 
 use App\Http\ErrorPage;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RejectMalformedText;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Global dan paling luar, supaya halaman error juga membawa header keamanan.
-        $middleware->prepend(SecurityHeaders::class);
+        $middleware->prepend([SecurityHeaders::class, RejectMalformedText::class]);
         $middleware->web(append: [
             HandleInertiaRequests::class,
             EndSessionsAfterPasswordChange::class,

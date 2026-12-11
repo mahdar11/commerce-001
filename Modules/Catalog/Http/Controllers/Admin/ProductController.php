@@ -16,6 +16,7 @@ use Modules\Catalog\Infrastructure\Models\ProductVariant;
 use Modules\Catalog\Infrastructure\Queries\AdminProductQuery;
 use Modules\Catalog\Infrastructure\Services\ProductActivator;
 use Modules\Catalog\Infrastructure\Services\ProductEditor;
+use Modules\SharedKernel\Http\TextInput;
 
 final class ProductController
 {
@@ -26,7 +27,7 @@ final class ProductController
 
     public function index(Request $request): Response
     {
-        $search = trim((string) $request->query('search', ''));
+        $search = TextInput::trimmed($request->query('search'));
 
         return Inertia::render('Catalog/Admin/Products/Index', [
             'filters' => ['search' => $search],

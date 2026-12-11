@@ -13,6 +13,7 @@ use Modules\Customer\Domain\Contracts\CustomerAddresses;
 use Modules\Inventory\Domain\Contracts\Exceptions\InsufficientStock;
 use Modules\Inventory\Domain\Contracts\ReservesStock;
 use Modules\Inventory\Domain\Contracts\StockLine;
+use Modules\Order\Domain\Contracts\Exceptions\TooManyUnpaidOrders;
 use Modules\Order\Domain\Contracts\NewOrder;
 use Modules\Order\Domain\Contracts\NewOrderLine;
 use Modules\Order\Domain\Contracts\PlacesOrders;
@@ -102,7 +103,11 @@ final class PlaceOrderFromCart
         }
 
         $placed = DB::transaction(function () use ($order, $lines, $expiresAt, $quotes, $chosen, $customerId, $orderLines, $discount) {
-            $placed = $this->orders->place($order);
+            try {
+                $placed = $this->orders->place($order);
+            } catch (TooManyUnpaidOrders $e) {
+                throw CheckoutRejected::tooManyUnpaid($e);
+            }
 
             try {
                 $this->stock->reserve(
@@ -126,7 +131,12 @@ final class PlaceOrderFromCart
             }
 
             $this->shipments->open($placed->id, $quotes, $chosen);
-            $this->cart->remove($customerId, array_map(fn (CartLine $line) => $line->variantId, $lines));
+
+            // Satu keranjang menjadi satu order: checkout bersamaan yang kalah cepat tidak menemukan barisnya lagi.
+            $removed = $this->cart->remove($customerId, array_map(fn (CartLine $line) => $line->variantId, $lines));
+            if ($removed !== count($lines)) {
+                throw CheckoutRejected::cartTaken();
+            }
 
             return $placed;
         });

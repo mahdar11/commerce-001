@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Modules\Catalog\Application\Data\CategoryData;
 use Modules\Catalog\Infrastructure\Models\Category;
+use Modules\SharedKernel\Http\TextInput;
 
 /**
  * Validasi form kategori admin, dipakai untuk tambah dan ubah. Putaran pohon diperiksa
@@ -26,8 +27,8 @@ final class CategoryRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $name = trim((string) $this->input('name'));
-        $slug = trim((string) $this->input('slug'));
+        $name = TextInput::trimmed($this->input('name'));
+        $slug = TextInput::trimmed($this->input('slug'));
 
         $this->merge([
             'name' => $name,

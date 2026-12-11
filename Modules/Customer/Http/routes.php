@@ -48,10 +48,10 @@ Route::middleware('web')->name('customer.')->group(function () {
         Route::get('account/addresses', [AddressController::class, 'index'])->name('addresses.index');
         Route::get('account/addresses/create', [AddressController::class, 'create'])->name('addresses.create');
         Route::post('account/addresses', [AddressController::class, 'store'])->middleware('throttle:30,1')->name('addresses.store');
-        Route::get('account/addresses/{address}/edit', [AddressController::class, 'edit'])->whereNumber('address')->name('addresses.edit');
-        Route::put('account/addresses/{address}', [AddressController::class, 'update'])->whereNumber('address')->name('addresses.update');
-        Route::post('account/addresses/{address}/default', [AddressController::class, 'makeDefault'])->whereNumber('address')->name('addresses.default');
-        Route::delete('account/addresses/{address}', [AddressController::class, 'destroy'])->whereNumber('address')->name('addresses.destroy');
+        Route::get('account/addresses/{address}/edit', [AddressController::class, 'edit'])->name('addresses.edit');
+        Route::put('account/addresses/{address}', [AddressController::class, 'update'])->name('addresses.update');
+        Route::post('account/addresses/{address}/default', [AddressController::class, 'makeDefault'])->name('addresses.default');
+        Route::delete('account/addresses/{address}', [AddressController::class, 'destroy'])->name('addresses.destroy');
         Route::get('account/reseller', [ResellerApplicationController::class, 'show'])->name('reseller');
         // Pengaju wajib email terverifikasi (menahan pendaftaran palsu).
         Route::post('account/reseller', [ResellerApplicationController::class, 'store'])

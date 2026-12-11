@@ -11,14 +11,16 @@ use Modules\Payment\Infrastructure\Models\PaymentWebhookLog;
 final class WebhookInbox
 {
     /**
-     * Menyimpan callback bertoken valid. Null bila (provider, event_id, status) sudah pernah diterima.
+     * Menyimpan callback bertoken valid dan mengembalikan id-nya. Null bila (provider, event_id, status)
+     * sudah selesai diproses; callback yang tersimpan tetapi belum selesai dikembalikan lagi, karena
+     * job-nya bisa saja hilang dan kiriman ulang dari Xendit adalah kesempatan mengulangnya.
      *
      * @param  array<string, mixed>  $payload
      */
     public function accept(string $provider, string $eventId, string $status, ?string $ip, array $payload): ?int
     {
         // ON CONFLICT DO NOTHING pada indeks unik parsial: callback ganda tidak diproses ulang (AC-05).
-        $stored = DB::table('payment_webhook_logs')->insertOrIgnore([
+        DB::table('payment_webhook_logs')->insertOrIgnore([
             'provider' => $provider,
             'event_id' => $eventId,
             'status' => $status,
@@ -28,13 +30,12 @@ final class WebhookInbox
             'created_at' => now(),
         ]);
 
-        if ($stored === 0) {
-            return null;
-        }
-
-        return (int) DB::table('payment_webhook_logs')
+        $id = DB::table('payment_webhook_logs')
             ->where(['provider' => $provider, 'event_id' => $eventId, 'status' => $status, 'token_valid' => true])
+            ->whereNull('processed_at')
             ->value('id');
+
+        return $id === null ? null : (int) $id;
     }
 
     /** AC-04: percobaan dengan token salah dicatat tanpa payload (isi dari pengirim tak dikenal tidak disimpan). */

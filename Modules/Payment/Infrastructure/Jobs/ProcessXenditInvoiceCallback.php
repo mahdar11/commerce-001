@@ -13,6 +13,7 @@ use Modules\Order\Domain\Contracts\Exceptions\InvalidOrderTransition;
 use Modules\Order\Domain\Contracts\OrderLifecycle;
 use Modules\Order\Domain\Contracts\PayableOrder;
 use Modules\Order\Domain\Contracts\PayableOrders;
+use Modules\Payment\Domain\Events\PaymentNeedsReview;
 use Modules\Payment\Domain\Gateway\GatewayInvoice;
 use Modules\Payment\Domain\Gateway\PaymentGateway;
 use Modules\Payment\Infrastructure\Models\Payment;
@@ -81,12 +82,34 @@ final class ProcessXenditInvoiceCallback implements ShouldQueue
             default => 'still_pending',
         };
 
+        $unconfirmed = $entry->reportsPaid() && ! $invoice->isPaid();
+        if ($unconfirmed) {
+            $log->critical('Xendit mengabarkan lunas tetapi tidak mengonfirmasi', ['order' => $order->number, 'invoice' => $payment->external_id, 'status' => $invoice->status]);
+        }
+
         $this->finish($entry, $payment->id, $result);
+
+        // Setelah callback tercatat selesai: kegagalan mengirim peringatan tidak boleh mengulang pembayaran.
+        $problem = match (true) {
+            $result === 'paid_after_close' => PaymentNeedsReview::paidAfterClose($order->number, $payment->external_id, $payment->amount),
+            $result === 'amount_mismatch' => PaymentNeedsReview::amountMismatch($order->number, $payment->external_id, $invoice->paidAmount ?? $invoice->amount),
+            $unconfirmed => PaymentNeedsReview::unconfirmed($order->number, $payment->external_id),
+            default => null,
+        };
+        if ($problem !== null) {
+            event($problem);
+        }
     }
 
     public function failed(Throwable $e): void
     {
         app(LoggerInterface::class)->critical('Callback Xendit gagal diproses', ['log_id' => $this->logId, 'reason' => $e::class]);
+
+        $entry = PaymentWebhookLog::query()->find($this->logId);
+        if ($entry !== null && $entry->processed_at === null && $entry->reportsPaid()) {
+            $number = $entry->payload['external_id'] ?? null;
+            event(PaymentNeedsReview::notProcessed(is_string($number) ? $number : '-', $entry->event_id));
+        }
     }
 
     private function paid(PaymentWebhookLog $entry, Payment $payment, PayableOrder $order, GatewayInvoice $invoice, OrderLifecycle $lifecycle, LoggerInterface $log): string

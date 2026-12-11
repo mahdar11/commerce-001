@@ -119,6 +119,21 @@ describe('checkout page', () => {
         expect(assign).not.toHaveBeenCalled();
     });
 
+    it('points to the unpaid orders when there are too many', async () => {
+        const message = 'Anda masih punya 3 pesanan yang belum dibayar. Bayar atau batalkan salah satu dulu.';
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(respond(200, quotes))
+            .mockResolvedValueOnce(respond(422, { message, code: 'TOO_MANY_UNPAID_ORDERS', errors: { orders: [message] } })));
+        render(Show, { props });
+        await screen.findByRole('radio', { name: /JNE Reguler/ });
+
+        await fireEvent.click(screen.getByRole('button', { name: 'Buat pesanan & bayar' }));
+
+        expect((await screen.findByRole('alert')).textContent).toContain(message);
+        expect(screen.getByRole('link', { name: 'Lihat pesanan saya' }).getAttribute('href')).toBe('/account/orders');
+        expect(screen.queryByRole('link', { name: 'Kembali ke keranjang' })).toBeNull();
+    });
+
     it('asks for an address first when the address book is empty', () => {
         vi.stubGlobal('fetch', vi.fn());
         render(Show, { props: { ...props, addresses: [] } });

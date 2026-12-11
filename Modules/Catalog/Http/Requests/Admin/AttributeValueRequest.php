@@ -8,6 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Catalog\Infrastructure\Models\Attribute;
 use Modules\Catalog\Infrastructure\Models\AttributeValue;
+use Modules\SharedKernel\Http\TextInput;
 
 /**
  * Tambah atau ubah nilai atribut. Kode (value) hanya dibaca saat menambah; saat mengubah
@@ -24,7 +25,7 @@ final class AttributeValueRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if ($this->isCreating()) {
-            $this->merge(['value' => mb_strtoupper(trim((string) $this->input('value')))]);
+            $this->merge(['value' => mb_strtoupper(TextInput::trimmed($this->input('value')))]);
         }
     }
 

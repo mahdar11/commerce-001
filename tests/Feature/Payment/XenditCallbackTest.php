@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
 use Modules\Customer\Infrastructure\Models\Customer;
+use Modules\Identity\Database\Seeders\AdminRbacSeeder;
 use Modules\Inventory\Infrastructure\Models\InventoryStock;
 use Modules\Inventory\Infrastructure\Models\StockMovement;
 use Modules\Inventory\Infrastructure\Models\StockReservation;
@@ -29,6 +30,7 @@ const XENDIT_CALLBACK_URL = '/api/v1/webhooks/xendit/invoice';
 
 beforeEach(function () {
     Sleep::fake();
+    $this->seed(AdminRbacSeeder::class);
     Carbon::setTestNow('2026-12-10 03:00:00');
     config([
         'shipping.driver' => 'flat',

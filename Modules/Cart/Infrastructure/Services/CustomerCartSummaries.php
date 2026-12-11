@@ -38,12 +38,14 @@ final class CustomerCartSummaries implements CustomerCart
         );
     }
 
-    public function remove(int $customerId, array $variantIds): void
+    public function remove(int $customerId, array $variantIds): int
     {
         $cart = $this->carts->find(CartOwner::customer($customerId));
 
-        if ($cart !== null && $variantIds !== []) {
-            CartItem::query()->where('cart_id', $cart->id)->whereIn('variant_id', $variantIds)->delete();
+        if ($cart === null) {
+            return 0;
         }
+
+        return (int) CartItem::query()->where('cart_id', $cart->id)->whereIn('variant_id', $variantIds)->delete();
     }
 }

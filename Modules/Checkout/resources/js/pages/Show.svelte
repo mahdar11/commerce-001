@@ -66,6 +66,7 @@
     let placing = $state(false);
     let error = $state<string | null>(null);
     let backToCart = $state(false);
+    let toOrders = $state(false);
 
     const keys = new IdempotencyKeys();
     let quoteRequest = 0;
@@ -153,6 +154,7 @@
         placing = true;
         error = null;
         backToCart = false;
+        toOrders = false;
         const result = await apiRequest<Placed & ApiError>('POST', '/api/v1/checkout', body, { 'Idempotency-Key': keys.keyFor(body) });
 
         if (result.ok) {
@@ -181,6 +183,7 @@
         } else {
             error = firstError(result.data);
             backToCart = result.status === 422 && Boolean(result.data.errors?.cart);
+            toOrders = result.status === 422 && Boolean(result.data.errors?.orders);
         }
     }
 </script>
@@ -322,6 +325,7 @@
                         <p role="alert" class="grid gap-1 rounded-md bg-red-50 px-3 py-2 text-red-800">
                             {error}
                             {#if backToCart}<Link href="/cart" class="font-medium underline underline-offset-2">Kembali ke keranjang</Link>{/if}
+                            {#if toOrders}<Link href="/account/orders" class="font-medium underline underline-offset-2">Lihat pesanan saya</Link>{/if}
                         </p>
                     {/if}
                 </div>
