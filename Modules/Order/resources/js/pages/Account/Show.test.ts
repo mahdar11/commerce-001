@@ -22,7 +22,7 @@ function order(overrides: Partial<OrderDetail> = {}): OrderDetail {
         subtotal: 150000, discount_total: 0, shipping_cost: 12000, insurance_cost: 0, grand_total: 162000, total_weight_g: 600,
         shipping_address: { recipient_name: 'Siti', phone: '0812', address_line: 'Jl. Melawai 5', district: 'Kebayoran Baru', city: 'Kota Jakarta Selatan', province: 'DKI Jakarta', postal_code: '12110' },
         notes: null, payment_expires_at: '2026-12-10T04:00:00+00:00', paid_at: null, cancelled_at: null, cancel_reason: null,
-        created_at: '2026-12-10T03:00:00+00:00', can_cancel: true, can_pay: true, complaint: null, can_complain_until: null,
+        created_at: '2026-12-10T03:00:00+00:00', can_cancel: true, can_pay: true, complaint: null, can_complain_until: null, invoice_url: null,
         shipment: { service_name: 'JNE Reguler', awb_number: null, status: 'pending', status_label: 'Menunggu resi', delivered_at: null, tracking: [] },
         items: [{ variant_id: 7, product_name: 'Gamis Katun', variant_label: 'Hitam / S', sku: 'G-HTM-S', unit_price: 150000, qty: 1, line_total: 150000 }],
         ...overrides,
@@ -69,6 +69,17 @@ describe('order detail page', () => {
         expect(normalize(screen.getByText(/Pembayaran diterima/).textContent)).toBe('Pembayaran diterima 10 Des 2026, 10.10 WIB. Pesanan sedang kami siapkan.');
         expect(screen.queryByRole('button', { name: 'Bayar sekarang' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Batalkan pesanan' })).toBeNull();
+    });
+
+    it('offers the invoice PDF only once the order is paid', () => {
+        render(Show, { props: { order: order() } });
+        expect(screen.queryByRole('link', { name: /Unduh invoice/ })).toBeNull();
+        cleanup();
+
+        render(Show, { props: { order: order({ status: 'paid', status_label: 'Dibayar', paid_at: '2026-12-10T03:10:00+00:00', can_pay: false, can_cancel: false, invoice_url: '/account/orders/01jf/invoice' }) } });
+        const link = screen.getByRole('link', { name: 'Unduh invoice (PDF)' });
+        expect(link.getAttribute('href')).toBe('/account/orders/01jf/invoice');
+        expect(link.hasAttribute('download')).toBe(true);
     });
 
     it('shows the JNE AWB once it is issued, and says it is being made right after payment', () => {

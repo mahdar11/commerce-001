@@ -47,6 +47,7 @@ final class OrderServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
         $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
         $this->loadRoutesFrom(__DIR__.'/../Http/admin.php');
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'order');
 
         if ($this->app->runningInConsole()) {
             $this->commands([ExpireUnpaidOrders::class, AutoCompleteOrders::class]);

@@ -11,9 +11,11 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Modules\Order\Domain\Events\OrderCancelled;
 use Modules\Order\Domain\Events\OrderExpired;
+use Modules\Payment\Domain\Contracts\PaymentReceipts;
 use Modules\Payment\Domain\Contracts\StartsPayments;
 use Modules\Payment\Domain\Gateway\PaymentGateway;
 use Modules\Payment\Infrastructure\Listeners\ExpireOpenInvoices;
+use Modules\Payment\Infrastructure\Services\EloquentPaymentReceipts;
 use Modules\Payment\Infrastructure\Services\InvoicePaymentStarter;
 use Modules\Payment\Infrastructure\Xendit\XenditInvoiceGateway;
 
@@ -23,6 +25,7 @@ final class PaymentServiceProvider extends ServiceProvider
     {
         $this->app->bind(PaymentGateway::class, XenditInvoiceGateway::class);
         $this->app->bind(StartsPayments::class, InvoicePaymentStarter::class);
+        $this->app->bind(PaymentReceipts::class, EloquentPaymentReceipts::class);
     }
 
     public function boot(): void

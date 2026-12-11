@@ -21,4 +21,5 @@ Route::middleware(['web', 'auth:web'])
     ->group(function () {
         Route::get('/', [AccountOrderPageController::class, 'index'])->name('index');
         Route::get('{order}', [AccountOrderPageController::class, 'show'])->whereUlid('order')->name('show');
+        Route::get('{order}/invoice', [AccountOrderPageController::class, 'invoice'])->whereUlid('order')->name('invoice');
     });

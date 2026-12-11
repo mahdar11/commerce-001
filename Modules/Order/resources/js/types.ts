@@ -82,6 +82,8 @@ export interface OrderDetail {
     complaint: OrderComplaint | null;
     /** Batas mengajukan komplain; null bila tidak bisa lagi. */
     can_complain_until: string | null;
+    /** Ada sejak order dibayar. */
+    invoice_url: string | null;
     items: OrderItem[];
 }
 
