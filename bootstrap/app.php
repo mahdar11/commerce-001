@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\ErrorPage;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -11,6 +12,7 @@ use Modules\Customer\Http\Middleware\HoldAccountPendingDeletion;
 use Modules\Identity\Http\Middleware\EndStaleAdminSession;
 use Modules\Identity\Http\Middleware\EnsureAdminTwoFactorIsConfirmed;
 use Modules\Identity\Http\Middleware\RequireAdminPermission;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -38,5 +40,5 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->respond(fn (Response $response, Throwable $e, Request $request): Response => app(ErrorPage::class)->render($response, $request));
     })->create();
