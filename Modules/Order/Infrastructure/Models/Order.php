@@ -31,6 +31,8 @@ use Modules\Order\Domain\Enums\OrderStatus;
  * @property string|null $cancel_reason
  * @property Carbon|null $delivered_at
  * @property Carbon|null $completed_at
+ * @property Carbon|null $archived_at akun pembelinya dihapus (NFR-10)
+ * @property Carbon|null $personal_data_erased_at
  * @property Carbon $created_at
  */
 final class Order extends Model
@@ -62,6 +64,8 @@ final class Order extends Model
             'cancelled_at' => 'datetime',
             'delivered_at' => 'datetime',
             'completed_at' => 'datetime',
+            'archived_at' => 'datetime',
+            'personal_data_erased_at' => 'datetime',
         ];
     }
 

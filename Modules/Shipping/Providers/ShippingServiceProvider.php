@@ -16,6 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 use Modules\Order\Domain\Events\OrderPaid;
+use Modules\Order\Domain\Events\OrderPersonalDataErased;
 use Modules\Shipping\Console\ImportShippingLocations;
 use Modules\Shipping\Console\SyncShipmentTracking;
 use Modules\Shipping\Domain\Contracts\Exceptions\ShippingUnavailable;
@@ -28,6 +29,7 @@ use Modules\Shipping\Domain\Exceptions\QuoteRejected;
 use Modules\Shipping\Infrastructure\Couriers\FlatRateProvider;
 use Modules\Shipping\Infrastructure\Couriers\JneProvider;
 use Modules\Shipping\Infrastructure\Jobs\SyncJneTrackingJob;
+use Modules\Shipping\Infrastructure\Listeners\EraseShipmentPersonalData;
 use Modules\Shipping\Infrastructure\Listeners\QueueAwbWhenOrderPaid;
 use Modules\Shipping\Infrastructure\Services\EloquentShipments;
 use Modules\Shipping\Infrastructure\Services\EloquentShippingLocations;
@@ -73,6 +75,7 @@ final class ShippingServiceProvider extends ServiceProvider
         }
 
         Event::listen(OrderPaid::class, QueueAwbWhenOrderPaid::class);
+        Event::listen(OrderPersonalDataErased::class, EraseShipmentPersonalData::class);
 
         // Pencarian dipanggil saat pembeli mengetik (debounce di frontend).
         RateLimiter::for('locations', fn (Request $request) => Limit::perMinute(60)->by(

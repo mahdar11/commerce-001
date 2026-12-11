@@ -46,21 +46,24 @@ final class AdminOrderController
         ]);
         $status = $filters['status'] ?? null;
         $search = trim((string) ($filters['q'] ?? ''));
+        $canViewArchive = $this->can($request, 'orders.archive');
+        abort_if($status === AdminOrderQuery::ARCHIVED && ! $canViewArchive, 403);
 
         return Inertia::render('Order/Admin/Orders/Index', [
             'filters' => ['status' => $status, 'q' => $search],
             'orders' => $this->query->paginate($status, $search),
             'counts' => $this->query->counts(),
-            'can_print_labels' => ($admin = $request->user('admin')) instanceof Authorizable && $admin->can('shipping.label'),
+            'can_print_labels' => $this->can($request, 'shipping.label'),
+            'can_view_archive' => $canViewArchive,
         ]);
     }
 
     public function show(Request $request, string $order): Response
     {
-        $model = $this->find($order);
+        $model = $this->find($request, $order);
         $detail = $this->query->detail($model);
         $hasAwb = ($detail['shipment']['awb_number'] ?? null) !== null;
-        $can = fn (string $permission): bool => ($admin = $request->user('admin')) instanceof Authorizable && $admin->can($permission);
+        $can = fn (string $permission): bool => $this->can($request, $permission);
 
         return Inertia::render('Order/Admin/Orders/Show', [
             'order' => $detail,
@@ -76,9 +79,9 @@ final class AdminOrderController
     }
 
     /** Label A6 satu pesanan (FSD §6), dibuka di tab baru untuk dicetak. */
-    public function label(string $order): HttpResponse|RedirectResponse
+    public function label(Request $request, string $order): HttpResponse|RedirectResponse
     {
-        $model = $this->find($order);
+        $model = $this->find($request, $order);
 
         try {
             return $this->pdfResponse($this->labels->pdf([$model->id]));
@@ -99,35 +102,35 @@ final class AdminOrderController
 
     public function process(Request $request, string $order): RedirectResponse
     {
-        $model = $this->find($order);
+        $model = $this->find($request, $order);
 
         return $this->attempt(fn () => $this->actions->process($model, $this->adminId($request)), "Pesanan {$model->order_number} sedang diproses.");
     }
 
     public function ship(Request $request, string $order): RedirectResponse
     {
-        $model = $this->find($order);
+        $model = $this->find($request, $order);
 
         return $this->attempt(fn () => $this->actions->ship($model, $this->adminId($request)), "Pesanan {$model->order_number} ditandai sudah diserahkan ke JNE.");
     }
 
     public function assignAwb(ManualAwbRequest $request, string $order): RedirectResponse
     {
-        $model = $this->find($order);
+        $model = $this->find($request, $order);
 
         return $this->attempt(fn () => $this->actions->assignAwb($model, $request->awbNumber()), 'Nomor resi disimpan.');
     }
 
     public function complete(CompleteOrderRequest $request, string $order): RedirectResponse
     {
-        $model = $this->find($order);
+        $model = $this->find($request, $order);
 
         return $this->attempt(fn () => $this->actions->complete($model, $this->adminId($request), $request->note()), "Pesanan {$model->order_number} selesai.");
     }
 
     public function cancel(CancelOrderRequest $request, string $order): RedirectResponse
     {
-        $model = $this->find($order);
+        $model = $this->find($request, $order);
 
         return $this->attempt(fn () => $this->actions->cancel($model, $this->adminId($request), $request->reason()), "Pesanan {$model->order_number} dibatalkan.");
     }
@@ -153,9 +156,17 @@ final class AdminOrderController
         ]);
     }
 
-    private function find(string $ulid): Order
+    /** Pesanan arsip dijawab 404 untuk admin tanpa izin, sama seperti pesanan yang tidak ada. */
+    private function find(Request $request, string $ulid): Order
     {
-        return $this->query->find($ulid) ?? abort(404);
+        return $this->query->find($ulid, $this->can($request, 'orders.archive')) ?? abort(404);
+    }
+
+    private function can(Request $request, string $permission): bool
+    {
+        $admin = $request->user('admin');
+
+        return $admin instanceof Authorizable && $admin->can($permission);
     }
 
     private function adminId(Request $request): int

@@ -16,6 +16,8 @@ enum AdminPermission: string
     case OrdersView = 'orders.view';
     case OrdersProcess = 'orders.process';
     case OrdersCancel = 'orders.cancel';
+    /** Pesanan milik akun yang sudah dihapus (NFR-10). */
+    case OrdersArchive = 'orders.archive';
     case ShippingLabel = 'shipping.label';
     case ShippingManualAwb = 'shipping.manual_awb';
     case VouchersManage = 'vouchers.manage';

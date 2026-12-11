@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Customer\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Http\Request;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\Customer\Console\DeleteScheduledAccounts;
 use Modules\Customer\Domain\Contracts\AccountDeletionBlocker;
 use Modules\Customer\Domain\Contracts\CustomerAddresses;
 use Modules\Customer\Domain\Contracts\CustomerProfiles;
@@ -42,6 +44,14 @@ final class CustomerServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
         $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
         $this->loadRoutesFrom(__DIR__.'/../Http/admin.php');
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([DeleteScheduledAccounts::class]);
+
+            $this->app->booted(function (): void {
+                $this->app->make(Schedule::class)->command('customers:delete-scheduled')->hourly()->withoutOverlapping();
+            });
+        }
 
         $this->callAfterResolving(ExceptionHandler::class, function (ExceptionHandler $handler): void {
             if ($handler instanceof Handler) {

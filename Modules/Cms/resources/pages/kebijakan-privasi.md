@@ -41,8 +41,10 @@ Kami tidak menjual data pribadi Anda.
 
 ## Berapa lama data disimpan
 
-- Data akun disimpan selama akun aktif, lalu dihapus atau dianonimkan saat Anda menghapus akun.
-- Data pesanan dan pembayaran, termasuk nama penerima dan alamat kirimnya, disimpan tanpa batas waktu untuk keperluan pembukuan dan penyelesaian sengketa, juga setelah akun dihapus.
+- Data akun disimpan selama akun aktif. Bila Anda menghapus akun, akun langsung dinonaktifkan dan Anda punya waktu 3 hari untuk membatalkan. Setelah itu data akun dihapus atau dianonimkan secara permanen.
+- Pesanan yang pernah dibayar, termasuk nama penerima, nomor telepon, dan alamat kirimnya, tetap disimpan setelah akun dihapus selama 10 tahun sejak akhir tahun pembayarannya, karena diwajibkan peraturan perpajakan. Selama itu aksesnya dibatasi. Setelahnya, data pribadi di dalamnya dihapus.
+- Data pribadi di pesanan yang tidak pernah dibayar dihapus bersama akun Anda.
+- Salinan cadangan (backup) yang masih memuat data yang dihapus hilang dengan sendirinya dalam [ISI: lama penyimpanan backup, mis. 14 hari].
 
 ## Keamanan
 
@@ -55,7 +57,7 @@ Sesuai UU PDP, Anda berhak:
 - mendapat informasi tentang pemrosesan data Anda;
 - mengakses dan mendapat salinan data Anda;
 - memperbaiki data yang keliru (sebagian besar bisa langsung di halaman Akun dan Alamat);
-- menghapus akun dan data Anda sendiri lewat menu **Akun → Hapus akun**, kecuali data yang wajib kami simpan menurut hukum;
+- menghapus akun dan data Anda sendiri lewat menu **Akun → Hapus akun**, kecuali data pesanan yang wajib kami simpan menurut hukum;
 - menarik persetujuan.
 
 Kirim permintaan ke [ISI: email kontak privasi]. Kami akan menanggapinya dalam [ISI: jangka waktu tanggapan].

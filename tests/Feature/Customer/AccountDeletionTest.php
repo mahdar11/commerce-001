@@ -19,6 +19,7 @@ use Modules\Customer\Infrastructure\Models\CustomerAddress;
 use Modules\Customer\Infrastructure\Models\ResellerApplication;
 use Modules\Customer\Infrastructure\Models\WishlistItem;
 use Modules\Customer\Infrastructure\Notifications\AccountDeleted;
+use Modules\Customer\Infrastructure\Notifications\AccountDeletionScheduled;
 use Modules\Customer\Infrastructure\Notifications\ConfirmAccountDeletion;
 use Modules\Identity\Database\Seeders\AdminRbacSeeder;
 use Modules\Identity\Domain\Enums\AdminRole;
@@ -49,6 +50,23 @@ afterEach(fn () => Carbon::setTestNow());
 function deletionLink(Customer $customer): string
 {
     return (string) (new ConfirmAccountDeletion)->toMail($customer)->actionUrl;
+}
+
+/** Pembeli menekan tombol hapus, lalu masa tunggu 3 hari lewat. */
+function deleteAfterGrace(Customer $customer): void
+{
+    test()->actingAs($customer, 'web')->delete(deletionLink($customer))->assertRedirect('/login')->assertSessionHasNoErrors();
+    test()->travel(3)->days();
+    test()->artisan('customers:delete-scheduled')->assertSuccessful();
+}
+
+/** Akun yang sedang dalam masa tunggu. */
+function pendingDeletion(string $at = '2026-12-13 03:00:00'): Customer
+{
+    $customer = Customer::factory()->create(['email' => 'siti@example.test']);
+    $customer->forceFill(['deletion_scheduled_at' => $at])->save();
+
+    return $customer->refresh();
 }
 
 describe('asking to delete the account (NFR-10, UU PDP)', function () {
@@ -110,7 +128,25 @@ describe('confirming from the email', function () {
         expect($customer->refresh()->trashed())->toBeFalse();
     });
 
-    it('removes the personal data, signs out, and confirms by email', function () {
+    it('deactivates the account for three days instead of deleting it right away', function () {
+        [$customer, $address] = buyerWithAddress(Customer::factory()->create(['name' => 'Siti Aminah', 'email' => 'siti@example.test']));
+
+        $this->actingAs($customer, 'web')->delete(deletionLink($customer))
+            ->assertRedirect('/login')
+            ->assertSessionHas('flash.success', 'Akun Anda dinonaktifkan dan akan dihapus pada 13 Desember 2026 pukul 10.00 WIB. Masuk sebelum itu bila ingin membatalkan.');
+
+        expect(Auth::guard('web')->check())->toBeFalse()
+            ->and($customer->refresh()->deletion_scheduled_at?->toIso8601String())->toBe('2026-12-13T03:00:00+00:00')
+            ->and($customer->name)->toBe('Siti Aminah')
+            ->and($address->refresh()->exists)->toBeTrue()
+            ->and(new AccountDeletionScheduled)->toBeInstanceOf(ShouldQueue::class);
+        Notification::assertSentTo($customer, AccountDeletionScheduled::class, fn (AccountDeletionScheduled $n) => str_contains(
+            implode(' ', $n->toMail($customer)->introLines), '13 Desember 2026 pukul 10.00 WIB',
+        ) && $n->toMail($customer)->actionUrl === route('customer.login'));
+        Notification::assertNothingSentTo(new AnonymousNotifiable);
+    });
+
+    it('removes the personal data after three days and confirms by email', function () {
         [$customer] = buyerWithAddress(Customer::factory()->create([
             'name' => 'Siti Aminah', 'email' => 'siti@example.test', 'phone' => '081234567890', 'password' => 'rahasia-123',
         ]));
@@ -121,9 +157,7 @@ describe('confirming from the email', function () {
         ResellerApplication::factory()->for($customer)->create();
         DB::table('password_reset_tokens')->insert(['email' => 'siti@example.test', 'token' => 'x', 'created_at' => now()]);
 
-        $this->actingAs($customer, 'web')->delete(deletionLink($customer))
-            ->assertRedirect('/login')
-            ->assertSessionHas('flash.success', 'Akun Anda sudah dihapus.');
+        deleteAfterGrace($customer);
 
         expect(Auth::guard('web')->check())->toBeFalse()
             ->and(Customer::query()->find($customer->id))->toBeNull()
@@ -149,7 +183,7 @@ describe('confirming from the email', function () {
         Order::query()->whereKey($order->id)->update(['status' => OrderStatus::Completed->value]);
         $customer = Customer::findOrFail($order->customer_id);
 
-        $this->actingAs($customer, 'web')->delete(deletionLink($customer))->assertRedirect('/login');
+        deleteAfterGrace($customer);
 
         expect($order->refresh()->customer_id)->toBe($customer->id)
             ->and($order->shipping_address)->not->toBeEmpty()
@@ -162,7 +196,7 @@ describe('confirming from the email', function () {
 
     it('lets the same email register again as a fresh account', function () {
         $customer = Customer::factory()->create(['email' => 'siti@example.test']);
-        $this->actingAs($customer, 'web')->delete(deletionLink($customer));
+        deleteAfterGrace($customer);
 
         $this->post('/register', [
             'name' => 'Siti', 'email' => 'siti@example.test', 'password' => 'rahasia-123', 'password_confirmation' => 'rahasia-123',
@@ -179,7 +213,7 @@ describe('confirming from the email', function () {
         $response = $this->actingAs($customer, 'web')->delete(deletionLink($customer));
 
         $blocked ? $response->assertSessionHasErrors(['account' => ONGOING_ORDER]) : $response->assertSessionHasNoErrors();
-        expect(Customer::withTrashed()->find($customer->id)?->trashed())->toBe(! $blocked);
+        expect($customer->refresh()->deletion_scheduled_at !== null)->toBe(! $blocked);
     })->with([
         'pending payment' => [OrderStatus::PendingPayment, true],
         'paid' => [OrderStatus::Paid, true],
@@ -236,12 +270,107 @@ describe('the confirmation link (T2, T9)', function () {
     });
 });
 
+describe('the three days before deletion', function () {
+    it('only offers to cancel or sign out, on every page', function (string $path) {
+        $this->actingAs(pendingDeletion(), 'web')->get($path)->assertRedirect('/account/deletion');
+    })->with(['/', '/cart', '/search', '/login', '/account', '/account/orders', '/account/addresses', '/account/delete']);
+
+    it('refuses API calls and writes too', function () {
+        $variant = sellableVariant();
+        $customer = pendingDeletion();
+
+        $this->actingAs($customer, 'web')->postJson('/api/v1/cart/items', ['variant_id' => $variant->id, 'qty' => 1])
+            ->assertForbidden()->assertJson(['message' => 'Akun ini sedang menunggu dihapus.']);
+        $this->actingAs($customer, 'web')->post('/account/delete')->assertRedirect('/account/deletion');
+        expect(DB::table('cart_items')->count())->toBe(0);
+    });
+
+    it('shows when the account will be deleted', function () {
+        $this->actingAs(pendingDeletion(), 'web')->get('/account/deletion')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Customer/Account/DeletionPending')
+                ->where('email', 'siti@example.test')
+                ->where('scheduled_at', '2026-12-13T03:00:00+00:00'));
+
+        $this->actingAs(Customer::factory()->create(), 'web')->get('/account/deletion')->assertRedirect('/account');
+    });
+
+    it('lets the buyer sign in and cancel, and the account works as before', function () {
+        $customer = pendingDeletion();
+        $customer->update(['password' => 'rahasia-123']);
+        $this->post('/login', ['email' => 'siti@example.test', 'password' => 'rahasia-123'])->assertSessionHasNoErrors();
+
+        $this->post('/account/deletion/cancel')
+            ->assertRedirect('/account')
+            ->assertSessionHas('flash.success', 'Penghapusan dibatalkan. Akun Anda aktif kembali.');
+        expect($customer->refresh()->deletion_scheduled_at)->toBeNull();
+
+        $this->actingAs($customer, 'web')->get('/account')->assertOk();
+        $this->travel(4)->days();
+        $this->artisan('customers:delete-scheduled')->assertSuccessful();
+        expect($customer->refresh()->trashed())->toBeFalse();
+    });
+
+    it('lets the buyer sign out', function () {
+        $this->actingAs(pendingDeletion(), 'web')->post('/logout')->assertRedirect('/');
+        expect(Auth::guard('web')->check())->toBeFalse();
+    });
+
+    it('needs a login to cancel, and only cancels its own account', function () {
+        $customer = pendingDeletion();
+        $this->post('/account/deletion/cancel')->assertRedirect('/login');
+        $this->actingAs(Customer::factory()->create(), 'web')->post('/account/deletion/cancel')->assertRedirect('/account');
+
+        expect($customer->refresh()->deletion_scheduled_at)->not->toBeNull();
+    });
+
+    it('does not get in the way of the admin panel in the same browser', function () {
+        $this->seed(AdminRbacSeeder::class);
+        $admin = AdminUser::factory()->withRole(AdminRole::SuperAdmin)->withTwoFactorConfirmed()->create();
+
+        $this->actingAs(pendingDeletion(), 'web')->actingAs($admin, 'admin')->get('/admin')->assertOk();
+    });
+
+    it('deletes only once the three days are over', function (string $now, bool $deleted) {
+        $customer = pendingDeletion();
+        Carbon::setTestNow($now);
+        $this->artisan('customers:delete-scheduled')->assertSuccessful();
+
+        expect(Customer::withTrashed()->find($customer->id)?->trashed())->toBe($deleted);
+    })->with([
+        'a second early' => ['2026-12-13 02:59:59', false],
+        'on time' => ['2026-12-13 03:00:00', true],
+    ]);
+
+    it('waits when an order still needs handling, without holding up other accounts', function () {
+        $order = deliveredOrder('budi@example.test');
+        Customer::whereKey($order->customer_id)->update(['deletion_scheduled_at' => '2026-12-12 00:00:00']);
+        $other = pendingDeletion();
+        Carbon::setTestNow('2026-12-14 03:00:00');
+
+        $this->artisan('customers:delete-scheduled')->assertSuccessful();
+        expect(Customer::find($order->customer_id))->not->toBeNull()
+            ->and(Customer::find($other->id))->toBeNull();
+
+        Order::query()->whereKey($order->id)->update(['status' => OrderStatus::Completed->value]);
+        $this->artisan('customers:delete-scheduled')->assertSuccessful();
+        expect(Customer::find($order->customer_id))->toBeNull();
+    });
+
+    it('runs every hour', function () {
+        $this->artisan('schedule:list')->expectsOutputToContain('customers:delete-scheduled');
+    });
+});
+
 it('ends sessions on other devices and keeps an admin session in this browser', function () {
     $this->seed(AdminRbacSeeder::class);
     $customer = Customer::factory()->create();
     $admin = AdminUser::factory()->withRole(AdminRole::SuperAdmin)->withTwoFactorConfirmed()->create();
 
     $this->actingAs($admin, 'admin')->actingAs($customer, 'web')->delete(deletionLink($customer));
+    $this->travel(3)->days();
+    $this->artisan('customers:delete-scheduled');
 
     // Provider tidak lagi menemukan pembeli ini, jadi sesi mana pun miliknya dianggap tamu.
     expect(Auth::guard('web')->getProvider()->retrieveById($customer->id))->toBeNull()

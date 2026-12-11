@@ -26,9 +26,10 @@
         orders: { data: Row[]; total: number; current_page: number; last_page: number; prev_page_url: string | null; next_page_url: string | null };
         counts: Record<string, number>;
         can_print_labels: boolean;
+        can_view_archive?: boolean;
     }
 
-    let { filters, orders, counts, can_print_labels }: Props = $props();
+    let { filters, orders, counts, can_print_labels, can_view_archive = false }: Props = $props();
 
     const MAX_LABELS = 50;
     let selected = $state<string[]>([]);
@@ -52,7 +53,7 @@
     let search = $state(filters.q);
 
     // Urutan kerja gudang: perlu diproses dulu, lalu resi gagal, diproses, dikirim.
-    const tabs: { status: string | null; label: string }[] = [
+    let tabs = $derived<{ status: string | null; label: string }[]>([
         { status: 'paid', label: 'Perlu diproses' },
         { status: 'awb_failed', label: 'Resi gagal' },
         { status: 'complaint', label: 'Komplain' },
@@ -65,7 +66,9 @@
         { status: 'cancelled', label: 'Dibatalkan' },
         { status: 'expired', label: 'Kedaluwarsa' },
         { status: null, label: 'Semua' },
-    ];
+        // Pesanan milik akun yang sudah dihapus.
+        ...(can_view_archive ? [{ status: 'archived', label: 'Arsip' }] : []),
+    ]);
 
     function href(status: string | null, q: string): string {
         const parts = [status ? `status=${encodeURIComponent(status)}` : '', q ? `q=${encodeURIComponent(q)}` : ''].filter(Boolean);

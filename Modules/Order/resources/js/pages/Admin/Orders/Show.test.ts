@@ -38,6 +38,15 @@ describe('admin order detail', () => {
         vi.unstubAllGlobals();
     });
 
+    it('says when the buyer deleted the account and until when the data is kept', () => {
+        render(Show, { props: { order: { ...order, customer: null, archive: { erase_on: '2037-01-01', erased: false } }, actions: none } });
+        expect(screen.getByText(/dihapus otomatis mulai 1 Januari 2037/)).toBeTruthy();
+        cleanup();
+
+        render(Show, { props: { order: { ...order, customer: null, archive: { erase_on: '2037-01-01', erased: true } }, actions: none } });
+        expect(screen.getByText(/data pribadinya sudah dihapus/)).toBeTruthy();
+    });
+
     it('shows the AWB failure and lets the admin enter the AWB by hand', async () => {
         render(Show, { props: { order, actions: { ...none, process: true, manual_awb: true } } });
 

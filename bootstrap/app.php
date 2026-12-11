@@ -5,6 +5,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Modules\Customer\Http\Middleware\HoldAccountPendingDeletion;
 use Modules\Identity\Http\Middleware\EnsureAdminTwoFactorIsConfirmed;
 use Modules\Identity\Http\Middleware\RequireAdminPermission;
 
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             HandleInertiaRequests::class,
+            HoldAccountPendingDeletion::class,
         ]);
 
         // Admin dan pembeli punya halaman login sendiri; route login bernama "login" milik Fortify (admin).

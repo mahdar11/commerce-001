@@ -126,7 +126,7 @@ Setiap modul di bawah menjadi satu modul Laravel (`Modules/<Nama>`). Kode FR dip
 | NFR-07 | Skalabilitas | Stateless app server; Redis untuk cache, session, queue; siap scale horizontal |
 | NFR-08 | Kualitas kode | Coverage ≥ 80% untuk Domain/Application layer; PHPStan level 8 (Larastan); Pint; ESLint + svelte-check |
 | NFR-09 | Observabilitas | Log terstruktur JSON, error tracking (Sentry), metrik queue (Horizon), health check endpoint |
-| NFR-10 | Privasi | Kepatuhan UU PDP No. 27/2022: persetujuan, hak hapus akun, data pribadi tidak tampil di log |
+| NFR-10 | Privasi | Kepatuhan UU PDP No. 27/2022: persetujuan, hak hapus akun (masa tunggu 3 hari, pesanan yang pernah dibayar disimpan 10 tahun), data pribadi tidak tampil di log |
 | NFR-11 | Aksesibilitas | WCAG 2.1 AA untuk storefront (kontras, label form, navigasi keyboard) |
 | NFR-12 | Backup | Backup PostgreSQL harian + PITR (WAL), retensi 14 hari, uji restore bulanan |
 

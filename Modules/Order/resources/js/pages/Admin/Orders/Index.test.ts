@@ -67,4 +67,13 @@ describe('admin order list: bulk labels', () => {
         expect(screen.queryByRole('checkbox')).toBeNull();
         expect(screen.queryByRole('button', { name: /Cetak label/ })).toBeNull();
     });
+
+    it('offers the archive of deleted accounts only to admins who may see it', () => {
+        render(Index, { props });
+        expect(screen.queryByRole('link', { name: 'Arsip' })).toBeNull();
+        cleanup();
+
+        render(Index, { props: { ...props, can_view_archive: true } });
+        expect(screen.getByRole('link', { name: 'Arsip' }).getAttribute('href')).toBe('/admin/orders?status=archived');
+    });
 });

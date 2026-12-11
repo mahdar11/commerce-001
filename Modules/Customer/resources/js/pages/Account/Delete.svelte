@@ -31,9 +31,10 @@
     {/if}
 
     <ul class="grid list-disc gap-2 pl-5 text-sm text-neutral-800">
-        <li>Nama, email, nomor HP, alamat, wishlist, dan keranjang Anda dihapus. Ini tidak bisa dibatalkan.</li>
+        <li>Akun langsung nonaktif. Anda punya 3 hari untuk masuk lagi dan membatalkan.</li>
+        <li>Setelah 3 hari, nama, email, nomor HP, alamat, wishlist, dan keranjang Anda dihapus permanen.</li>
         <li>Harga dan pengajuan reseller ikut hilang.</li>
-        <li>Catatan pesanan lama tetap kami simpan tanpa batas waktu, termasuk nama penerima dan alamat kirimnya, untuk pembukuan. Simpan dulu invoice yang Anda perlukan.</li>
+        <li>Catatan pesanan yang pernah dibayar tetap kami simpan 10 tahun untuk pembukuan, lalu nama, telepon, dan alamat di dalamnya dihapus. Simpan dulu invoice yang Anda perlukan.</li>
     </ul>
 
     {#if blockers.length > 0}

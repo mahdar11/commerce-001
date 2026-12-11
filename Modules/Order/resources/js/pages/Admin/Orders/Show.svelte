@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
-    import { formatDateTime } from '@/lib/datetime';
+    import { formatDate, formatDateTime } from '@/lib/datetime';
     import { formatRupiah } from '@/lib/money';
     import TrackingTimeline from '../../../components/TrackingTimeline.svelte';
     import { statusTone, type OrderComplaint, type OrderDetail, type TrackingRow } from '../../../types';
@@ -33,6 +33,8 @@
             shipment: AdminShipment | null;
             history: HistoryRow[];
             complaint: (OrderComplaint & { resolved_by: string | null }) | null;
+            /** Akun pembelinya sudah dihapus; null = pesanan biasa. */
+            archive?: { erase_on: string; erased: boolean } | null;
             /** Pesanan diterima tanpa komplain selesai sendiri pada waktu ini. */
             auto_complete_at: string | null;
         };
@@ -101,6 +103,14 @@
         <span class="rounded-full border px-3 py-1 font-medium {statusTone(order.status)}">{order.status_label}</span>
         <span class="text-neutral-600">Dibuat {formatDateTime(order.created_at)}</span>
     </div>
+
+    {#if order.archive}
+        <p class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            {order.archive.erased
+                ? 'Akun pembeli sudah dihapus dan data pribadinya sudah dihapus dari pesanan ini.'
+                : `Akun pembeli sudah dihapus. Data pribadi di pesanan ini hanya disimpan untuk pembukuan dan dihapus otomatis mulai ${formatDate(order.archive.erase_on)}.`}
+        </p>
+    {/if}
 
     {#if errors.order}
         <p role="alert" class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{errors.order}</p>

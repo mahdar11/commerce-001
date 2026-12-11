@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Modules\Customer\Domain\Contracts\AccountDeletionBlocker;
+use Modules\Customer\Domain\Events\CustomerDeleted;
 use Modules\Order\Console\AutoCompleteOrders;
+use Modules\Order\Console\EraseExpiredPersonalData;
 use Modules\Order\Console\ExpireUnpaidOrders;
 use Modules\Order\Domain\Contracts\OrderLifecycle;
 use Modules\Order\Domain\Contracts\OrderSummaries;
@@ -22,6 +24,7 @@ use Modules\Order\Domain\Contracts\SalesFigures;
 use Modules\Order\Domain\Contracts\SalesRanking;
 use Modules\Order\Domain\Contracts\ShippableOrders;
 use Modules\Order\Infrastructure\Listeners\ApplyDeliveryOutcome;
+use Modules\Order\Infrastructure\Listeners\ArchiveOrdersOfDeletedCustomer;
 use Modules\Order\Infrastructure\Queries\AdminOrderWorkload;
 use Modules\Order\Infrastructure\Queries\EloquentSalesFigures;
 use Modules\Order\Infrastructure\Services\EloquentOrderSummaries;
@@ -52,6 +55,7 @@ final class OrderServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen([ShipmentDelivered::class, ShipmentDeliveryFailed::class], ApplyDeliveryOutcome::class);
+        Event::listen(CustomerDeleted::class, ArchiveOrdersOfDeletedCustomer::class);
 
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
         $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
@@ -59,13 +63,14 @@ final class OrderServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'order');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpireUnpaidOrders::class, AutoCompleteOrders::class]);
+            $this->commands([ExpireUnpaidOrders::class, AutoCompleteOrders::class, EraseExpiredPersonalData::class]);
 
             $this->app->booted(function (): void {
                 $schedule = $this->app->make(Schedule::class);
                 $schedule->command('orders:expire-unpaid')->everyMinute()->withoutOverlapping();
                 // FSD §11: harian 01:00 WIB.
                 $schedule->command('orders:auto-complete')->dailyAt('01:00')->timezone('Asia/Jakarta')->withoutOverlapping();
+                $schedule->command('orders:erase-expired-personal-data')->dailyAt('02:00')->timezone('Asia/Jakarta')->withoutOverlapping();
             });
         }
 
