@@ -88,6 +88,8 @@ Keranjang hanya menyimpan `variant_id` + `qty`; semua harga dihitung ulang dari 
 3. Pilih layanan JNE: sistem memanggil modul Shipping → daftar layanan + ongkir + estimasi hari.
 4. Voucher (opsional): validasi masa berlaku, kuota global & per user, minimal belanja, kategori berlaku. Bila voucher dibatasi kategori, potongan dan minimal belanja hanya menghitung barang dari kategori itu beserta subkategorinya. Kuota kembali bila order kedaluwarsa atau dibatalkan sebelum dibayar.
 5. Konfirmasi → `POST /checkout` dengan `Idempotency-Key` → order dibuat (status `pending_payment`), stok direservasi, transaksi payment dibuat → pembeli diarahkan ke halaman bayar.
+   - Satu isi keranjang hanya menjadi satu order; checkout lain yang bersamaan ditolak 422 `CART_CHANGED`.
+   - Paling banyak 3 order belum dibayar per pembeli; selebihnya ditolak 422 `TOO_MANY_UNPAID_ORDERS`.
 
 **Rumus total (dihitung di server, modul Checkout)**
 
@@ -124,7 +126,9 @@ Modul Payment mendefinisikan `PaymentGateway` (interface) dengan implementasi `X
 | Verifikasi | Xendit tidak menandatangani payload (tanpa HMAC); header `x-callback-token` dibandingkan dengan token dashboard memakai `hash_equals`. Token salah/kosong → 403 |
 | Validasi isi | `external_id` harus cocok dengan order milik sistem, `paid_amount` = `grand_total`, `id` = invoice yang tersimpan |
 | Konfirmasi ulang | Setelah token valid, panggil `GET /v2/invoices/{id}` untuk memastikan status sebelum mengubah order |
-| Idempotensi | Simpan payload di `payment_webhook_logs` dengan unik (`provider`, `event_id` = invoice id, `status`); callback duplikat dibalas 200 tanpa diproses ulang |
+| Idempotensi | Simpan payload di `payment_webhook_logs` dengan unik (`provider`, `event_id` = invoice id, `status`); callback yang sudah selesai diproses dibalas 200 tanpa diproses ulang; yang belum selesai diproses lagi |
+| Callback tertunda | Callback sah yang job-nya hilang atau gagal dicoba lagi tiap 5 menit selama 3 hari (`payments:retry-callbacks`). Selama kabar `PAID` belum selesai diproses, order baru ditutup 25 menit setelah batas bayar |
+| Perlu dicek admin | Dibayar setelah order ditutup, jumlah berbeda, tidak dikonfirmasi Xendit, atau gagal diproses → email ke admin pemroses order; uang dikembalikan manual lewat dashboard Xendit |
 | Pembatalan | Pembeli membatalkan / scheduler `ExpireUnpaidOrders` → panggil API expire invoice agar link bayar mati |
 
 **Pemetaan status**
@@ -239,6 +243,8 @@ Semua pekerjaan yang memanggil layanan luar atau mengirim email berjalan di queu
 | Jadwal (scheduler) | Frekuensi |
 | --- | --- |
 | `ExpireUnpaidOrders` (lepas reservasi stok) | Tiap 5 menit |
+| `payments:retry-callbacks` (callback Xendit yang belum selesai) | Tiap 5 menit |
+| `payments:prune-callbacks` (callback bertoken salah > 90 hari) | Harian |
 | `SyncJneTrackingJob` | Tiap 2 jam |
 | `AutoCompleteOrders` | Harian 01:00 WIB |
 | `customers:delete-scheduled` (hapus akun yang masa tunggunya habis) | Tiap jam |
@@ -283,7 +289,7 @@ Halaman storefront dan admin adalah route web Inertia (render Svelte); interaksi
 | GET/PATCH | /admin/resellers | Customer | Admin + permission | Setujui, tolak, atau cabut status reseller |
 | CRUD | /admin/products/{id}/group-prices | Catalog | Admin + permission | Harga reseller per varian dan tier jumlah |
 
-Rate limit: login 5/menit per IP+email, checkout 10/menit per user, quotes 30/menit per user, API publik 120/menit per IP.
+Rate limit: login 5/menit per IP+email dan 60/menit per IP (admin 20/menit per IP), checkout 10/menit per user, quotes 30/menit per user, API publik 120/menit per IP.
 
 ## 11. Acceptance Criteria Utama
 
