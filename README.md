@@ -233,6 +233,14 @@ Beranda menampilkan kategori, produk terbaru, dan terlaris (unit terjual 90 hari
 - Filter dan urutan harga memakai harga retail. Harga di kartu produk tetap mengikuti akun yang login, jadi reseller melihat harga reseller.
 - Menu kategori di header disimpan di cache dan diperbarui setiap kali kategori diubah di admin.
 
+### Halaman informasi (kebijakan privasi, S&K)
+
+Modul `Cms` menyimpan halaman statis di tabel `pages` (FR-16). Admin dengan izin `cms.manage` (Super Admin, Admin Katalog) mengelolanya di `/admin/pages` (menu **Halaman**). Halaman yang tayang ada di `/info/{slug}` dan muncul di footer toko.
+
+- Isi ditulis dalam Markdown. HTML mentah dibuang dan tautan `javascript:` tidak dibuat saat dirender (T7).
+- **Kebijakan Privasi** (`/info/kebijakan-privasi`) dan **Syarat & Ketentuan** (`/info/syarat-ketentuan`) sudah dibuat sebagai **draf** oleh migrasi. Isinya disesuaikan dengan cara kerja toko ini (Xendit, JNE, Google, komplain 3 hari). Bagian yang harus diisi pemilik toko ditandai `[ISI: …]`, dan halaman tidak bisa ditayangkan sebelum semua penanda itu diganti. Minta tinjauan konsultan hukum sebelum menayangkannya.
+- Kedua halaman itu tidak bisa dihapus dan slug-nya tetap, karena dipakai di form daftar ("Dengan mendaftar, Anda menyetujui …") dan di pengaturan OAuth consent screen Google.
+
 ### Brand
 
 Brand bersifat opsional per produk (FR-04). Admin dengan izin `catalog.manage` mengelolanya di `/admin/brands` (menu **Brand**): nama, slug, dan logo. Logo diperiksa seperti foto produk lalu disimpan sebagai WebP maksimal 400 px. Brand yang masih dipakai produk tidak bisa dihapus.

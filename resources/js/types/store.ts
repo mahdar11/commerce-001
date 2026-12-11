@@ -5,9 +5,15 @@ export interface MenuCategory {
     children: { name: string; slug: string }[];
 }
 
+export interface StorePageLink {
+    slug: string;
+    title: string;
+}
+
 /** Props bersama dari HandleInertiaRequests untuk halaman storefront. */
 export interface StoreSharedProps {
     auth: { customer: { name: string } | null };
     flash: { success: string | null };
-    store?: { categories: MenuCategory[] } | null;
+    /** pages: halaman CMS yang sudah tayang (footer, tautan persetujuan). */
+    store?: { categories: MenuCategory[]; pages?: StorePageLink[] } | null;
 }

@@ -2,6 +2,7 @@
     import { Link, page, useForm } from '@inertiajs/svelte';
     import FormField from '@/components/FormField.svelte';
     import GoogleSignIn from '../../components/GoogleSignIn.svelte';
+    import LegalConsent from '../../components/LegalConsent.svelte';
 
     let { google_login = false }: { google_login?: boolean } = $props();
     let googleError = $derived(($page.props as { errors?: Record<string, string> }).errors?.google ?? null);
@@ -52,4 +53,6 @@
             {$form.processing ? 'Memproses…' : 'Daftar'}
         </button>
     </form>
+
+    <LegalConsent />
 </main>

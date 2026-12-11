@@ -20,6 +20,7 @@
         { href: '/admin/categories', label: 'Kategori', permission: 'catalog.manage' },
         { href: '/admin/brands', label: 'Brand', permission: 'catalog.manage' },
         { href: '/admin/size-charts', label: 'Size chart', permission: 'catalog.manage' },
+        { href: '/admin/pages', label: 'Halaman', permission: 'cms.manage' },
         { href: '/admin/attributes', label: 'Atribut', permission: 'catalog.manage' },
         { href: '/admin/resellers', label: 'Reseller', permission: 'resellers.approve' },
         { href: '/admin/audit', label: 'Audit log', permission: 'audit.view' },

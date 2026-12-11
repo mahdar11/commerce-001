@@ -6,6 +6,7 @@ use Modules\Audit\Providers\AuditServiceProvider;
 use Modules\Cart\Providers\CartServiceProvider;
 use Modules\Catalog\Providers\CatalogServiceProvider;
 use Modules\Checkout\Providers\CheckoutServiceProvider;
+use Modules\Cms\Providers\CmsServiceProvider;
 use Modules\Customer\Providers\CustomerServiceProvider;
 use Modules\Identity\Providers\IdentityServiceProvider;
 use Modules\Inventory\Providers\InventoryServiceProvider;
@@ -21,6 +22,7 @@ return [
     CartServiceProvider::class,
     CatalogServiceProvider::class,
     CheckoutServiceProvider::class,
+    CmsServiceProvider::class,
     CustomerServiceProvider::class,
     IdentityServiceProvider::class,
     InventoryServiceProvider::class,

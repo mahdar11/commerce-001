@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Modules\Catalog\Domain\Contracts\CategoryMenu;
 use Modules\Catalog\Domain\Contracts\MenuCategory;
+use Modules\Cms\Domain\Contracts\PageLink;
+use Modules\Cms\Domain\Contracts\PageLinks;
 use Modules\Customer\Infrastructure\Models\Customer;
 use Modules\Identity\Infrastructure\Models\AdminUser;
 
@@ -57,6 +59,8 @@ class HandleInertiaRequests extends Middleware
             // Menu kategori di header toko; panel admin tidak memakainya.
             'store' => fn () => $request->is('admin', 'admin/*') ? null : [
                 'categories' => array_map(fn (MenuCategory $category) => $category->toArray(), app(CategoryMenu::class)->tree()),
+                // Footer dan tautan persetujuan di form daftar: hanya halaman yang sudah tayang.
+                'pages' => array_map(fn (PageLink $page) => $page->toArray(), app(PageLinks::class)->published()),
             ],
             'flash' => fn () => [
                 'success' => $request->session()->get('flash.success'),

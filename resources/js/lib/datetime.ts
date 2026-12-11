@@ -14,3 +14,10 @@ export function formatDateTime(iso: string): string {
 
     return `${parts.day} ${parts.month} ${parts.year}, ${parts.hour}.${parts.minute} WIB`;
 }
+
+const wibDate = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' });
+
+/** Tanggal saja dalam WIB, mis. "11 Desember 2026". */
+export function formatDate(iso: string): string {
+    return wibDate.format(new Date(iso));
+}
