@@ -1,8 +1,9 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
     import StoreLayout from '@/components/store/StoreLayout.svelte';
+    import HomeBanners from '../components/store/HomeBanners.svelte';
     import ProductGrid from '../components/store/ProductGrid.svelte';
-    import type { CategoryLink, ProductCard, TagShelf } from '../types';
+    import type { CategoryLink, ProductCard, StoreBanner, TagShelf } from '../types';
 
     interface Props {
         categories: CategoryLink[];
@@ -10,9 +11,10 @@
         best_sellers: ProductCard[];
         price_group: string;
         tag_shelves?: TagShelf[];
+        banners?: StoreBanner[];
     }
 
-    let { categories, new_arrivals, best_sellers, price_group, tag_shelves = [] }: Props = $props();
+    let { categories, new_arrivals, best_sellers, price_group, tag_shelves = [], banners = [] }: Props = $props();
 </script>
 
 <svelte:head>
@@ -22,20 +24,31 @@
 
 <StoreLayout>
     <main class="grid gap-14">
-        <section aria-labelledby="sambutan" class="grid gap-5 rounded-2xl bg-neutral-100 px-6 py-12 sm:px-10 sm:py-16">
-            <h1 id="sambutan" class="max-w-xl text-3xl leading-tight font-semibold tracking-tight text-balance text-neutral-900 sm:text-4xl">
-                Busana untuk sehari-hari, ibadah, dan bepergian
-            </h1>
-            <p class="max-w-lg text-neutral-700 text-pretty">
-                Pilih ukuran dan warna, bayar online, dan lacak paket JNE langsung dari akun Anda.
-            </p>
-            <div class="flex flex-wrap gap-3">
-                <Link href="/search" class="rounded-md bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-800">Lihat semua produk</Link>
+        {#if banners.length > 0}
+            <!-- min-w-0 dan grid-cols-1: tanpa ini kolom grid melar selebar semua banner yang bisa digeser. -->
+            <div class="grid min-w-0 grid-cols-1 gap-3">
+                <h1 class="sr-only">Busana untuk sehari-hari, ibadah, dan bepergian</h1>
+                <HomeBanners {banners} />
                 {#if price_group !== 'retail'}
-                    <span class="self-center rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-900">Harga reseller aktif</span>
+                    <span class="justify-self-start rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-900">Harga reseller aktif</span>
                 {/if}
             </div>
-        </section>
+        {:else}
+            <section aria-labelledby="sambutan" class="grid gap-5 rounded-2xl bg-neutral-100 px-6 py-12 sm:px-10 sm:py-16">
+                <h1 id="sambutan" class="max-w-xl text-3xl leading-tight font-semibold tracking-tight text-balance text-neutral-900 sm:text-4xl">
+                    Busana untuk sehari-hari, ibadah, dan bepergian
+                </h1>
+                <p class="max-w-lg text-neutral-700 text-pretty">
+                    Pilih ukuran dan warna, bayar online, dan lacak paket JNE langsung dari akun Anda.
+                </p>
+                <div class="flex flex-wrap gap-3">
+                    <Link href="/search" class="rounded-md bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-800">Lihat semua produk</Link>
+                    {#if price_group !== 'retail'}
+                        <span class="self-center rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-900">Harga reseller aktif</span>
+                    {/if}
+                </div>
+            </section>
+        {/if}
 
         {#if categories.length > 0}
             <section aria-labelledby="judul-kategori" class="grid gap-4">

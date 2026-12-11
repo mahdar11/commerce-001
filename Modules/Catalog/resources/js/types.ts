@@ -35,6 +35,13 @@ export interface TagFormData {
     home_position: number | string;
 }
 
+/** Banner beranda yang sedang tayang; judulnya menjadi teks alternatif gambar. */
+export interface StoreBanner {
+    title: string;
+    image_url: string;
+    link_url: string | null;
+}
+
 /** Rak produk satu tag di beranda. */
 export interface TagShelf {
     tag: { name: string; slug: string };

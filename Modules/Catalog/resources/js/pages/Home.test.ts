@@ -41,4 +41,32 @@ describe('home page', () => {
 
         expect(screen.getByRole('heading', { name: 'Produk terbaru' })).toBeTruthy();
     });
+
+    it('replaces the welcome text with the banners, keeping one page heading', () => {
+        render(Home, {
+            props: {
+                categories: [], new_arrivals: [], best_sellers: [], price_group: 'retail',
+                banners: [
+                    { title: 'Diskon Lebaran', image_url: '/storage/banners/a.webp', link_url: '/t/lebaran' },
+                    { title: 'Gratis ongkir', image_url: '/storage/banners/b.webp', link_url: null },
+                ],
+            },
+        });
+
+        const promo = screen.getByRole('region', { name: 'Promo' });
+        expect(within(promo).getByRole('link', { name: 'Diskon Lebaran' }).getAttribute('href')).toBe('/t/lebaran');
+        expect(within(promo).getAllByRole('link')).toHaveLength(1);
+        // Gambar pertama adalah elemen terbesar di layar: jangan ditunda.
+        expect(within(promo).getByRole('img', { name: 'Diskon Lebaran' }).getAttribute('loading')).toBe('eager');
+        expect(within(promo).getByRole('img', { name: 'Gratis ongkir' }).getAttribute('loading')).toBe('lazy');
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(screen.queryByRole('link', { name: 'Lihat semua produk' })).toBeNull();
+    });
+
+    it('shows the welcome text when there is no banner', () => {
+        render(Home, { props: { categories: [], new_arrivals: [], best_sellers: [], price_group: 'retail', banners: [] } });
+
+        expect(screen.queryByRole('region', { name: 'Promo' })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Lihat semua produk' })).toBeTruthy();
+    });
 });

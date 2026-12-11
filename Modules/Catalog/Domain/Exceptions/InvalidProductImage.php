@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Domain\Exceptions;
 
-use DomainException;
+use Modules\SharedKernel\Domain\Exceptions\UnsafeImage;
 
 /**
  * Foto produk ditolak (threat model T11). Pesan aman ditampilkan ke admin.
  */
-final class InvalidProductImage extends DomainException
+final class InvalidProductImage extends UnsafeImage
 {
     /**
      * @param  list<string>  $allowed

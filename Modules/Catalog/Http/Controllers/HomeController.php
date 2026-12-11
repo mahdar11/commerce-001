@@ -11,12 +11,14 @@ use Modules\Catalog\Domain\Contracts\CategoryMenu;
 use Modules\Catalog\Domain\Contracts\MenuCategory;
 use Modules\Catalog\Infrastructure\Queries\StorefrontListingQuery;
 use Modules\Catalog\Infrastructure\Queries\StorefrontTagQuery;
+use Modules\Cms\Domain\Contracts\HomeBanner;
+use Modules\Cms\Domain\Contracts\HomeBanners;
 
 final class HomeController
 {
     private const SHELF_SIZE = 8;
 
-    public function __invoke(Request $request, CategoryMenu $menu, StorefrontListingQuery $listing, StorefrontTagQuery $tags): Response
+    public function __invoke(Request $request, CategoryMenu $menu, StorefrontListingQuery $listing, StorefrontTagQuery $tags, HomeBanners $banners): Response
     {
         $customerId = StorefrontCustomer::id($request);
         $newest = $listing->shelf('newest', self::SHELF_SIZE, $customerId);
@@ -32,6 +34,7 @@ final class HomeController
         }
 
         return Inertia::render('Catalog/Home', [
+            'banners' => array_map(fn (HomeBanner $banner) => $banner->toArray(), $banners->live()),
             'categories' => array_map(fn (MenuCategory $category) => ['name' => $category->name, 'slug' => $category->slug], $menu->tree()),
             'new_arrivals' => $newest['cards'],
             'best_sellers' => $bestSellers['cards'],

@@ -26,7 +26,9 @@ use Modules\Catalog\Domain\Exceptions\ProductCannotBeActivated;
 use Modules\Catalog\Domain\Exceptions\SizeChartInUse;
 use Modules\Catalog\Infrastructure\Services\CachedCategoryMenu;
 use Modules\Catalog\Infrastructure\Services\EloquentVariantDirectory;
+use Modules\Catalog\Infrastructure\Services\ProductImageUploader;
 use Modules\Catalog\Infrastructure\Services\TieredPriceResolver;
+use Modules\SharedKernel\Domain\Contracts\ImageSanitizer;
 
 final class CatalogServiceProvider extends ServiceProvider
 {
@@ -35,6 +37,7 @@ final class CatalogServiceProvider extends ServiceProvider
         $this->app->bind(VariantDirectory::class, EloquentVariantDirectory::class);
         $this->app->bind(PriceResolver::class, TieredPriceResolver::class);
         $this->app->bind(CategoryMenu::class, CachedCategoryMenu::class);
+        $this->app->bind(ImageSanitizer::class, ProductImageUploader::class);
     }
 
     public function boot(): void
