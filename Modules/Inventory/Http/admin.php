@@ -9,7 +9,7 @@ Route::middleware(['web', 'auth:admin', 'admin.2fa', 'admin.permission:inventory
     ->name('admin.inventory.')
     ->group(function () {
         Route::get('/', [AdminStockController::class, 'index'])->name('index');
-        Route::get('{variant}', [AdminStockController::class, 'show'])->whereNumber('variant')->name('show');
-        Route::post('{variant}/receive', [AdminStockController::class, 'receive'])->whereNumber('variant')->name('receive');
-        Route::post('{variant}/adjust', [AdminStockController::class, 'adjust'])->whereNumber('variant')->name('adjust');
+        Route::get('{variant}', [AdminStockController::class, 'show'])->name('show');
+        Route::post('{variant}/receive', [AdminStockController::class, 'receive'])->name('receive');
+        Route::post('{variant}/adjust', [AdminStockController::class, 'adjust'])->name('adjust');
     });

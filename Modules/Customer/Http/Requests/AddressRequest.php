@@ -6,6 +6,7 @@ namespace Modules\Customer\Http\Requests;
 
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\SharedKernel\Http\TextInput;
 use Modules\Shipping\Domain\Contracts\ShippingLocations;
 
 final class AddressRequest extends FormRequest
@@ -15,7 +16,7 @@ final class AddressRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $phone = preg_replace('/[\s\-.()]/', '', (string) $this->input('phone'));
+        $phone = preg_replace('/[\s\-.()]/', '', TextInput::trimmed($this->input('phone')));
         $phone = preg_replace('/^(\+62|62)/', '0', (string) $phone);
 
         $this->merge(['phone' => $phone]);

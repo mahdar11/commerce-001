@@ -22,10 +22,13 @@ use Modules\Identity\Domain\Exceptions\AdminChangeNotAllowed;
 use Modules\Identity\Infrastructure\Listeners\NotifyAdminsOfFailedAwb;
 use Modules\Identity\Infrastructure\Listeners\NotifyOrderTeamOfComplaint;
 use Modules\Identity\Infrastructure\Listeners\NotifyOrderTeamOfFailedDelivery;
+use Modules\Identity\Infrastructure\Listeners\NotifyOrderTeamOfPaymentProblem;
 use Modules\Identity\Infrastructure\Listeners\RecordAdminLogin;
 use Modules\Identity\Infrastructure\Models\AdminUser;
 use Modules\Identity\Infrastructure\Services\EloquentAdminDirectory;
 use Modules\Order\Domain\Events\ComplaintFiled;
+use Modules\Payment\Domain\Events\PaymentNeedsReview;
+use Modules\SharedKernel\Http\TextInput;
 use Modules\Shipping\Domain\Events\ShipmentAwbFailed;
 use Modules\Shipping\Domain\Events\ShipmentDeliveryFailed;
 
@@ -44,6 +47,7 @@ final class IdentityServiceProvider extends ServiceProvider
         Event::listen(ShipmentAwbFailed::class, NotifyAdminsOfFailedAwb::class);
         Event::listen(ShipmentDeliveryFailed::class, NotifyOrderTeamOfFailedDelivery::class);
         Event::listen(ComplaintFiled::class, NotifyOrderTeamOfComplaint::class);
+        Event::listen(PaymentNeedsReview::class, NotifyOrderTeamOfPaymentProblem::class);
 
         Event::listen(Login::class, RecordAdminLogin::class);
 
@@ -55,10 +59,11 @@ final class IdentityServiceProvider extends ServiceProvider
             }
         });
 
-        // AC-11: maks 5 percobaan login per menit per email+IP.
-        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by(
-            Str::lower((string) $request->input('email')).'|'.$request->ip(),
-        ));
+        // AC-11: maks 5 percobaan login per menit per email+IP. Batas per IP menahan tebakan ke banyak email.
+        RateLimiter::for('login', fn (Request $request) => [
+            Limit::perMinute(5)->by(Str::lower(TextInput::trimmed($request->input('email'))).'|'.$request->ip()),
+            Limit::perMinute(20)->by('ip|'.$request->ip()),
+        ]);
 
         RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(5)->by(
             (string) $request->session()->get('login.id'),
@@ -71,6 +76,9 @@ final class IdentityServiceProvider extends ServiceProvider
             $admin = AdminUser::query()->where('email', $request->input('email'))->first();
 
             if ($admin === null || ! $admin->is_active) {
+                // Sama lamanya dengan memeriksa kata sandi, supaya email admin tidak bisa ditebak dari waktu respons.
+                Hash::make('-');
+
                 return null;
             }
 

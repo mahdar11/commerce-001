@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Modules\Catalog\Infrastructure\Models\Brand;
+use Modules\SharedKernel\Http\TextInput;
 
 /**
  * Form brand admin. Isi logo diperiksa ProductImageUploader::safeWebp (T11); di sini batas awal saja.
@@ -24,8 +25,8 @@ final class BrandRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $name = trim((string) $this->input('name'));
-        $slug = trim((string) $this->input('slug'));
+        $name = TextInput::trimmed($this->input('name'));
+        $slug = TextInput::trimmed($this->input('slug'));
 
         $this->merge(['name' => $name, 'slug' => $slug !== '' ? $slug : Str::slug($name)]);
     }

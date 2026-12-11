@@ -14,6 +14,7 @@ use Modules\Catalog\Domain\Enums\ProductStatus;
 use Modules\Catalog\Infrastructure\Models\Product;
 use Modules\Catalog\Infrastructure\Models\ProductVariant;
 use Modules\Catalog\Infrastructure\Models\Tag;
+use Modules\SharedKernel\Http\TextInput;
 
 /**
  * Validasi form produk admin, dipakai untuk tambah dan ubah.
@@ -28,12 +29,12 @@ final class ProductRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $name = trim((string) $this->input('name'));
-        $slug = trim((string) $this->input('slug'));
+        $name = TextInput::trimmed($this->input('name'));
+        $slug = TextInput::trimmed($this->input('slug'));
 
         $this->merge([
             'name' => $name,
-            'code' => trim((string) $this->input('code')),
+            'code' => TextInput::trimmed($this->input('code')),
             // Slug kosong diturunkan dari nama.
             'slug' => $slug !== '' ? $slug : Str::slug($name),
         ]);

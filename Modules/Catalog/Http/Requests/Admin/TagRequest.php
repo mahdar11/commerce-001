@@ -9,6 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Modules\Catalog\Infrastructure\Models\Tag;
+use Modules\SharedKernel\Http\TextInput;
 
 /**
  * Form tag admin (FR-04). Akses dijaga middleware admin.permission:catalog.manage di route.
@@ -22,8 +23,8 @@ final class TagRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $name = trim((string) $this->input('name'));
-        $slug = trim((string) $this->input('slug'));
+        $name = TextInput::trimmed($this->input('name'));
+        $slug = TextInput::trimmed($this->input('slug'));
 
         $this->merge(['name' => $name, 'slug' => $slug !== '' ? $slug : Str::slug($name)]);
     }

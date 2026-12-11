@@ -27,6 +27,7 @@ use Modules\Customer\Infrastructure\Services\EloquentCustomerAddresses;
 use Modules\Customer\Infrastructure\Services\EloquentCustomerProfiles;
 use Modules\Customer\Infrastructure\Services\EloquentPriceGroups;
 use Modules\Customer\Infrastructure\Services\EloquentWishlists;
+use Modules\SharedKernel\Http\TextInput;
 
 final class CustomerServiceProvider extends ServiceProvider
 {
@@ -67,10 +68,12 @@ final class CustomerServiceProvider extends ServiceProvider
             }
         });
 
-        // FSD §10: login 5/menit per email+IP, sama dengan admin (AC-11).
-        RateLimiter::for('customer-login', fn (Request $request) => Limit::perMinute(5)->by(
-            Str::lower((string) $request->input('email')).'|'.$request->ip(),
-        ));
+        // FSD §10: login 5/menit per email+IP, sama dengan admin (AC-11). Batas per IP menahan tebakan ke
+        // banyak email sekaligus; longgar karena pembeli di jaringan seluler berbagi IP.
+        RateLimiter::for('customer-login', fn (Request $request) => [
+            Limit::perMinute(5)->by(Str::lower(TextInput::trimmed($request->input('email'))).'|'.$request->ip()),
+            Limit::perMinute(60)->by('ip|'.$request->ip()),
+        ]);
 
         // Menahan pendaftaran massal dari satu IP.
         RateLimiter::for('customer-google', fn (Request $request) => Limit::perMinute(10)->by((string) $request->ip()));

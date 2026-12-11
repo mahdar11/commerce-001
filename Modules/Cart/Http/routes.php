@@ -11,8 +11,8 @@ Route::middleware(['web', 'throttle:cart'])
     ->group(function () {
         Route::get('/', [CartController::class, 'show'])->name('show');
         Route::post('items', [CartController::class, 'store'])->name('items.store');
-        Route::patch('items/{item}', [CartController::class, 'update'])->whereNumber('item')->name('items.update');
-        Route::delete('items/{item}', [CartController::class, 'destroy'])->whereNumber('item')->name('items.destroy');
+        Route::patch('items/{item}', [CartController::class, 'update'])->name('items.update');
+        Route::delete('items/{item}', [CartController::class, 'destroy'])->name('items.destroy');
     });
 
 Route::middleware('web')->get('cart', CartPageController::class)->name('cart.page');

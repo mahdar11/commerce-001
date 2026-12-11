@@ -9,6 +9,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Validator;
 use Modules\Cms\Infrastructure\Models\Banner;
+use Modules\SharedKernel\Http\TextInput;
 
 /**
  * Form banner admin (FR-16). Isi gambar diperiksa ImageSanitizer (T11); di sini batas awal saja.
@@ -27,8 +28,8 @@ final class BannerRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'title' => trim((string) $this->input('title')),
-            'link_url' => $this->withoutOwnHost(trim((string) $this->input('link_url'))),
+            'title' => TextInput::trimmed($this->input('title')),
+            'link_url' => $this->withoutOwnHost(TextInput::trimmed($this->input('link_url'))),
         ]);
     }
 

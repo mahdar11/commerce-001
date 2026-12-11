@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Modules\Cms\Infrastructure\Models\Page;
+use Modules\SharedKernel\Http\TextInput;
 
 /** Form halaman CMS. Akses dijaga middleware admin.permission:cms.manage di route. */
 final class PageRequest extends FormRequest
@@ -22,9 +23,9 @@ final class PageRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $title = trim((string) $this->input('title'));
-        $slug = trim((string) $this->input('slug'));
-        $optional = fn (string $key): ?string => trim((string) $this->input($key)) === '' ? null : trim((string) $this->input($key));
+        $title = TextInput::trimmed($this->input('title'));
+        $slug = TextInput::trimmed($this->input('slug'));
+        $optional = fn (string $key): ?string => TextInput::trimmed($this->input($key)) === '' ? null : TextInput::trimmed($this->input($key));
 
         $this->merge([
             'title' => $title,
@@ -56,7 +57,7 @@ final class PageRequest extends FormRequest
                 $validator->errors()->add('slug', 'Slug halaman wajib tidak bisa diubah; tautannya dipakai di form daftar dan Google.');
             }
 
-            $placeholders = Page::placeholdersIn((string) $this->input('body'));
+            $placeholders = Page::placeholdersIn(TextInput::trimmed($this->input('body')));
             if ($this->boolean('is_published') && $placeholders > 0) {
                 $validator->errors()->add('body', "Masih ada {$placeholders} bagian bertanda [ISI: …]. Lengkapi dulu sebelum menayangkan.");
             }

@@ -14,6 +14,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Customer\Infrastructure\Models\Customer;
+use Modules\SharedKernel\Http\TextInput;
 
 final class PasswordResetController
 {
@@ -41,7 +42,7 @@ final class PasswordResetController
     {
         return Inertia::render('Customer/Auth/ResetPassword', [
             'token' => $token,
-            'email' => (string) $request->query('email', ''),
+            'email' => TextInput::trimmed($request->query('email')),
         ]);
     }
 

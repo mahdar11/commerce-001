@@ -29,7 +29,7 @@ final class SizeChartRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:120', $this->uniqueName()],
+            'name' => ['bail', 'required', 'string', 'max:120', $this->uniqueName()],
             'columns' => ['required', 'array', 'min:2', 'max:10'],
             'columns.*' => ['required', 'string', 'max:40'],
             'rows' => ['required', 'array', 'min:1', 'max:30'],

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Order\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\SharedKernel\Http\TextInput;
 
 final class ManualAwbRequest extends FormRequest
 {
@@ -15,7 +16,7 @@ final class ManualAwbRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['awb_number' => strtoupper(trim((string) $this->input('awb_number')))]);
+        $this->merge(['awb_number' => strtoupper(TextInput::trimmed($this->input('awb_number')))]);
     }
 
     /** @return array<string, mixed> */

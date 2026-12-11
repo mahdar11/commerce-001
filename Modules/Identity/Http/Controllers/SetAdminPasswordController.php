@@ -11,6 +11,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Identity\Infrastructure\Services\AdminPasswordLinks;
+use Modules\SharedKernel\Http\TextInput;
 
 /** Staf membuat kata sandinya sendiri lewat link email; Super Admin tidak pernah mengetahuinya. */
 final class SetAdminPasswordController
@@ -19,7 +20,7 @@ final class SetAdminPasswordController
     {
         return Inertia::render('Identity/Auth/SetPassword', [
             'token' => $token,
-            'email' => (string) $request->query('email', ''),
+            'email' => TextInput::trimmed($request->query('email')),
         ]);
     }
 
