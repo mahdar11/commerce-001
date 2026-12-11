@@ -38,6 +38,11 @@
         <p id="show-badge-hint" class="text-xs text-neutral-500">Maksimal 2 label per kartu, urut nama tag.</p>
     </div>
 
+    <FormField id="home_position" name="home_position" label="Urutan rak di beranda (opsional)" inputmode="numeric"
+        value={String($form.home_position ?? '')} error={$form.errors.home_position}
+        hint="Isi 1–99 untuk menampilkan rak produk tag ini di beranda; angka kecil tampil lebih dulu. Maksimal 4 rak. Kosongkan bila tidak perlu."
+        oninput={(event) => ($form.home_position = valueOf(event))} />
+
     <div>
         <button type="submit" disabled={$form.processing}
             class="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60">

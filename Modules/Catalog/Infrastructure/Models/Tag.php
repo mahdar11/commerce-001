@@ -16,6 +16,7 @@ use Modules\Catalog\Database\Factories\TagFactory;
  * @property string $name
  * @property string $slug
  * @property bool $show_badge tampil sebagai label di kartu produk
+ * @property int|null $home_position urutan rak di beranda; null = tidak tampil
  */
 final class Tag extends Model
 {
@@ -28,15 +29,18 @@ final class Tag extends Model
     /** Label tag yang tampil di satu kartu produk. */
     public const BADGES_PER_CARD = 2;
 
+    /** Rak tag yang tampil di beranda. */
+    public const HOME_SHELVES = 4;
+
     protected $table = 'tags';
 
     /** @var list<string> */
-    protected $fillable = ['name', 'slug', 'show_badge'];
+    protected $fillable = ['name', 'slug', 'show_badge', 'home_position'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['show_badge' => 'boolean'];
+        return ['show_badge' => 'boolean', 'home_position' => 'integer'];
     }
 
     /** @return BelongsToMany<Product, $this> */

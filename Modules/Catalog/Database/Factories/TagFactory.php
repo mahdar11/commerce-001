@@ -25,6 +25,7 @@ final class TagFactory extends Factory
             // Mengikuti nama yang diisi test, kecuali slug juga diisi.
             'slug' => fn (array $attributes): string => Str::slug((string) $attributes['name']),
             'show_badge' => false,
+            'home_position' => null,
         ];
     }
 }

@@ -2,16 +2,17 @@
     import { Link } from '@inertiajs/svelte';
     import StoreLayout from '@/components/store/StoreLayout.svelte';
     import ProductGrid from '../components/store/ProductGrid.svelte';
-    import type { CategoryLink, ProductCard } from '../types';
+    import type { CategoryLink, ProductCard, TagShelf } from '../types';
 
     interface Props {
         categories: CategoryLink[];
         new_arrivals: ProductCard[];
         best_sellers: ProductCard[];
         price_group: string;
+        tag_shelves?: TagShelf[];
     }
 
-    let { categories, new_arrivals, best_sellers, price_group }: Props = $props();
+    let { categories, new_arrivals, best_sellers, price_group, tag_shelves = [] }: Props = $props();
 </script>
 
 <svelte:head>
@@ -51,6 +52,18 @@
                 </ul>
             </section>
         {/if}
+
+        {#each tag_shelves as shelf (shelf.tag.slug)}
+            <section aria-labelledby={`rak-${shelf.tag.slug}`} class="grid gap-4">
+                <div class="flex items-baseline justify-between gap-4">
+                    <h2 id={`rak-${shelf.tag.slug}`} class="text-lg font-semibold text-neutral-900">{shelf.tag.name}</h2>
+                    <Link href={`/t/${shelf.tag.slug}`} class="text-sm text-neutral-700 underline underline-offset-2">
+                        Lihat semua<span class="sr-only"> {shelf.tag.name}</span>
+                    </Link>
+                </div>
+                <ProductGrid products={shelf.products} />
+            </section>
+        {/each}
 
         <section aria-labelledby="judul-terbaru" class="grid gap-4">
             <div class="flex items-baseline justify-between gap-4">

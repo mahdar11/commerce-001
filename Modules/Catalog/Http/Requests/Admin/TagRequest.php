@@ -37,6 +37,7 @@ final class TagRequest extends FormRequest
             'name' => ['required', 'string', 'max:40', $this->uniqueName()],
             'slug' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('tags', 'slug')->ignore($this->tag()?->id)],
             'show_badge' => ['nullable', 'boolean'],
+            'home_position' => ['nullable', 'integer', 'between:1,99'],
         ];
     }
 
@@ -48,16 +49,20 @@ final class TagRequest extends FormRequest
         return [
             'slug.regex' => 'Slug hanya huruf kecil, angka, dan tanda hubung.',
             'slug.unique' => 'Slug sudah dipakai tag lain.',
+            'home_position.between' => 'Urutan rak antara :min dan :max.',
         ];
     }
 
-    /** @return array{name: string, slug: string, show_badge: bool} */
+    /** @return array{name: string, slug: string, show_badge: bool, home_position: int|null} */
     public function tagData(): array
     {
+        $position = $this->input('home_position');
+
         return [
             'name' => (string) $this->input('name'),
             'slug' => (string) $this->input('slug'),
             'show_badge' => $this->boolean('show_badge'),
+            'home_position' => $position === null || $position === '' ? null : (int) $position,
         ];
     }
 

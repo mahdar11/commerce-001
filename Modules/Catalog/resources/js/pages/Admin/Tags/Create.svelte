@@ -4,7 +4,7 @@
     import TagForm from '../../../components/TagForm.svelte';
     import type { TagFormData } from '../../../types';
 
-    const form = useForm<TagFormData>({ name: '', slug: '', show_badge: false });
+    const form = useForm<TagFormData>({ name: '', slug: '', show_badge: false, home_position: '' });
 </script>
 
 <AdminLayout title="Tambah tag">

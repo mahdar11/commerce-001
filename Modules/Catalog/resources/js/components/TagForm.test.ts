@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import TagForm from './TagForm.svelte';
 
 function makeForm(errors: Record<string, string> = {}) {
-    return writable({ name: 'Lebaran', slug: '', show_badge: false, errors, processing: false });
+    return writable({ name: 'Lebaran', slug: '', show_badge: false, home_position: '' as number | string, errors, processing: false });
 }
 
 describe('tag form', () => {
@@ -29,5 +29,16 @@ describe('tag form', () => {
 
         expect(screen.getByText('Nama tag sudah dipakai.')).toBeTruthy();
         expect(screen.getByLabelText(/Nama tag/).getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('places the tag on the home page with a shelf position', async () => {
+        const form = makeForm();
+        render(TagForm, { props: { form: form as never, submitLabel: 'Simpan', onsubmit: vi.fn() } });
+
+        await fireEvent.input(screen.getByLabelText(/Urutan rak di beranda/), { target: { value: '2' } });
+
+        let value: { home_position: number | string } | undefined;
+        form.subscribe((v) => (value = v))();
+        expect(value?.home_position).toBe('2');
     });
 });

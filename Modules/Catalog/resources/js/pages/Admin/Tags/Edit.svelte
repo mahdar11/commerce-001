@@ -7,7 +7,7 @@
     let { tag }: { tag: AdminTag } = $props();
 
     // svelte-ignore state_referenced_locally
-    const form = useForm<TagFormData>({ name: tag.name, slug: tag.slug, show_badge: tag.show_badge });
+    const form = useForm<TagFormData>({ name: tag.name, slug: tag.slug, show_badge: tag.show_badge, home_position: tag.home_position ?? '' });
 </script>
 
 <AdminLayout title={tag.name}>

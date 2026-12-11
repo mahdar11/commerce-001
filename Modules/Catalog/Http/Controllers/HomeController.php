@@ -10,21 +10,32 @@ use Inertia\Response;
 use Modules\Catalog\Domain\Contracts\CategoryMenu;
 use Modules\Catalog\Domain\Contracts\MenuCategory;
 use Modules\Catalog\Infrastructure\Queries\StorefrontListingQuery;
+use Modules\Catalog\Infrastructure\Queries\StorefrontTagQuery;
 
 final class HomeController
 {
     private const SHELF_SIZE = 8;
 
-    public function __invoke(Request $request, CategoryMenu $menu, StorefrontListingQuery $listing): Response
+    public function __invoke(Request $request, CategoryMenu $menu, StorefrontListingQuery $listing, StorefrontTagQuery $tags): Response
     {
         $customerId = StorefrontCustomer::id($request);
         $newest = $listing->shelf('newest', self::SHELF_SIZE, $customerId);
         $bestSellers = $listing->shelf('bestselling', self::SHELF_SIZE, $customerId);
 
+        // Rak tag pilihan admin, mis. "Koleksi Lebaran"; rak tanpa produk yang bisa dibeli dilewati.
+        $tagShelves = [];
+        foreach ($tags->homeShelves() as $tag) {
+            $shelf = $listing->shelf('newest', self::SHELF_SIZE, $customerId, $tag['id']);
+            if ($shelf['cards'] !== []) {
+                $tagShelves[] = ['tag' => ['name' => $tag['name'], 'slug' => $tag['slug']], 'products' => $shelf['cards']];
+            }
+        }
+
         return Inertia::render('Catalog/Home', [
             'categories' => array_map(fn (MenuCategory $category) => ['name' => $category->name, 'slug' => $category->slug], $menu->tree()),
             'new_arrivals' => $newest['cards'],
             'best_sellers' => $bestSellers['cards'],
+            'tag_shelves' => $tagShelves,
             'price_group' => $newest['price_group'] !== 'retail' ? $newest['price_group'] : $bestSellers['price_group'],
         ]);
     }

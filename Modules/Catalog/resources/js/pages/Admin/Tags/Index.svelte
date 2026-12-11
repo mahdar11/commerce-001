@@ -34,6 +34,7 @@
                         <th scope="col" class="px-4 py-3 font-medium">Tag</th>
                         <th scope="col" class="px-4 py-3 font-medium">Halaman</th>
                         <th scope="col" class="px-4 py-3 font-medium">Label di kartu</th>
+                        <th scope="col" class="px-4 py-3 font-medium">Rak beranda</th>
                         <th scope="col" class="px-4 py-3 text-right font-medium">Produk</th>
                         <th scope="col" class="px-4 py-3"><span class="sr-only">Aksi</span></th>
                     </tr>
@@ -46,6 +47,7 @@
                                 <a href={`/t/${tag.slug}`} target="_blank" rel="noopener" class="underline-offset-2 hover:underline">/t/{tag.slug}</a>
                             </td>
                             <td class="px-4 py-3 text-neutral-700">{tag.show_badge ? 'Ya' : 'Tidak'}</td>
+                            <td class="px-4 py-3 text-neutral-700">{tag.home_position === null ? 'Tidak' : `Urutan ${tag.home_position}`}</td>
                             <td class="px-4 py-3 text-right tabular-nums text-neutral-700">{tag.products_count}</td>
                             <td class="px-4 py-3 text-right whitespace-nowrap">
                                 <Link href={`/admin/tags/${tag.id}/edit`} class="font-medium text-neutral-900 underline-offset-2 hover:underline">

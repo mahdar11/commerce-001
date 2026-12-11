@@ -13,13 +13,13 @@ use Modules\Catalog\Infrastructure\Models\Tag;
  */
 final class TagEditor
 {
-    /** @param array{name: string, slug: string, show_badge: bool} $data */
+    /** @param array{name: string, slug: string, show_badge: bool, home_position: int|null} $data */
     public function create(array $data): Tag
     {
         return Tag::create($data);
     }
 
-    /** @param array{name: string, slug: string, show_badge: bool} $data */
+    /** @param array{name: string, slug: string, show_badge: bool, home_position: int|null} $data */
     public function update(Tag $tag, array $data): Tag
     {
         $tag->update($data);

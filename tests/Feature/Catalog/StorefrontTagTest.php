@@ -75,3 +75,32 @@ it('finds products by tag name in search', function () {
     $this->get('/search?q=lebaran')
         ->assertInertia(fn (Assert $page) => $page->has('products.data', 1)->where('products.data.0.slug', 'gamis-katun'));
 });
+
+describe('tag shelves on the home page', function () {
+    it('shows a shelf for each tag placed on the home page, in the chosen order', function () {
+        $lebaran = Tag::factory()->create(['name' => 'Koleksi Lebaran', 'slug' => 'lebaran', 'home_position' => 2]);
+        $best = Tag::factory()->create(['name' => 'Best Seller', 'slug' => 'best-seller', 'home_position' => 1]);
+        $hidden = Tag::factory()->create(['name' => 'Bahan katun']);
+        $empty = Tag::factory()->create(['name' => 'Segera hadir', 'home_position' => 3]);
+        taggedProduct('gamis-lebaran', [$lebaran, $hidden]);
+        taggedProduct('mukena-lebaran', [$lebaran]);
+        taggedProduct('kemeja-laris', [$best]);
+        taggedProduct('draft-laris', [$best, $empty], status: 'draft');
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->has('tag_shelves', 2)
+            ->where('tag_shelves.0.tag', ['name' => 'Best Seller', 'slug' => 'best-seller'])
+            ->where('tag_shelves.0.products', fn ($cards) => collect($cards)->pluck('slug')->all() === ['kemeja-laris'])
+            ->where('tag_shelves.1.tag.slug', 'lebaran')
+            ->where('tag_shelves.1.products', fn ($cards) => collect($cards)->pluck('slug')->sort()->values()->all() === ['gamis-lebaran', 'mukena-lebaran']));
+    });
+
+    it('shows at most four shelves', function () {
+        foreach (range(1, 5) as $position) {
+            $tag = Tag::factory()->create(['home_position' => $position]);
+            taggedProduct("produk-{$position}", [$tag]);
+        }
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->has('tag_shelves', 4));
+    });
+});
