@@ -83,6 +83,8 @@ final class CustomerOrders
             'can_cancel' => $order->status === OrderStatus::PendingPayment,
             // Sama dengan syarat POST /orders/{ulid}/payment; server tetap mengecek ulang.
             'can_pay' => $order->status === OrderStatus::PendingPayment && $order->payment_expires_at->isFuture(),
+            // Invoice PDF ada sejak order dibayar, termasuk bila kemudian dibatalkan (ditandai di dokumen).
+            'invoice_url' => $order->paid_at === null ? null : "/account/orders/{$order->ulid}/invoice",
             'complaint' => $this->complaint($order->id),
             // Batas ajukan komplain; null bila tidak bisa (belum diterima, sudah komplain, atau lewat).
             'can_complain_until' => $this->complaintDeadline($order),

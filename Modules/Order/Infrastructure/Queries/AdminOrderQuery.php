@@ -159,9 +159,12 @@ final class AdminOrderQuery
     {
         $customer = $this->customers->find($order->customer_id);
         $shipment = $this->shipments->forOrder($order->id);
+        // Tautan invoice milik akun pembeli; admin tidak masuk lewat guard web.
+        $base = $this->orders->detail($order);
+        unset($base['invoice_url']);
 
         return [
-            ...$this->orders->detail($order),
+            ...$base,
             'customer' => $customer === null ? null : ['name' => $customer->name, 'email' => $customer->email],
             'shipment' => $shipment === null ? null : [
                 'service_name' => $shipment->serviceName,

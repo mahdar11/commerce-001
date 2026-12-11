@@ -209,7 +209,13 @@
         {/if}
 
         <section class="grid gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-labelledby="judul-barang">
-            <h2 id="judul-barang" class="font-semibold text-neutral-900">Barang</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="judul-barang" class="font-semibold text-neutral-900">Barang</h2>
+                {#if order.invoice_url}
+                    <!-- Unduhan file biasa, bukan kunjungan Inertia. -->
+                    <a href={order.invoice_url} download class="font-medium text-neutral-900 underline underline-offset-2 hover:text-neutral-700">Unduh invoice (PDF)</a>
+                {/if}
+            </div>
             <ul class="grid gap-3">
                 {#each order.items as item (item.variant_id)}
                     <li class="flex justify-between gap-3">

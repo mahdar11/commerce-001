@@ -28,7 +28,7 @@
     }
 
     interface Props {
-        order: Omit<OrderDetail, 'shipment' | 'complaint' | 'can_complain_until'> & {
+        order: Omit<OrderDetail, 'shipment' | 'complaint' | 'can_complain_until' | 'invoice_url'> & {
             customer: { name: string; email: string } | null;
             shipment: AdminShipment | null;
             history: HistoryRow[];

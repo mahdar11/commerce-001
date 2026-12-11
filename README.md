@@ -126,6 +126,12 @@ Pesanan berstatus **Diterima** otomatis menjadi **Selesai** 3 hari setelah diter
 
 **Komplain.** Selama 3 hari itu, pembeli bisa menekan **Ajukan komplain** di halaman pesanannya (`/account/orders/{ulid}`), memilih jenis masalah, lalu menceritakannya (`POST /api/v1/orders/{ulid}/complaint`). Admin dengan izin `orders.process` menerima email, dan pesanan muncul di tab **Komplain** di `/admin/orders`. Pesanan yang dikomplain tidak selesai otomatis. Setelah masalahnya beres, CS menulis penyelesaian lalu menutup pesanan; pembeli melihat catatan itu di halaman pesanannya. Retur dan refund menyusul di Fase 2.
 
+### Invoice untuk pembeli
+
+Setelah pesanan dibayar, halaman pesanan pembeli menampilkan **Unduh invoice (PDF)** (`GET /account/orders/{ulid}/invoice`). Invoice berukuran A4, dibuat saat diunduh dari snapshot pesanan, sehingga harga tetap sama walau katalog berubah. Isinya: nomor (sama dengan nomor pesanan), tanggal pesan dan bayar (WIB), metode bayar dari Xendit, alamat kirim, barang, ongkir, asuransi, diskon, dan total. Pesanan orang lain atau yang belum dibayar dijawab 404.
+
+Identitas toko diambil dari `APP_NAME`, `MAIL_FROM_ADDRESS`, serta alamat dan telepon di `SHIPPING_SHIPPER_*`. Invoice ini bukan faktur pajak.
+
 ### Label pengiriman (A6)
 
 Begitu resi terbit, admin gudang (izin `shipping.label`: Super Admin, Admin Order/CS, Staf Gudang) bisa mencetak label A6 berisi barcode Code128 nomor resi, layanan, kode tujuan, penerima, pengirim, isi paket, berat, dan asuransi. Nama barang tidak dicetak; isi paket memakai `SHIPPING_GOODS_DESCRIPTION`.
