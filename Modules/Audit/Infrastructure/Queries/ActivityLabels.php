@@ -9,7 +9,8 @@ final class ActivityLabels
 {
     /** area => [label, awalan nama route] */
     public const AREAS = [
-        'account' => ['Akun admin', ['login', 'logout', 'two-factor', 'password']],
+        'account' => ['Akun admin', ['login', 'logout', 'two-factor', 'password', 'admin.password.']],
+        'users' => ['Pengguna', ['admin.users.']],
         'orders' => ['Pesanan', ['admin.orders.']],
         'inventory' => ['Stok', ['admin.inventory.']],
         'catalog' => ['Katalog', ['admin.catalog.']],
@@ -27,6 +28,13 @@ final class ActivityLabels
         'two-factor.confirm' => 'Konfirmasi 2FA',
         'two-factor.regenerate-recovery-codes' => 'Buat ulang kode pemulihan 2FA',
         'password.confirm.store' => 'Konfirmasi password',
+        'admin.password.store' => 'Buat kata sandi lewat link email',
+        'admin.users.store' => 'Tambah akun admin',
+        'admin.users.update' => 'Ubah akun admin',
+        'admin.users.deactivate' => 'Nonaktifkan akun admin',
+        'admin.users.activate' => 'Aktifkan akun admin',
+        'admin.users.reset-two-factor' => 'Reset 2FA akun admin',
+        'admin.users.invite' => 'Kirim link kata sandi admin',
         'admin.orders.process' => 'Mulai proses pesanan',
         'admin.orders.ship' => 'Tandai diserahkan ke JNE',
         'admin.orders.awb' => 'Input resi manual',
@@ -114,6 +122,7 @@ final class ActivityLabels
         return match ($type) {
             'order' => "/admin/orders/{$id}",
             'variant' => "/admin/inventory/{$id}",
+            'admin' => "/admin/users/{$id}/edit",
             'product' => "/admin/products/{$id}/edit",
             default => null,
         };

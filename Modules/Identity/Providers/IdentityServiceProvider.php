@@ -4,19 +4,25 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Providers;
 
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Fortify;
 use Modules\Identity\Domain\Contracts\AdminDirectory;
+use Modules\Identity\Domain\Exceptions\AdminChangeNotAllowed;
 use Modules\Identity\Infrastructure\Listeners\NotifyAdminsOfFailedAwb;
 use Modules\Identity\Infrastructure\Listeners\NotifyOrderTeamOfComplaint;
 use Modules\Identity\Infrastructure\Listeners\NotifyOrderTeamOfFailedDelivery;
+use Modules\Identity\Infrastructure\Listeners\RecordAdminLogin;
 use Modules\Identity\Infrastructure\Models\AdminUser;
 use Modules\Identity\Infrastructure\Services\EloquentAdminDirectory;
 use Modules\Order\Domain\Events\ComplaintFiled;
@@ -38,6 +44,16 @@ final class IdentityServiceProvider extends ServiceProvider
         Event::listen(ShipmentAwbFailed::class, NotifyAdminsOfFailedAwb::class);
         Event::listen(ShipmentDeliveryFailed::class, NotifyOrderTeamOfFailedDelivery::class);
         Event::listen(ComplaintFiled::class, NotifyOrderTeamOfComplaint::class);
+
+        Event::listen(Login::class, RecordAdminLogin::class);
+
+        $this->callAfterResolving(ExceptionHandler::class, function (ExceptionHandler $handler): void {
+            if ($handler instanceof Handler) {
+                $handler->renderable(function (AdminChangeNotAllowed $e): never {
+                    throw ValidationException::withMessages([$e->field => $e->getMessage()]);
+                });
+            }
+        });
 
         // AC-11: maks 5 percobaan login per menit per email+IP.
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by(

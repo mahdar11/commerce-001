@@ -208,6 +208,12 @@ Panel admin berada di `/admin` (guard terpisah dari pembeli), wajib 2FA (TOTP), 
 | Pengaturan integrasi (JNE, payment) | ✓ | — | — | — |
 | Akun reseller & harga reseller | ✓ | atur harga saja | setujui akun saja | — |
 
+**Akun admin** (menu Pengguna, hanya Super Admin):
+- Staf baru membuat kata sandinya sendiri lewat link email (24 jam, sekali pakai). Satu akun punya satu peran.
+- Akun tidak dihapus, hanya dinonaktifkan, supaya riwayat di audit log tetap lengkap.
+- Sesi admin langsung berakhir bila akunnya dinonaktifkan, kata sandinya diganti, atau 2FA-nya direset.
+- Tidak ada yang bisa mengubah peran, menonaktifkan, atau mereset 2FA akunnya sendiri; dengan begitu selalu tersisa satu Super Admin.
+
 **Halaman admin utama**: Dashboard (penjualan hari ini, order perlu diproses, stok menipis, resi gagal) · Produk · Stok · Order (filter per status, aksi massal cetak label) · Pengiriman (resi gagal, tracking bermasalah) · Voucher · CMS · Laporan · Pengguna & Role · Audit Log · Pengaturan.
 
 ## 9. Notifikasi, Queue & Scheduler (FR-15)

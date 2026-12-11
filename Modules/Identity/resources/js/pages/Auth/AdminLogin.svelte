@@ -1,6 +1,9 @@
 <script lang="ts">
-    import { useForm } from '@inertiajs/svelte';
+    import { page, useForm } from '@inertiajs/svelte';
     import FormField from '@/components/FormField.svelte';
+    import type { AdminSharedProps } from '@/types/admin';
+
+    let notice = $derived(($page.props as unknown as AdminSharedProps).flash?.success ?? null);
 
     const form = useForm({ email: '', password: '' });
 
@@ -25,6 +28,10 @@
         <h1 class="text-2xl font-semibold text-neutral-900">Masuk ke panel admin</h1>
         <p class="text-sm text-neutral-600">Gunakan akun admin Anda. Kode 2FA diminta setelah kata sandi.</p>
     </header>
+
+    {#if notice}
+        <p role="status" class="rounded-md border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm text-neutral-800">{notice}</p>
+    {/if}
 
     <form class="grid gap-4" onsubmit={submit} novalidate>
         <FormField

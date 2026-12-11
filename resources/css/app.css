@@ -38,3 +38,10 @@
         @apply border border-neutral-200 px-3 py-2 text-left;
     }
 }
+
+/* Teks sr-only di dalam tabel yang bisa digeser ikut terpotong; tanpa ini seluruh halaman melebar di ponsel. */
+@layer base {
+    .overflow-x-auto {
+        position: relative;
+    }
+}

@@ -110,6 +110,14 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+
+        // Link kata sandi admin, dikirim Super Admin. 24 jam (menit), karena staf baru belum tentu langsung membuka email.
+        'admins' => [
+            'provider' => 'admins',
+            'table' => 'admin_password_reset_tokens',
+            'expire' => 1440,
+            'throttle' => 60,
+        ],
     ],
 
     /*

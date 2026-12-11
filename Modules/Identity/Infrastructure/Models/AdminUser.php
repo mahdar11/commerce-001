@@ -10,6 +10,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Modules\Identity\Database\Factories\AdminUserFactory;
+use Modules\Identity\Domain\Enums\AdminRole;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -56,6 +57,12 @@ final class AdminUser extends Authenticatable
             'two_factor_confirmed_at' => 'datetime',
             'last_login_at' => 'datetime',
         ];
+    }
+
+    /** Peran admin; setiap akun punya satu. */
+    public function role(): ?AdminRole
+    {
+        return AdminRole::tryFrom((string) $this->getRoleNames()->first());
     }
 
     protected static function newFactory(): AdminUserFactory
