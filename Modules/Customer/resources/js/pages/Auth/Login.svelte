@@ -1,8 +1,12 @@
 <script lang="ts">
     import { Link, page, useForm } from '@inertiajs/svelte';
     import FormField from '@/components/FormField.svelte';
+    import GoogleSignIn from '../../components/GoogleSignIn.svelte';
+
+    let { google_login = false }: { google_login?: boolean } = $props();
 
     const form = useForm({ email: '', password: '', remember: false });
+    let googleError = $derived(($page.props as { errors?: Record<string, string> }).errors?.google ?? null);
     let flash = $derived(($page.props as { flash?: { success?: string | null } }).flash?.success ?? null);
 
     function submit(event: SubmitEvent) {
@@ -29,6 +33,10 @@
 
     {#if flash}
         <p role="status" class="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{flash}</p>
+    {/if}
+
+    {#if google_login}
+        <GoogleSignIn label="Masuk dengan Google" error={googleError} />
     {/if}
 
     <form class="grid gap-4" onsubmit={submit} novalidate>

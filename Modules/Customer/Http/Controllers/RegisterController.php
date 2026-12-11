@@ -10,13 +10,14 @@ use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Customer\Http\Requests\RegisterRequest;
+use Modules\Customer\Infrastructure\Google\GoogleSignIn;
 use Modules\Customer\Infrastructure\Models\Customer;
 
 final class RegisterController
 {
-    public function create(): Response
+    public function create(GoogleSignIn $google): Response
     {
-        return Inertia::render('Customer/Auth/Register');
+        return Inertia::render('Customer/Auth/Register', ['google_login' => $google->enabled()]);
     }
 
     public function store(RegisterRequest $request): RedirectResponse
