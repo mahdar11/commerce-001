@@ -1,6 +1,10 @@
 <script lang="ts">
-    import { Link, useForm } from '@inertiajs/svelte';
+    import { Link, page, useForm } from '@inertiajs/svelte';
     import FormField from '@/components/FormField.svelte';
+    import GoogleSignIn from '../../components/GoogleSignIn.svelte';
+
+    let { google_login = false }: { google_login?: boolean } = $props();
+    let googleError = $derived(($page.props as { errors?: Record<string, string> }).errors?.google ?? null);
 
     const form = useForm({ name: '', email: '', phone: '', password: '', password_confirmation: '' });
 
@@ -25,6 +29,10 @@
             Sudah punya akun? <Link href="/login" class="font-medium text-neutral-900 underline underline-offset-2">Masuk</Link>
         </p>
     </header>
+
+    {#if google_login}
+        <GoogleSignIn label="Daftar dengan Google" error={googleError} />
+    {/if}
 
     <form class="grid gap-4" onsubmit={submit} novalidate>
         <FormField id="name" name="name" label="Nama lengkap" autocomplete="name" required

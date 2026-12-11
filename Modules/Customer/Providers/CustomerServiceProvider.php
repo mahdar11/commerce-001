@@ -56,6 +56,7 @@ final class CustomerServiceProvider extends ServiceProvider
         ));
 
         // Menahan pendaftaran massal dari satu IP.
+        RateLimiter::for('customer-google', fn (Request $request) => Limit::perMinute(10)->by((string) $request->ip()));
         RateLimiter::for('customer-register', fn (Request $request) => Limit::perMinute(10)->by((string) $request->ip()));
     }
 }

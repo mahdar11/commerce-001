@@ -11,12 +11,13 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Customer\Http\Requests\LoginRequest;
+use Modules\Customer\Infrastructure\Google\GoogleSignIn;
 
 final class LoginController
 {
-    public function create(): Response
+    public function create(GoogleSignIn $google): Response
     {
-        return Inertia::render('Customer/Auth/Login');
+        return Inertia::render('Customer/Auth/Login', ['google_login' => $google->enabled()]);
     }
 
     public function store(LoginRequest $request): RedirectResponse

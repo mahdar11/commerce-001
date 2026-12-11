@@ -79,6 +79,28 @@ $admin->assignRole('super-admin');
 
 Login di `/admin/login`. Karena panel admin wajib 2FA (TOTP), admin baru diarahkan ke `/admin/two-factor/setup` untuk memindai QR dan mengonfirmasi kode sebelum masuk dasbor.
 
+### Login Google (pembeli)
+
+Tombol **Masuk dengan Google** / **Daftar dengan Google** muncul di `/login` dan `/register` setelah `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` diisi; selama kosong, tombol disembunyikan dan `/auth/google` menjawab 404.
+
+Menyiapkan kredensial di [Google Cloud Console](https://console.cloud.google.com/):
+
+1. Buat (atau pilih) project, lalu buka **APIs & Services → OAuth consent screen**: tipe **External**, isi nama toko, email dukungan, logo (opsional), domain toko di *Authorized domains*, dan tautan kebijakan privasi. Scope cukup `openid`, `email`, `profile` (tidak perlu verifikasi Google).
+2. Selama status **Testing**, hanya akun di daftar *Test users* yang bisa masuk. Tekan **Publish app** sebelum go-live.
+3. **Credentials → Create credentials → OAuth client ID → Web application**. Di *Authorized redirect URIs* daftarkan URL persis:
+   - lokal: `http://localhost:8000/auth/google/callback` (sesuaikan dengan `APP_URL`)
+   - production: `https://domain-anda/auth/google/callback`
+4. Salin Client ID dan Client secret ke `.env` (jangan di-commit). `GOOGLE_REDIRECT_URI` tidak perlu diisi bila callback-nya `APP_URL` + `/auth/google/callback`.
+
+Aturan akun:
+
+- Hanya email yang sudah diverifikasi Google yang diterima.
+- Akun yang sudah tertaut dicari lewat id Google (`google_id`), jadi tetap cocok walau email Gmail-nya berubah.
+- Email yang sudah terdaftar ditautkan otomatis. Bila email akun itu **belum terverifikasi**, kata sandinya diganti acak dan sesi "ingat saya" dicabut, supaya orang yang mendaftar duluan dengan email orang lain tidak bisa ikut masuk. Pemilik bisa membuat kata sandi baru lewat **Lupa kata sandi**.
+- Akun baru dari Google langsung terverifikasi, grup retail, tanpa kata sandi yang diketahui (atur lewat **Lupa kata sandi** bila ingin masuk dengan email).
+- Akun yang dihapus tidak dihidupkan lagi; email yang sudah tertaut ke akun Google lain ditolak.
+- Keranjang tamu digabung seperti login biasa, dan pembeli kembali ke halaman sebelum login.
+
 ### Data kecamatan dan kode JNE
 
 Alamat pembeli memilih kecamatan dari tabel `shipping_locations`, yang menentukan kode tujuan JNE. Data ini diimpor dari CSV (sumbernya file kode lokasi dari JNE) dan aman diimpor ulang:

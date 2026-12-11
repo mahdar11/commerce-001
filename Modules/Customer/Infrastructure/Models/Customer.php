@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Modules\Customer\Database\Factories\CustomerFactory;
 use Modules\Customer\Domain\Enums\CustomerGroupCode;
@@ -26,6 +27,8 @@ use Modules\Customer\Infrastructure\Notifications\VerifyCustomerEmail;
  * @property string $email
  * @property string|null $phone
  * @property string $password
+ * @property string|null $google_id
+ * @property Carbon|null $email_verified_at
  * @property-read CustomerGroup $customerGroup
  */
 final class Customer extends Authenticatable implements MustVerifyEmail

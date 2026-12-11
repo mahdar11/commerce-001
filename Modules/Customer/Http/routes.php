@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Customer\Http\Controllers\AccountController;
 use Modules\Customer\Http\Controllers\AddressController;
 use Modules\Customer\Http\Controllers\EmailVerificationController;
+use Modules\Customer\Http\Controllers\GoogleLoginController;
 use Modules\Customer\Http\Controllers\LoginController;
 use Modules\Customer\Http\Controllers\PasswordResetController;
 use Modules\Customer\Http\Controllers\RegisterController;
@@ -20,6 +21,11 @@ Route::middleware('web')->name('customer.')->group(function () {
         Route::post('forgot-password', [PasswordResetController::class, 'store'])->middleware('throttle:6,1')->name('password.email');
         Route::get('reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
         Route::post('reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
+        // Login Google (FR-01); disembunyikan (404) bila kredensial belum diisi.
+        Route::middleware('throttle:customer-google')->group(function () {
+            Route::get('auth/google', [GoogleLoginController::class, 'redirect'])->name('google.redirect');
+            Route::get('auth/google/callback', [GoogleLoginController::class, 'callback'])->name('google.callback');
+        });
     });
 
     Route::middleware('auth:web')->group(function () {
