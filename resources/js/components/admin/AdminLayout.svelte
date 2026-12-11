@@ -27,6 +27,7 @@
         { href: '/admin/attributes', label: 'Atribut', permission: 'catalog.manage' },
         { href: '/admin/resellers', label: 'Reseller', permission: 'resellers.approve' },
         { href: '/admin/reports/sales', label: 'Laporan', permission: 'reports.view' },
+        { href: '/admin/users', label: 'Pengguna', permission: 'users.manage' },
         { href: '/admin/audit', label: 'Audit log', permission: 'audit.view' },
     ];
 

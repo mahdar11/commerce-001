@@ -61,7 +61,7 @@ Konfigurasi default di `.env.example` mengarah ke PostgreSQL di `127.0.0.1:5432`
 
 ### Akun admin pertama
 
-`db:seed` hanya menanam permission dan peran (`super-admin`, `catalog-admin`, `order-admin`, `warehouse-staff`). Akun admin dibuat lewat tinker:
+`db:seed` hanya menanam permission dan peran (`super-admin`, `catalog-admin`, `order-admin`, `warehouse-staff`). Super Admin pertama dibuat lewat tinker; akun berikutnya ditambah dari panel, menu **Pengguna**:
 
 ```bash
 php artisan tinker
@@ -78,6 +78,8 @@ $admin->assignRole('super-admin');
 ```
 
 Login di `/admin/login`. Karena panel admin wajib 2FA (TOTP), admin baru diarahkan ke `/admin/two-factor/setup` untuk memindai QR dan mengonfirmasi kode sebelum masuk dasbor.
+
+Staf yang ditambah lewat menu **Pengguna** membuat kata sandinya sendiri dari link email (24 jam, sekali pakai), jadi queue worker dan pengiriman email harus berjalan. Siapkan minimal dua Super Admin: seorang Super Admin tidak bisa mereset 2FA-nya sendiri bila ponselnya hilang.
 
 ### Login Google (pembeli)
 

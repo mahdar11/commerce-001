@@ -14,6 +14,27 @@ enum AdminRole: string
     case OrderAdmin = 'order-admin';
     case WarehouseStaff = 'warehouse-staff';
 
+    public function label(): string
+    {
+        return match ($this) {
+            self::SuperAdmin => 'Super Admin',
+            self::CatalogAdmin => 'Admin Katalog',
+            self::OrderAdmin => 'Admin Order/CS',
+            self::WarehouseStaff => 'Staf Gudang',
+        };
+    }
+
+    /** Ringkasan hak akses untuk form akun admin. */
+    public function summary(): string
+    {
+        return match ($this) {
+            self::SuperAdmin => 'Semua menu, termasuk voucher, akun admin, dan audit log.',
+            self::CatalogAdmin => 'Produk, harga, banner, dan halaman.',
+            self::OrderAdmin => 'Pesanan, pengiriman, persetujuan reseller, dan laporan.',
+            self::WarehouseStaff => 'Stok, lihat pesanan, dan cetak label.',
+        };
+    }
+
     /**
      * @return list<AdminPermission>
      */

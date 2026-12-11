@@ -266,6 +266,7 @@ describe('audit log page (FSD §8: lihat audit log = Super Admin)', function () 
         $staff = auditAdmin(AdminRole::WarehouseStaff, ['name' => 'Budi Gudang']);
         $this->actingAs($staff, 'admin')->post("/admin/inventory/{$variant->id}/receive", ['qty' => 3]);
         Carbon::setTestNow('2026-12-11 04:00:00');
+        $this->flushSession(); // masuk lagi: sesi admin berakhir setelah 30 menit diam
         $this->actingAs($staff, 'admin')->post('/admin/logout');
 
         $this->actingAs(auditAdmin(), 'admin')->get('/admin/audit')

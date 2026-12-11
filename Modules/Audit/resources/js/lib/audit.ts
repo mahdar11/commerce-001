@@ -46,6 +46,12 @@ export const fieldLabel: Record<string, string> = {
     compare_at_price: 'Harga coret',
     reseller_tiers: 'Harga reseller',
     on_hand: 'Stok fisik',
+    name: 'Nama',
+    email: 'Email',
+    role: 'Peran',
+    is_active: 'Aktif',
+    two_factor: '2FA',
+    password: 'Kata sandi',
 };
 
 const MONEY_FIELDS = new Set(['price', 'compare_at_price']);
@@ -54,6 +60,9 @@ const MONEY_FIELDS = new Set(['price', 'compare_at_price']);
 export function formatChangeValue(field: string, value: unknown): string {
     if (value === null || value === undefined) {
         return '—';
+    }
+    if (typeof value === 'boolean') {
+        return value ? 'Ya' : 'Tidak';
     }
     if (MONEY_FIELDS.has(field) && typeof value === 'number') {
         return formatRupiah(value);

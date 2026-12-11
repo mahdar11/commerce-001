@@ -181,6 +181,7 @@ describe('order team handles the complaint', function () {
         expect($order->refresh()->status)->toBe(OrderStatus::Delivered);
 
         Carbon::setTestNow('2026-12-12 02:00:00');
+        $this->flushSession(); // masuk lagi: sesi admin berakhir setelah 30 menit diam
         $this->actingAs($admin, 'admin')
             ->post("/admin/orders/{$order->ulid}/complete", ['note' => 'Tukar ukuran M sudah dikirim, resi 0114541800009999.'])
             ->assertSessionHasNoErrors();

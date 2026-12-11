@@ -184,6 +184,7 @@ it('shows a variant with its stock and its ledger history, newest first', functi
     $staff = stockStaff();
     $this->actingAs($staff, 'admin')->post("/admin/inventory/{$variant->id}/receive", ['qty' => 10, 'note' => 'Barang masuk']);
     Carbon::setTestNow('2026-12-11 04:00:00');
+    $this->flushSession(); // masuk lagi: sesi admin berakhir setelah 30 menit diam
     $this->actingAs($staff, 'admin')->post("/admin/inventory/{$variant->id}/adjust", ['counted' => 9, 'expected_on_hand' => 10, 'reason' => 'Cacat jahit']);
 
     $this->actingAs($staff, 'admin')->get("/admin/inventory/{$variant->id}")
