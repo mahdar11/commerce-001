@@ -17,8 +17,10 @@ use Illuminate\Validation\ValidationException;
 use Modules\Cart\Console\PruneExpiredCarts;
 use Modules\Cart\Domain\Contracts\CustomerCart;
 use Modules\Cart\Domain\Exceptions\CartItemRejected;
+use Modules\Cart\Infrastructure\Listeners\DeleteCartOfDeletedCustomer;
 use Modules\Cart\Infrastructure\Listeners\MergeGuestCartOnLogin;
 use Modules\Cart\Infrastructure\Services\CustomerCartSummaries;
+use Modules\Customer\Domain\Events\CustomerDeleted;
 
 final class CartServiceProvider extends ServiceProvider
 {
@@ -33,6 +35,7 @@ final class CartServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
 
         Event::listen(Login::class, MergeGuestCartOnLogin::class);
+        Event::listen(CustomerDeleted::class, DeleteCartOfDeletedCustomer::class);
 
         // API publik 120/menit per IP (FSD §10); pembeli login dihitung per akun.
         RateLimiter::for('cart', fn (Request $request) => Limit::perMinute(120)->by(

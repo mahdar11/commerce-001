@@ -56,7 +56,7 @@ Sesuai UU PDP, Anda berhak:
 - mendapat informasi tentang pemrosesan data Anda;
 - mengakses dan mendapat salinan data Anda;
 - memperbaiki data yang keliru (sebagian besar bisa langsung di halaman Akun dan Alamat);
-- meminta penghapusan akun dan data, kecuali data yang wajib kami simpan menurut hukum;
+- menghapus akun dan data Anda sendiri lewat menu **Akun → Hapus akun**, kecuali data yang wajib kami simpan menurut hukum;
 - menarik persetujuan.
 
 Kirim permintaan ke [ISI: email kontak privasi]. Kami akan menanggapinya dalam [ISI: jangka waktu tanggapan].

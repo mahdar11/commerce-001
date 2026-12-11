@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Modules\Customer\Domain\Contracts\AccountDeletionBlocker;
 use Modules\Order\Console\AutoCompleteOrders;
 use Modules\Order\Console\ExpireUnpaidOrders;
 use Modules\Order\Domain\Contracts\OrderLifecycle;
@@ -23,6 +24,7 @@ use Modules\Order\Infrastructure\Services\EloquentOrderSummaries;
 use Modules\Order\Infrastructure\Services\EloquentPayableOrders;
 use Modules\Order\Infrastructure\Services\EloquentSalesRanking;
 use Modules\Order\Infrastructure\Services\EloquentShippableOrders;
+use Modules\Order\Infrastructure\Services\OngoingOrdersBlockDeletion;
 use Modules\Order\Infrastructure\Services\OrderPlacer;
 use Modules\Order\Infrastructure\Services\StateMachineOrderLifecycle;
 use Modules\Shipping\Domain\Events\ShipmentDelivered;
@@ -38,6 +40,7 @@ final class OrderServiceProvider extends ServiceProvider
         $this->app->bind(OrderSummaries::class, EloquentOrderSummaries::class);
         $this->app->bind(OrderLifecycle::class, StateMachineOrderLifecycle::class);
         $this->app->bind(SalesRanking::class, EloquentSalesRanking::class);
+        $this->app->tag(OngoingOrdersBlockDeletion::class, AccountDeletionBlocker::TAG);
     }
 
     public function boot(): void
