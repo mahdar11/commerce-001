@@ -80,6 +80,16 @@ describe('order emails to the buyer (FSD §9)', function () {
             ->and((string) $mail->render())->toContain('Bayar sekarang')->toContain('Halo, Siti Aminah');
     });
 
+    it('lists the voucher discount, so the numbers add up (FR-14)', function () {
+        voucher();
+        [$customer, $address] = buyerWithAddress(Customer::factory()->create(['name' => 'Siti Aminah', 'email' => 'siti@example.test']));
+        addToCart($customer, sellableVariant(price: 150_000), 1);
+        checkout($customer, ['address_id' => $address->id, 'shipping_service' => 'REG', 'voucher_code' => 'HEMAT20'])->assertCreated();
+
+        expect(mailText(mailTo(OrderAwaitingPayment::class)))
+            ->toContain("Diskon voucher HEMAT20 −Rp20.000\nOngkir Rp12.000\nTotal Rp142.000");
+    });
+
     it('sends "payment received" once the order is paid', function () {
         Queue::fake([CreateJneAwbJob::class]);
         $order = buyerOrder();

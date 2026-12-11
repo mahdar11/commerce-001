@@ -40,6 +40,11 @@
         data: { ulid: string; payment_url: string | null; payment_error: string | null };
     }
 
+    interface Voucher {
+        code: string;
+        discount_total: number;
+    }
+
     interface Props {
         cart: { items: Line[]; subtotal: number; item_count: number; total_weight_g: number };
         addresses: Address[];
@@ -54,6 +59,10 @@
     let quoteError = $state<string | null>(null);
     let service = $state<string | null>(null);
     let notes = $state('');
+    let voucher = $state<Voucher | null>(null);
+    let voucherInput = $state('');
+    let voucherError = $state<string | null>(null);
+    let checkingVoucher = $state(false);
     let placing = $state(false);
     let error = $state<string | null>(null);
     let backToCart = $state(false);
@@ -62,8 +71,9 @@
     let quoteRequest = 0;
 
     let chosen = $derived(quotes.find((quote) => quote.service === service) ?? null);
-    let total = $derived(cart.subtotal + (chosen?.cost ?? 0));
-    let ready = $derived(addressId !== null && chosen !== null && !placing);
+    // Hanya tampilan; server menghitung ulang semuanya dan menolak bila expected_total berbeda.
+    let total = $derived(cart.subtotal - (voucher?.discount_total ?? 0) + (chosen?.cost ?? 0));
+    let ready = $derived(addressId !== null && chosen !== null && !placing && !checkingVoucher);
 
     $effect(() => {
         if (addressId !== null) {
@@ -93,6 +103,37 @@
         }
     }
 
+    async function checkVoucher(code: string) {
+        checkingVoucher = true;
+        voucherError = null;
+        const result = await apiRequest<{ data: Voucher } & ApiError>('POST', '/api/v1/checkout/voucher', { voucher_code: code });
+        checkingVoucher = false;
+
+        if (result.ok) {
+            voucher = result.data.data;
+            voucherInput = '';
+        } else {
+            refuseVoucher(code, result.status === 429 ? 'Terlalu banyak percobaan. Tunggu sebentar.' : firstError(result.data));
+        }
+    }
+
+    function applyVoucher(event: SubmitEvent) {
+        event.preventDefault();
+        const code = voucherInput.trim();
+        if (code === '') {
+            voucherError = 'Isi kode voucher.';
+        } else if (!checkingVoucher) {
+            checkVoucher(code);
+        }
+    }
+
+    /** Kode dikembalikan ke kotak isian bersama alasannya. */
+    function refuseVoucher(code: string, reason: string) {
+        voucher = null;
+        voucherInput = code;
+        voucherError = reason;
+    }
+
     function estimate(quote: Quote): string {
         if (quote.etd_from === null) {
             return '';
@@ -105,7 +146,10 @@
         if (!ready || addressId === null || service === null) {
             return;
         }
-        const body = { address_id: addressId, shipping_service: service, notes: notes.trim(), expected_total: total };
+        const body = {
+            address_id: addressId, shipping_service: service, notes: notes.trim(), expected_total: total,
+            ...(voucher ? { voucher_code: voucher.code } : {}),
+        };
         placing = true;
         error = null;
         backToCart = false;
@@ -127,6 +171,11 @@
             error = `${firstError(result.data)} Ringkasan sudah diperbarui; periksa lalu bayar lagi.`;
             router.reload({ only: ['cart'] });
             loadQuotes(addressId);
+            if (voucher) {
+                checkVoucher(voucher.code);
+            }
+        } else if (voucher && result.status === 422 && result.data.errors?.voucher_code) {
+            refuseVoucher(voucher.code, firstError(result.data));
         } else if (result.status === 429) {
             error = 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.';
         } else {
@@ -230,9 +279,38 @@
                         </li>
                     {/each}
                 </ul>
+                <div class="border-t border-neutral-200 pt-3" aria-live="polite">
+                    {#if voucher}
+                        <div class="flex items-center justify-between gap-2 rounded-md bg-green-50 px-3 py-2 text-green-900">
+                            <span>Voucher <strong class="font-semibold">{voucher.code}</strong> dipakai</span>
+                            <button type="button" onclick={() => (voucher = null)} class="font-medium underline underline-offset-2">
+                                Lepas <span class="sr-only">voucher {voucher.code}</span>
+                            </button>
+                        </div>
+                    {:else}
+                        <form class="grid gap-1.5" onsubmit={applyVoucher} novalidate>
+                            <label for="voucher" class="font-medium text-neutral-800">Kode voucher</label>
+                            <div class="flex gap-2">
+                                <input id="voucher" name="voucher_code" bind:value={voucherInput} maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                                    aria-invalid={voucherError ? 'true' : undefined} aria-describedby={voucherError ? 'voucher-error' : undefined}
+                                    class="min-w-0 flex-1 rounded-md border border-neutral-300 px-3 py-2 uppercase aria-[invalid=true]:border-red-600" />
+                                <button type="submit" disabled={checkingVoucher}
+                                    class="rounded-md border border-neutral-300 px-3 py-2 font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-60">
+                                    {checkingVoucher ? 'Mengecek…' : 'Pakai'}
+                                </button>
+                            </div>
+                            {#if voucherError}<p id="voucher-error" role="alert" class="text-red-700">{voucherError}</p>{/if}
+                        </form>
+                    {/if}
+                </div>
+
                 <dl class="grid grid-cols-[1fr_auto] gap-2 border-t border-neutral-200 pt-3">
                     <dt class="text-neutral-600">Subtotal ({cart.item_count} barang)</dt>
                     <dd class="text-neutral-900">{formatRupiah(cart.subtotal)}</dd>
+                    {#if voucher}
+                        <dt class="text-neutral-600">Diskon</dt>
+                        <dd class="text-green-800">−{formatRupiah(voucher.discount_total)}</dd>
+                    {/if}
                     <dt class="text-neutral-600">Ongkir</dt>
                     <dd class="text-neutral-900">{chosen ? formatRupiah(chosen.cost) : '—'}</dd>
                     <dt class="font-semibold text-neutral-900">Total</dt>

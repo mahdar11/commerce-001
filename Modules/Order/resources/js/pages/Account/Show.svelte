@@ -231,7 +231,7 @@
                 <dt class="text-neutral-600">Subtotal</dt>
                 <dd class="text-neutral-900">{formatRupiah(order.subtotal)}</dd>
                 {#if order.discount_total > 0}
-                    <dt class="text-neutral-600">Diskon</dt>
+                    <dt class="text-neutral-600">Diskon{order.voucher_code ? ` (voucher ${order.voucher_code})` : ''}</dt>
                     <dd class="text-neutral-900">−{formatRupiah(order.discount_total)}</dd>
                 {/if}
                 <dt class="text-neutral-600">Ongkir</dt>

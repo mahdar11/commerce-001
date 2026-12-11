@@ -37,6 +37,7 @@ final class CheckoutController
                 (string) $request->input('shipping_service'),
                 $request->notes(),
                 $request->expectedTotal(),
+                $request->voucherCode(),
             )];
         } catch (Throwable $e) {
             $keys->release(self::SCOPE, $customerId, $key);

@@ -13,6 +13,7 @@ use Modules\Inventory\Providers\InventoryServiceProvider;
 use Modules\Notification\Providers\NotificationServiceProvider;
 use Modules\Order\Providers\OrderServiceProvider;
 use Modules\Payment\Providers\PaymentServiceProvider;
+use Modules\Promotion\Providers\PromotionServiceProvider;
 use Modules\Shipping\Providers\ShippingServiceProvider;
 
 return [
@@ -29,5 +30,6 @@ return [
     NotificationServiceProvider::class,
     OrderServiceProvider::class,
     PaymentServiceProvider::class,
+    PromotionServiceProvider::class,
     ShippingServiceProvider::class,
 ];

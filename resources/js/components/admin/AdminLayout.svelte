@@ -21,6 +21,7 @@
         { href: '/admin/brands', label: 'Brand', permission: 'catalog.manage' },
         { href: '/admin/tags', label: 'Tag', permission: 'catalog.manage' },
         { href: '/admin/size-charts', label: 'Size chart', permission: 'catalog.manage' },
+        { href: '/admin/vouchers', label: 'Voucher', permission: 'vouchers.manage' },
         { href: '/admin/banners', label: 'Banner', permission: 'cms.manage' },
         { href: '/admin/pages', label: 'Halaman', permission: 'cms.manage' },
         { href: '/admin/attributes', label: 'Atribut', permission: 'catalog.manage' },

@@ -23,6 +23,8 @@ final class EloquentOrderSummaries implements OrderSummaries
             number: $order->order_number,
             customerId: $order->customer_id,
             subtotal: Money::of($order->subtotal),
+            discountTotal: Money::of($order->discount_total),
+            voucherCode: $order->voucher_code,
             shippingCost: Money::of($order->shipping_cost),
             grandTotal: Money::of($order->grand_total),
             paymentExpiresAt: $order->payment_expires_at->toDateTimeImmutable(),

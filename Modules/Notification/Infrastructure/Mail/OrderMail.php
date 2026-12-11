@@ -41,6 +41,11 @@ abstract class OrderMail extends Notification
             $mail->line($this->itemLine($line));
         }
 
+        if ($this->order->discountTotal->amount > 0) {
+            $label = $this->order->voucherCode === null ? 'Diskon' : "Diskon voucher {$this->order->voucherCode}";
+            $mail->line("{$label} −{$this->order->discountTotal->format()}");
+        }
+
         return $mail->line("Ongkir {$this->order->shippingCost->format()}")
             ->line("Total {$this->order->grandTotal->format()}");
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Infrastructure\Services;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Application\Data\CategoryData;
 use Modules\Catalog\Domain\Exceptions\InvalidCategoryChange;
@@ -19,6 +20,9 @@ use Modules\Catalog\Infrastructure\Models\Product;
  */
 final class CategoryEditor
 {
+    /** SQLSTATE PostgreSQL: foreign_key_violation dan restrict_violation (dipakai PostgreSQL 18 ke atas). */
+    private const STILL_REFERENCED = ['23503', '23001'];
+
     public function __construct(private readonly CachedCategoryMenu $menu) {}
 
     public function create(CategoryData $data): Category
@@ -50,22 +54,27 @@ final class CategoryEditor
 
     public function delete(Category $category): void
     {
-        DB::transaction(function () use ($category): void {
-            Category::query()->whereKey($category->id)->lockForUpdate()->firstOrFail();
+        try {
+            DB::transaction(function () use ($category): void {
+                Category::query()->whereKey($category->id)->lockForUpdate()->firstOrFail();
 
-            if (Category::query()->where('parent_id', $category->id)->exists()) {
-                throw InvalidCategoryChange::hasChildren();
-            }
+                if (Category::query()->where('parent_id', $category->id)->exists()) {
+                    throw InvalidCategoryChange::hasChildren();
+                }
 
-            // Produk yang diarsipkan (soft delete) tetap merujuk kategori lewat FK.
-            $products = Product::withTrashed()->where('category_id', $category->id)->count();
+                // Produk yang diarsipkan (soft delete) tetap merujuk kategori lewat FK.
+                $products = Product::withTrashed()->where('category_id', $category->id)->count();
 
-            if ($products > 0) {
-                throw InvalidCategoryChange::hasProducts($products);
-            }
+                if ($products > 0) {
+                    throw InvalidCategoryChange::hasProducts($products);
+                }
 
-            $category->delete();
-        });
+                $category->delete();
+            });
+        } catch (QueryException $e) {
+            throw in_array($e->getCode(), self::STILL_REFERENCED, true) ? InvalidCategoryChange::inUse() : $e;
+        }
+
         $this->menu->forget();
     }
 

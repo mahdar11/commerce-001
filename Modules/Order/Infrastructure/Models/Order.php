@@ -14,6 +14,8 @@ use Modules\Order\Domain\Enums\OrderStatus;
  * @property string $ulid
  * @property string $order_number
  * @property int $customer_id
+ * @property int|null $voucher_id
+ * @property string|null $voucher_code
  * @property OrderStatus $status
  * @property int $subtotal
  * @property int $discount_total
@@ -38,7 +40,7 @@ final class Order extends Model
     // Status, waktu bayar, dan pembatalan sengaja tidak fillable: hanya diubah lewat OrderStateMachine.
     /** @var list<string> */
     protected $fillable = [
-        'ulid', 'order_number', 'customer_id', 'subtotal', 'discount_total', 'shipping_cost', 'insurance_cost',
+        'ulid', 'order_number', 'customer_id', 'voucher_id', 'voucher_code', 'subtotal', 'discount_total', 'shipping_cost', 'insurance_cost',
         'grand_total', 'total_weight_g', 'shipping_address', 'notes', 'payment_expires_at',
     ];
 
@@ -47,6 +49,7 @@ final class Order extends Model
     {
         return [
             'status' => OrderStatus::class,
+            'voucher_id' => 'integer',
             'subtotal' => 'integer',
             'discount_total' => 'integer',
             'shipping_cost' => 'integer',

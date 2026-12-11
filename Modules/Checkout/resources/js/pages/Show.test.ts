@@ -126,4 +126,85 @@ describe('checkout page', () => {
         expect(screen.getByText(/Belum ada alamat/)).toBeTruthy();
         expect((screen.getByRole('button', { name: 'Buat pesanan & bayar' }) as HTMLButtonElement).disabled).toBe(true);
     });
+
+    describe('voucher', () => {
+        const voucherOk = { data: { code: 'HEMAT20', discount_total: 20000 } };
+
+        /** Membalas per URL supaya urutan ongkir dan voucher tidak penting. */
+        function fetchBy(voucher: () => unknown, checkout: () => unknown = () => respond(500, {})) {
+            const mock = vi.fn<(url: string, init: { body: string }) => Promise<unknown>>(async (url) => {
+                if (url === '/api/v1/checkout/voucher') return voucher();
+                if (url === '/api/v1/checkout') return checkout();
+                return respond(200, quotes);
+            });
+            vi.stubGlobal('fetch', mock);
+            return mock;
+        }
+
+        async function apply(code = 'hemat20') {
+            await screen.findByRole('radio', { name: /JNE Reguler/ });
+            await fireEvent.input(screen.getByLabelText('Kode voucher'), { target: { value: code } });
+            await fireEvent.click(screen.getByRole('button', { name: 'Pakai' }));
+        }
+
+        it('takes the discount off the total and sends the code with the order', async () => {
+            const mock = fetchBy(() => respond(200, voucherOk), () => respond(201, { data: { ulid: '01jf', payment_url: 'https://x.test', payment_error: null } }));
+            render(Show, { props });
+            await apply();
+
+            expect(await screen.findByText('HEMAT20')).toBeTruthy();
+            expect(normalize(screen.getByText('Total').nextElementSibling?.textContent)).toBe('Rp 142.000');
+
+            await fireEvent.click(screen.getByRole('button', { name: 'Buat pesanan & bayar' }));
+            await waitFor(() => expect(assign).toHaveBeenCalled());
+            const body = JSON.parse(mock.mock.calls.find(([url]) => url === '/api/v1/checkout')![1].body);
+            expect(body).toMatchObject({ voucher_code: 'HEMAT20', expected_total: 142000 });
+        });
+
+        it('explains a refused code and keeps the full total', async () => {
+            fetchBy(() => respond(422, { message: 'x', code: 'VOUCHER_ENDED', errors: { voucher_code: ['Voucher ini sudah berakhir.'] } }));
+            render(Show, { props });
+            await apply();
+
+            expect((await screen.findByRole('alert')).textContent).toContain('Voucher ini sudah berakhir.');
+            expect(screen.getByLabelText('Kode voucher').getAttribute('aria-invalid')).toBe('true');
+            expect(normalize(screen.getByText('Total').nextElementSibling?.textContent)).toBe('Rp 162.000');
+        });
+
+        it('can be taken off again', async () => {
+            fetchBy(() => respond(200, voucherOk));
+            render(Show, { props });
+            await apply();
+            await fireEvent.click(await screen.findByRole('button', { name: /Lepas voucher/ }));
+
+            expect(normalize(screen.getByText('Total').nextElementSibling?.textContent)).toBe('Rp 162.000');
+            expect(screen.getByLabelText('Kode voucher')).toBeTruthy();
+        });
+
+        it('drops a voucher that turns out to be used up when ordering', async () => {
+            fetchBy(() => respond(200, voucherOk), () => respond(422, { message: 'x', code: 'VOUCHER_QUOTA_EXHAUSTED', errors: { voucher_code: ['Kuota voucher ini sudah habis.'] } }));
+            render(Show, { props });
+            await apply();
+            await screen.findByText('HEMAT20');
+            await fireEvent.click(screen.getByRole('button', { name: 'Buat pesanan & bayar' }));
+
+            expect((await screen.findByRole('alert')).textContent).toContain('Kuota voucher ini sudah habis.');
+            expect(normalize(screen.getByText('Total').nextElementSibling?.textContent)).toBe('Rp 162.000');
+            expect(screen.queryByText('Kembali ke keranjang')).toBeNull();
+        });
+
+        it('rechecks the voucher when the total changed', async () => {
+            let checks = 0;
+            fetchBy(
+                () => respond(200, ++checks === 1 ? voucherOk : { data: { code: 'HEMAT20', discount_total: 5000 } }),
+                () => respond(409, { message: 'Total berubah.', code: 'TOTAL_CHANGED' }),
+            );
+            render(Show, { props });
+            await apply();
+            await screen.findByText('HEMAT20');
+            await fireEvent.click(screen.getByRole('button', { name: 'Buat pesanan & bayar' }));
+
+            await waitFor(() => expect(normalize(screen.getByText('Total').nextElementSibling?.textContent)).toBe('Rp 157.000'));
+        });
+    });
 });

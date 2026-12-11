@@ -27,6 +27,8 @@ final readonly class NewOrder
         public array $shippingAddress,
         public ?string $notes,
         public DateTimeInterface $paymentExpiresAt,
+        public ?int $voucherId = null,
+        public ?string $voucherCode = null,
     ) {
         if ($lines === []) {
             throw new InvalidArgumentException('Order tanpa barang.');

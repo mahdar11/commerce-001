@@ -155,7 +155,7 @@
                 </table>
                 <dl class="grid grid-cols-[1fr_auto] gap-1 border-t border-neutral-200 pt-3">
                     <dt class="text-neutral-600">Subtotal</dt><dd>{formatRupiah(order.subtotal)}</dd>
-                    {#if order.discount_total > 0}<dt class="text-neutral-600">Diskon</dt><dd>−{formatRupiah(order.discount_total)}</dd>{/if}
+                    {#if order.discount_total > 0}<dt class="text-neutral-600">Diskon{order.voucher_code ? ` (voucher ${order.voucher_code})` : ''}</dt><dd>−{formatRupiah(order.discount_total)}</dd>{/if}
                     <dt class="text-neutral-600">Ongkir</dt><dd>{formatRupiah(order.shipping_cost)}</dd>
                     {#if order.insurance_cost > 0}<dt class="text-neutral-600">Asuransi</dt><dd>{formatRupiah(order.insurance_cost)}</dd>{/if}
                     <dt class="font-semibold">Total</dt><dd class="font-semibold">{formatRupiah(order.grand_total)}</dd>
