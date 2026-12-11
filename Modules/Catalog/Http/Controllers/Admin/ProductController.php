@@ -63,6 +63,7 @@ final class ProductController
                 'status_label' => $status->label(),
                 'category_id' => $product->category_id,
                 'size_chart_id' => $product->size_chart_id,
+                'brand_id' => $product->brand_id,
                 'slug_locked' => $status !== ProductStatus::Draft,
                 'code_locked' => ProductVariant::withTrashed()->where('product_id', $product->id)->exists(),
             ],

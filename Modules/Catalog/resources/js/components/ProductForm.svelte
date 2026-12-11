@@ -72,6 +72,17 @@
         onchange={(value) => ($form.category_id = value === '' ? null : Number(value))}
     />
     <SelectField
+        id="brand_id"
+        name="brand_id"
+        label="Brand"
+        placeholder="Tanpa brand"
+        hint="Opsional. Kelola daftar brand di menu Brand."
+        options={options.brands.map((b) => ({ value: b.id, label: b.name }))}
+        value={$form.brand_id ?? null}
+        error={$form.errors.brand_id}
+        onchange={(value) => ($form.brand_id = value === '' ? null : Number(value))}
+    />
+    <SelectField
         id="size_chart_id"
         name="size_chart_id"
         label="Size chart"

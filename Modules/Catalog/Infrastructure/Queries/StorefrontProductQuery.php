@@ -23,7 +23,7 @@ use Modules\Inventory\Domain\Contracts\StockAvailability;
  *
  * @phpstan-type StorefrontVariant array{id: int, sku: string, label: string, value_ids: list<int>, price: int, compare_at_price: int|null, available: int, tiers: list<array{min_qty: int, price: int}>}
  * @phpstan-type StorefrontOption array{code: string, name: string, type: string, values: list<array{id: int, label: string, hex_color: string|null}>}
- * @phpstan-type StorefrontProduct array{product: array{name: string, slug: string}, price_group: string, max_qty: int, variants: list<StorefrontVariant>, options: list<StorefrontOption>, images: list<array{url: string, alt: string, variant_id: int|null}>, size_chart: array{name: string, unit: string, columns: list<string>, rows: list<list<string>>}|null}
+ * @phpstan-type StorefrontProduct array{product: array{name: string, slug: string, brand: array{name: string, slug: string}|null}, price_group: string, max_qty: int, variants: list<StorefrontVariant>, options: list<StorefrontOption>, images: list<array{url: string, alt: string, variant_id: int|null}>, size_chart: array{name: string, unit: string, columns: list<string>, rows: list<list<string>>}|null}
  */
 final class StorefrontProductQuery
 {
@@ -56,7 +56,7 @@ final class StorefrontProductQuery
         $product = Product::query()
             ->where('slug', $slug)
             ->where('status', ProductStatus::Active->value)
-            ->with('sizeChart')
+            ->with(['sizeChart', 'brand'])
             ->first();
 
         if ($product === null) {
@@ -102,7 +102,11 @@ final class StorefrontProductQuery
         }
 
         return [
-            'product' => ['name' => $product->name, 'slug' => $product->slug],
+            'product' => [
+                'name' => $product->name,
+                'slug' => $product->slug,
+                'brand' => $product->brand === null ? null : ['name' => $product->brand->name, 'slug' => $product->brand->slug],
+            ],
             'price_group' => $priceGroup,
             'max_qty' => (int) $this->config->get('cart.max_qty_per_item'),
             'variants' => $rows,

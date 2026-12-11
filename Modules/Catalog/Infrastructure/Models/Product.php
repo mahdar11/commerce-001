@@ -20,9 +20,11 @@ use Modules\Catalog\Database\Factories\ProductFactory;
  * @property string $status
  * @property int|null $category_id
  * @property int|null $size_chart_id
+ * @property int|null $brand_id
  * @property Carbon|null $published_at
  * @property-read Category|null $category
  * @property-read SizeChart|null $sizeChart
+ * @property-read Brand|null $brand
  */
 final class Product extends Model
 {
@@ -32,7 +34,7 @@ final class Product extends Model
     protected $table = 'products';
 
     /** @var list<string> */
-    protected $fillable = ['code', 'name', 'slug', 'status', 'category_id', 'size_chart_id'];
+    protected $fillable = ['code', 'name', 'slug', 'status', 'category_id', 'size_chart_id', 'brand_id'];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -44,6 +46,12 @@ final class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /** @return BelongsTo<Brand, $this> */
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
     }
 
     /** @return BelongsTo<SizeChart, $this> */

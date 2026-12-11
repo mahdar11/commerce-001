@@ -42,7 +42,7 @@ final class ProductImageUploader
             throw InvalidProductImage::variantNotInProduct($variantId, $productId);
         }
 
-        $bytes = $this->reencode($file);
+        $bytes = $this->safeWebp($file);
         $disk = $this->storage->disk($this->setting('disk'));
         $path = "products/{$productId}/".strtolower((string) Str::ulid()).'.webp';
 
@@ -70,7 +70,13 @@ final class ProductImageUploader
         }
     }
 
-    private function reencode(UploadedFile $file): string
+    /**
+     * Pemeriksaan isi file (jenis, ukuran, jumlah piksel) lalu re-encode ke WebP. Juga dipakai
+     * untuk logo brand, dengan sisi terpanjang yang lebih kecil.
+     *
+     * @throws InvalidProductImage
+     */
+    public function safeWebp(UploadedFile $file, ?int $maxEdge = null): string
     {
         $maxKilobytes = (int) $this->setting('max_kilobytes');
 
@@ -98,7 +104,7 @@ final class ProductImageUploader
             throw InvalidProductImage::tooManyPixels($size[0], $size[1], $maxPixels);
         }
 
-        return $this->reencoder->toWebp($file->getRealPath(), (int) $this->setting('max_edge'), (int) $this->setting('quality'));
+        return $this->reencoder->toWebp($file->getRealPath(), $maxEdge ?? (int) $this->setting('max_edge'), (int) $this->setting('quality'));
     }
 
     private function setting(string $key): mixed

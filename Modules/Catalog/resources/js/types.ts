@@ -4,11 +4,31 @@ export interface ProductFormData {
     slug: string;
     category_id: number | string | null;
     size_chart_id: number | string | null;
+    brand_id?: number | string | null;
 }
 
 export interface ProductFormOptions {
     categories: { id: number; label: string }[];
     size_charts: { id: number; name: string }[];
+    brands: { id: number; name: string }[];
+}
+
+export interface AdminBrand {
+    id: number;
+    name: string;
+    slug: string;
+    logo_url: string | null;
+}
+
+export interface AdminBrandRow extends AdminBrand {
+    products_count: number;
+}
+
+export interface BrandFormData {
+    name: string;
+    slug: string;
+    logo: File | null;
+    remove_logo: boolean;
 }
 
 export interface AdminProductRow {
