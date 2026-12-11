@@ -293,6 +293,14 @@ Tanpa pengaturan apa pun, email ditulis ke `storage/logs/laravel.log` (`MAIL_MAI
 
 Test otomatis dan CI selalu memakai mailer `array` (lihat `phpunit.xml`), jadi tidak pernah mengirim lewat Brevo. Paket gratis Brevo dibatasi sekitar 300 email per hari.
 
+## Keamanan di production
+
+- `APP_ENV=production` dan `APP_DEBUG=false`. Situs harus HTTPS: cookie login tidak dikirim lewat HTTP.
+- Header keamanan dan CSP dipasang `app/Http/Middleware/SecurityHeaders.php`. CSP hanya mengizinkan script dari domain sendiri, jadi script pihak ketiga (analitik, piksel iklan, chat) harus ditambahkan ke sana dulu.
+- Foto produk di S3/CDN: isi `AWS_URL`, supaya domainnya diizinkan CSP.
+- Di belakang load balancer atau CDN: isi `TRUSTED_PROXIES` dengan IP-nya. Tanpa itu semua pengunjung terlihat memakai satu IP.
+- Jangan ikutkan `public/hot` saat deploy: selama file itu ada, CSP dimatikan dan aset diambil dari server dev Vite.
+
 ## Perintah kualitas
 
 Sama dengan yang dijalankan CI (`.github/workflows/ci.yml`):
