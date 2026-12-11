@@ -34,7 +34,7 @@ describe('managing tags (FR-04)', function () {
             ->assertInertia(fn ($page) => $page
                 ->component('Catalog/Admin/Tags/Index')
                 ->has('tags', 2)
-                ->where('tags.0', ['id' => $best->id, 'name' => 'Best Seller', 'slug' => 'best-seller', 'show_badge' => false, 'products_count' => 0])
+                ->where('tags.0', ['id' => $best->id, 'name' => 'Best Seller', 'slug' => 'best-seller', 'show_badge' => false, 'home_position' => null, 'products_count' => 0])
                 ->where('tags.1.name', 'Lebaran')
                 ->where('tags.1.show_badge', true)
                 ->where('tags.1.products_count', 2));
@@ -61,7 +61,23 @@ describe('managing tags (FR-04)', function () {
         'same name, other case' => [['name' => 'best seller'], 'name'],
         'slug taken' => [['slug' => 'best-seller'], 'slug'],
         'bad slug' => [['slug' => 'Best Seller!'], 'slug'],
+        'home position zero' => [['home_position' => 0], 'home_position'],
+        'home position too big' => [['home_position' => 100], 'home_position'],
     ]);
+
+    it('places a tag on the home page and takes it off again', function () {
+        $tag = Tag::factory()->create(['name' => 'Lebaran']);
+
+        $this->actingAs(tagAdmin(), 'admin')
+            ->put("/admin/tags/{$tag->id}", ['name' => 'Lebaran', 'slug' => 'lebaran', 'home_position' => '1'])
+            ->assertSessionHasNoErrors();
+        expect($tag->refresh()->home_position)->toBe(1);
+
+        $this->actingAs(tagAdmin(), 'admin')
+            ->put("/admin/tags/{$tag->id}", ['name' => 'Lebaran', 'slug' => 'lebaran', 'home_position' => ''])
+            ->assertSessionHasNoErrors();
+        expect($tag->refresh()->home_position)->toBeNull();
+    });
 
     it('renames a tag and turns its badge off', function () {
         $tag = Tag::factory()->create(['name' => 'Lebaran', 'show_badge' => true]);

@@ -10,6 +10,7 @@
         hint?: string;
         error?: string;
         autocomplete?: HTMLInputAttributes['autocomplete'];
+        inputmode?: HTMLInputAttributes['inputmode'];
         required?: boolean;
         readonly?: boolean;
         oninput?: (event: Event) => void;
@@ -24,6 +25,7 @@
         hint,
         error,
         autocomplete,
+        inputmode,
         required = false,
         readonly = false,
         oninput,
@@ -43,6 +45,7 @@
         {value}
         {oninput}
         {autocomplete}
+        {inputmode}
         {required}
         {readonly}
         aria-invalid={error ? 'true' : undefined}

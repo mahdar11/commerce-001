@@ -20,6 +20,7 @@ export interface AdminTag {
     name: string;
     slug: string;
     show_badge: boolean;
+    home_position: number | null;
 }
 
 export interface AdminTagRow extends AdminTag {
@@ -30,6 +31,14 @@ export interface TagFormData {
     name: string;
     slug: string;
     show_badge: boolean;
+    /** Kosong = tidak tampil di beranda. */
+    home_position: number | string;
+}
+
+/** Rak produk satu tag di beranda. */
+export interface TagShelf {
+    tag: { name: string; slug: string };
+    products: ProductCard[];
 }
 
 export interface AdminBrand {

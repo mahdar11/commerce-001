@@ -80,14 +80,14 @@ final class StorefrontListingQuery
     }
 
     /**
-     * Rak beranda: produk terbaru, atau terlaris (hanya yang pernah terjual).
+     * Rak beranda: produk terbaru, atau terlaris (hanya yang pernah terjual), opsional satu tag saja.
      *
      * @param  'newest'|'bestselling'  $sort
      * @return Shelf
      */
-    public function shelf(string $sort, int $limit, ?int $customerId): array
+    public function shelf(string $sort, int $limit, ?int $customerId, ?int $tagId = null): array
     {
-        $query = $this->scope(new ListingFilters(sort: $sort), null);
+        $query = $this->scope(new ListingFilters(sort: $sort), null, tagId: $tagId);
         $this->sort($query, new ListingFilters(sort: $sort));
         if ($sort === 'bestselling') {
             $query->where('sales.units', '>', 0);
