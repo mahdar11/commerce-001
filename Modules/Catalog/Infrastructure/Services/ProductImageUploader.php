@@ -14,7 +14,9 @@ use Modules\Catalog\Domain\Exceptions\InvalidProductImage;
 use Modules\Catalog\Infrastructure\Models\Product;
 use Modules\Catalog\Infrastructure\Models\ProductImage;
 use Modules\Catalog\Infrastructure\Models\ProductVariant;
+use Modules\SharedKernel\Domain\Contracts\ImageSanitizer;
 use RuntimeException;
+use SplFileInfo;
 use Throwable;
 
 /**
@@ -24,7 +26,7 @@ use Throwable;
  * jumlah piksel dibatasi sebelum gambar di-decode, lalu gambar di-re-encode ke WebP dan disimpan
  * dengan nama acak. Nama file asli tidak pernah dipakai.
  */
-final class ProductImageUploader
+final class ProductImageUploader implements ImageSanitizer
 {
     private const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -72,13 +74,14 @@ final class ProductImageUploader
 
     /**
      * Pemeriksaan isi file (jenis, ukuran, jumlah piksel) lalu re-encode ke WebP. Juga dipakai
-     * untuk logo brand, dengan sisi terpanjang yang lebih kecil.
+     * untuk logo brand (sisi terpanjang lebih kecil) dan, lewat kontrak ImageSanitizer, banner beranda.
      *
      * @throws InvalidProductImage
      */
-    public function safeWebp(UploadedFile $file, ?int $maxEdge = null): string
+    public function safeWebp(SplFileInfo $file, ?int $maxEdge = null): string
     {
         $maxKilobytes = (int) $this->setting('max_kilobytes');
+        $path = (string) $file->getRealPath();
 
         if ((int) $file->getSize() > $maxKilobytes * 1024) {
             throw InvalidProductImage::tooLarge($maxKilobytes);
@@ -86,13 +89,13 @@ final class ProductImageUploader
 
         // Dibaca langsung dari isi file. Jangan pakai getMimeType()/getClientMimeType(): nilainya
         // bisa berasal dari ekstensi atau header klien, tergantung implementasi UploadedFile.
-        $mime = (string) (new finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath());
+        $mime = (string) (new finfo(FILEINFO_MIME_TYPE))->file($path);
 
         if (! in_array($mime, self::ALLOWED_TYPES, true)) {
             throw InvalidProductImage::unsupportedType($mime, self::ALLOWED_TYPES);
         }
 
-        $size = @getimagesize($file->getRealPath());
+        $size = @getimagesize($path);
 
         if ($size === false || $size[0] < 1 || $size[1] < 1) {
             throw InvalidProductImage::unreadable();
@@ -104,7 +107,7 @@ final class ProductImageUploader
             throw InvalidProductImage::tooManyPixels($size[0], $size[1], $maxPixels);
         }
 
-        return $this->reencoder->toWebp($file->getRealPath(), $maxEdge ?? (int) $this->setting('max_edge'), (int) $this->setting('quality'));
+        return $this->reencoder->toWebp($path, $maxEdge ?? (int) $this->setting('max_edge'), (int) $this->setting('quality'));
     }
 
     private function setting(string $key): mixed
