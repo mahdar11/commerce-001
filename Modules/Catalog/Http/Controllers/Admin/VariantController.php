@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Catalog\Http\Controllers\Admin;
 
 use Illuminate\Http\RedirectResponse;
+use Modules\Audit\Domain\Contracts\AuditTrail;
 use Modules\Catalog\Http\Requests\Admin\GenerateVariantsRequest;
 use Modules\Catalog\Http\Requests\Admin\UpdateVariantRequest;
 use Modules\Catalog\Infrastructure\Models\Product;
@@ -22,13 +23,18 @@ final class VariantController
             : count($created).' varian baru dibuat.');
     }
 
-    public function update(UpdateVariantRequest $request, ProductVariant $variant): RedirectResponse
+    public function update(UpdateVariantRequest $request, ProductVariant $variant, AuditTrail $audit): RedirectResponse
     {
+        $before = ['price' => $variant->price, 'compare_at_price' => $variant->compare_at_price];
         $variant->update([
             'price' => (int) $request->input('price'),
             'compare_at_price' => $request->compareAtPrice(),
             'weight_g' => (int) $request->input('weight_g'),
             'status' => (string) $request->input('status'),
+        ]);
+        $audit->change('variant', $variant->id, $variant->sku, [
+            'price' => [$before['price'], $variant->price],
+            'compare_at_price' => [$before['compare_at_price'], $variant->compare_at_price],
         ]);
 
         return to_route('admin.catalog.products.edit', $variant->product_id)

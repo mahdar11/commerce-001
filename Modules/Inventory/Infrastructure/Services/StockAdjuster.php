@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Inventory\Infrastructure\Services;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Audit\Domain\Contracts\AuditTrail;
 use Modules\Inventory\Domain\Contracts\AdjustsStock;
 use Modules\Inventory\Domain\Contracts\Exceptions\StockAdjustmentRejected;
 use Modules\Inventory\Infrastructure\Models\InventoryStock;
@@ -12,6 +13,8 @@ use Modules\Inventory\Infrastructure\Models\StockMovement;
 
 final class StockAdjuster implements AdjustsStock
 {
+    public function __construct(private readonly AuditTrail $audit) {}
+
     public function setCounted(int $variantId, int $counted, int $expectedOnHand, string $reason, int $adminId): int
     {
         if ($counted < 0) {
@@ -35,7 +38,9 @@ final class StockAdjuster implements AdjustsStock
                 throw StockAdjustmentRejected::unchanged();
             }
 
+            $before = $stock->on_hand;
             $stock->update(['on_hand' => $counted, 'version' => $stock->version + 1]);
+            $this->audit->change('variant', $variantId, null, ['on_hand' => [$before, $counted]]);
             StockMovement::create([
                 'variant_id' => $variantId,
                 'type' => 'adjust',

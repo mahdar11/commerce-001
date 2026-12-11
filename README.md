@@ -205,6 +205,15 @@ Beranda menampilkan kategori, produk terbaru, dan terlaris (unit terjual 90 hari
 - Filter dan urutan harga memakai harga retail. Harga di kartu produk tetap mengikuti akun yang login, jadi reseller melihat harga reseller.
 - Menu kategori di header disimpan di cache dan diperbarui setiap kali kategori diubah di admin.
 
+### Audit log admin
+
+Setiap aksi tulis di panel admin (POST/PUT/PATCH/DELETE ke `/admin/*`, termasuk login, logout, dan 2FA) dicatat di tabel `activity_logs`. Isinya: siapa, aksi (nama route), objek, input, hasil (berhasil, ditolak, tanpa izin), IP, dan waktu. Middleware `RecordAdminActivity` di modul `Audit` mencatatnya otomatis, jadi fitur admin baru ikut tercatat. Test gagal bila ada route tulis admin baru yang belum diberi nama aksi di `ActivityLabels`.
+
+- Password, token, secret, API key, dan kode 2FA diganti `[disembunyikan]`; file hanya dicatat nama, ukuran, dan tipenya; teks panjang dipotong 500 karakter.
+- Append-only: trigger PostgreSQL menolak UPDATE, dan DELETE hanya untuk catatan lebih dari 365 hari. `audit:prune` menghapusnya setiap hari pukul 02.30.
+- Untuk harga dan stok, nilai **sebelum → sesudah** ikut dicatat: harga retail dan harga coret varian, tier harga reseller per varian, serta stok fisik saat barang masuk dan stock opname. Perubahan hanya disimpan bila aksinya berhasil. Modul lain melapor lewat kontrak `Modules\Audit\Domain\Contracts\AuditTrail`.
+- Dilihat di `/admin/audit` (menu **Audit log**, hanya Super Admin), dengan filter admin, area, hasil, dan tanggal (WIB).
+
 ### Email ke pembeli
 
 Modul `Notification` mengirim email transaksional dari antrean `notifications`: menunggu pembayaran (pesanan dibuat), pembayaran diterima, nomor resi JNE terbit, pesanan diterima, pesanan dibatalkan, dan batas bayar lewat. Tanpa worker antrean, email tidak terkirim. Di lokal tanpa Brevo, isinya bisa dilihat di `storage/logs/laravel.log`.
