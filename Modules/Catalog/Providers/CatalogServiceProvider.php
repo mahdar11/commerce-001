@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Domain\Contracts\CategoryMenu;
@@ -41,6 +43,10 @@ final class CatalogServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../Http/admin.php');
 
         $this->mapDomainExceptionsToFormErrors();
+
+        RateLimiter::for('wishlist', fn (Request $request) => Limit::perMinute(60)->by(
+            (string) ($request->user('web')?->getAuthIdentifier() ?? $request->ip()),
+        ));
     }
 
     /**

@@ -211,6 +211,14 @@ Beranda menampilkan kategori, produk terbaru, dan terlaris (unit terjual 90 hari
 - Filter dan urutan harga memakai harga retail. Harga di kartu produk tetap mengikuti akun yang login, jadi reseller melihat harga reseller.
 - Menu kategori di header disimpan di cache dan diperbarui setiap kali kategori diubah di admin.
 
+### Wishlist
+
+Pembeli yang login menekan **Wishlist** di halaman produk untuk menyimpannya, lalu melihat semuanya di `/account/wishlist` (menu **Wishlist** di header). Tamu yang menekan tombol itu diminta login dan setelahnya kembali ke produk yang sama.
+
+- Disimpan per produk (bukan per ukuran/warna), maksimal 100 produk per akun.
+- Harga di kartu mengikuti akun (retail atau reseller) dari `PriceResolver`; produk yang sudah tidak dijual disembunyikan, tetapi tetap tersimpan dan muncul lagi bila diaktifkan.
+- API: `POST /api/v1/wishlist` (`{"product": "<slug>"}`) dan `DELETE /api/v1/wishlist/{slug}`, keduanya idempoten dan dibatasi 60 request/menit per akun.
+
 ### Audit log admin
 
 Setiap aksi tulis di panel admin (POST/PUT/PATCH/DELETE ke `/admin/*`, termasuk login, logout, dan 2FA) dicatat di tabel `activity_logs`. Isinya: siapa, aksi (nama route), objek, input, hasil (berhasil, ditolak, tanpa izin), IP, dan waktu. Middleware `RecordAdminActivity` di modul `Audit` mencatatnya otomatis, jadi fitur admin baru ikut tercatat. Test gagal bila ada route tulis admin baru yang belum diberi nama aksi di `ActivityLabels`.

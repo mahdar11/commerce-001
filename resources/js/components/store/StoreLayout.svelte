@@ -52,6 +52,10 @@
                 Keranjang
             </Link>
             {#if customer}
+                <Link href="/account/wishlist" aria-current={path === '/account/wishlist' ? 'page' : undefined}
+                    class="rounded-md px-3 py-2 text-neutral-700 hover:bg-neutral-100 aria-[current=page]:text-neutral-900 aria-[current=page]:underline">
+                    Wishlist
+                </Link>
                 <Link href="/account/orders" aria-current={path.startsWith('/account/orders') ? 'page' : undefined}
                     class="rounded-md px-3 py-2 text-neutral-700 hover:bg-neutral-100 aria-[current=page]:text-neutral-900 aria-[current=page]:underline">
                     Pesanan

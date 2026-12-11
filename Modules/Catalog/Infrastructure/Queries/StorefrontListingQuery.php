@@ -98,6 +98,28 @@ final class StorefrontListingQuery
     }
 
     /**
+     * Kartu produk tersimpan (wishlist) dalam urutan $productIds. Produk yang tidak lagi dijual
+     * (draft, arsip, tanpa varian aktif) dilewati, tetapi tetap tersimpan di wishlist.
+     *
+     * @param  list<int>  $productIds
+     * @return Shelf
+     */
+    public function savedCards(array $productIds, ?int $customerId): array
+    {
+        if ($productIds === []) {
+            return $this->cards([], $customerId);
+        }
+
+        $sold = $this->scope(new ListingFilters, null)
+            ->whereIn('products.id', $productIds)
+            ->pluck('products.id')
+            ->map(fn (mixed $id): int => (int) $id)
+            ->all();
+
+        return $this->cards(array_values(array_intersect($productIds, $sold)), $customerId);
+    }
+
+    /**
      * Pilihan ukuran dan warna yang ada pada produk dalam cakupan (kategori, gender, kata kunci),
      * tanpa memperhitungkan filter varian yang sedang dipilih.
      *

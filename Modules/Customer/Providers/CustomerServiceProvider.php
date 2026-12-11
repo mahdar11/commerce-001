@@ -15,11 +15,13 @@ use Illuminate\Validation\ValidationException;
 use Modules\Customer\Domain\Contracts\CustomerAddresses;
 use Modules\Customer\Domain\Contracts\CustomerProfiles;
 use Modules\Customer\Domain\Contracts\PriceGroups;
+use Modules\Customer\Domain\Contracts\Wishlists;
 use Modules\Customer\Domain\Exceptions\AddressLimitReached;
 use Modules\Customer\Domain\Exceptions\InvalidResellerApplication;
 use Modules\Customer\Infrastructure\Services\EloquentCustomerAddresses;
 use Modules\Customer\Infrastructure\Services\EloquentCustomerProfiles;
 use Modules\Customer\Infrastructure\Services\EloquentPriceGroups;
+use Modules\Customer\Infrastructure\Services\EloquentWishlists;
 
 final class CustomerServiceProvider extends ServiceProvider
 {
@@ -28,6 +30,7 @@ final class CustomerServiceProvider extends ServiceProvider
         $this->app->scoped(PriceGroups::class, EloquentPriceGroups::class);
         $this->app->bind(CustomerAddresses::class, EloquentCustomerAddresses::class);
         $this->app->bind(CustomerProfiles::class, EloquentCustomerProfiles::class);
+        $this->app->bind(Wishlists::class, EloquentWishlists::class);
     }
 
     public function boot(): void
