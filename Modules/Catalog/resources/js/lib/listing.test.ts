@@ -10,6 +10,7 @@ const none: ListingFilterValues = {
     max_price: null,
     size: [],
     color: [],
+    brand: [],
     in_stock: false,
     sort: 'newest',
 };
@@ -29,9 +30,10 @@ describe('listingQuery', () => {
             max_price: 200000,
             size: ['M', 'L'],
             color: ['HTM'],
+            brand: ['zahra', 'amira'],
             in_stock: true,
             sort: 'price_asc',
-        }, 3)).toBe('?q=gamis%20%26%20hitam&category=wanita&gender=women&min_price=100000&max_price=200000&size=M,L&color=HTM&in_stock=1&sort=price_asc&page=3');
+        }, 3)).toBe('?q=gamis%20%26%20hitam&category=wanita&gender=women&min_price=100000&max_price=200000&size=M,L&color=HTM&brand=zahra,amira&in_stock=1&sort=price_asc&page=3');
     });
 
     it('keeps a zero minimum price and writes newest explicitly when there is a keyword', () => {
@@ -46,6 +48,7 @@ describe('filtersFromForm', () => {
         form.append('size[]', 'M');
         form.append('size[]', 'L');
         form.append('color[]', 'HTM');
+        form.append('brand[]', 'zahra');
         form.append('min_price', ' 50000 ');
         form.append('max_price', 'abc');
         form.append('in_stock', '1');
@@ -56,6 +59,7 @@ describe('filtersFromForm', () => {
             q: 'gamis',
             size: ['M', 'L'],
             color: ['HTM'],
+            brand: ['zahra'],
             min_price: 50000,
             in_stock: true,
             sort: 'price_desc',

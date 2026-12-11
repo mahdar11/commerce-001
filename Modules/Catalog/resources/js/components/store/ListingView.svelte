@@ -24,10 +24,10 @@
     let busy = $state(false);
 
     let activeCount = $derived(
-        filters.size.length + filters.color.length + (filters.min_price !== null || filters.max_price !== null ? 1 : 0)
+        filters.size.length + filters.color.length + filters.brand.length + (filters.min_price !== null || filters.max_price !== null ? 1 : 0)
             + (filters.in_stock ? 1 : 0) + (showGender && filters.gender ? 1 : 0) + (categories.length > 0 && filters.category ? 1 : 0),
     );
-    let resetHref = $derived(`${basePath}${listingQuery({ q: filters.q, category: null, gender: null, min_price: null, max_price: null, size: [], color: [], in_stock: false, sort: filters.q ? 'relevance' : 'newest' })}`);
+    let resetHref = $derived(`${basePath}${listingQuery({ q: filters.q, category: null, gender: null, min_price: null, max_price: null, size: [], color: [], brand: [], in_stock: false, sort: filters.q ? 'relevance' : 'newest' })}`);
 
     // Form tetap bekerja tanpa JavaScript (GET biasa); dengan JavaScript, setiap perubahan langsung diterapkan.
     function apply(form: HTMLFormElement) {
@@ -120,6 +120,21 @@
                         <span class="text-neutral-800">{color.label}</span>
                     </label>
                 {/each}
+            </fieldset>
+        {/if}
+
+        <!-- Satu brand saja tidak perlu dipilih, kecuali sedang terpilih dan ingin dilepas. -->
+        {#if facets.brands.length > 1 || (facets.brands.length > 0 && filters.brand.length > 0)}
+            <fieldset class="grid gap-2">
+                <legend class="mb-2 font-medium text-neutral-900">Brand</legend>
+                <div class="grid max-h-56 gap-2 overflow-y-auto">
+                    {#each facets.brands as brand (brand.value)}
+                        <label class="flex cursor-pointer items-center gap-2">
+                            <input type="checkbox" name="brand[]" value={brand.value} checked={filters.brand.includes(brand.value)} class="h-4 w-4 rounded border-neutral-400" />
+                            <span class="text-neutral-800">{brand.label}</span>
+                        </label>
+                    {/each}
+                </div>
             </fieldset>
         {/if}
 
