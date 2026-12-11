@@ -16,6 +16,7 @@ describe('listing filters from the query string (FSD §2 pencarian & filter)', f
             'max_price' => null,
             'size' => [],
             'color' => [],
+            'brand' => [],
             'in_stock' => false,
             'sort' => 'newest',
         ])->and($filters->isFiltered())->toBeFalse();
@@ -65,5 +66,16 @@ describe('listing filters from the query string (FSD §2 pencarian & filter)', f
             ->and(ListingFilters::fromQuery(['gender' => 'unisex'])->gender)->toBeNull()
             ->and(ListingFilters::fromQuery(['category' => '../etc'])->category)->toBeNull()
             ->and(ListingFilters::fromQuery(['in_stock' => 'yes please'])->inStock)->toBeFalse();
+    });
+
+    it('reads brands as lowercase slugs, deduplicated, junk dropped, and drops them where the brand is fixed', function () {
+        $filters = ListingFilters::fromQuery(['brand' => 'zahra, Amira,,zahra,../x,rumah-mukena']);
+
+        expect($filters->brands)->toBe(['zahra', 'amira', 'rumah-mukena'])
+            ->and($filters->isFiltered())->toBeTrue()
+            ->and(ListingFilters::fromQuery(['brand' => ['zahra', ['x']]])->brands)->toBe(['zahra'])
+            ->and(ListingFilters::fromQuery(['brand' => implode(',', array_map(fn ($i) => "b{$i}", range(1, 40)))])->brands)->toHaveCount(20)
+            ->and($filters->withoutBrands()->brands)->toBe([])
+            ->and($filters->withoutCategory()->brands)->toBe(['zahra', 'amira', 'rumah-mukena']);
     });
 });

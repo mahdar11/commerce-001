@@ -184,6 +184,8 @@ export interface ListingFilterValues {
     max_price: number | null;
     size: string[];
     color: string[];
+    /** Slug brand. */
+    brand: string[];
     in_stock: boolean;
     sort: string;
 }
@@ -191,6 +193,7 @@ export interface ListingFilterValues {
 export interface ListingFacets {
     sizes: { value: string; label: string }[];
     colors: { value: string; label: string; hex_color: string | null }[];
+    brands: { value: string; label: string }[];
 }
 
 export interface ProductPage {

@@ -32,7 +32,7 @@ use Modules\Order\Domain\Contracts\SalesRanking;
  *
  * @phpstan-type ProductCard array{slug: string, name: string, price: int, price_varies: bool, compare_at_price: int|null, image: array{url: string, alt: string}|null, in_stock: bool, colors: list<array{label: string, hex_color: string|null}>, badges: list<string>}
  * @phpstan-type Shelf array{cards: list<ProductCard>, price_group: string}
- * @phpstan-type Facets array{sizes: list<array{value: string, label: string}>, colors: list<array{value: string, label: string, hex_color: string|null}>}
+ * @phpstan-type Facets array{sizes: list<array{value: string, label: string}>, colors: list<array{value: string, label: string, hex_color: string|null}>, brands: list<array{value: string, label: string}>}
  */
 final class StorefrontListingQuery
 {
@@ -60,6 +60,7 @@ final class StorefrontListingQuery
     public function paginate(ListingFilters $filters, ?array $categoryIds, ?int $customerId, ?int $brandId = null, ?int $tagId = null): array
     {
         $query = $this->scope($filters, $categoryIds, $brandId, $tagId);
+        $this->filterBrands($query, $filters);
         $this->filterVariants($query, $filters);
         $this->sort($query, $filters);
 
@@ -121,8 +122,9 @@ final class StorefrontListingQuery
     }
 
     /**
-     * Pilihan ukuran dan warna yang ada pada produk dalam cakupan (kategori, gender, kata kunci),
-     * tanpa memperhitungkan filter varian yang sedang dipilih.
+     * Pilihan ukuran, warna, dan brand yang ada pada produk dalam cakupan (kategori, gender, kata kunci),
+     * tanpa memperhitungkan filter ukuran, warna, dan brand yang sedang dipilih. Di halaman brand
+     * pilihan brand kosong karena brand sudah ditentukan URL.
      *
      * @param  list<int>|null  $categoryIds
      * @return Facets
@@ -145,7 +147,7 @@ final class StorefrontListingQuery
             ->orderBy('attribute_values.id')
             ->get(['attribute_values.value', 'attribute_values.label', 'attribute_values.hex_color', 'attributes.code as attribute_code']);
 
-        $facets = ['sizes' => [], 'colors' => []];
+        $facets = ['sizes' => [], 'colors' => [], 'brands' => $brandId === null ? $this->brandFacets($products) : []];
         foreach ($values as $value) {
             if ($value->getAttribute('attribute_code') === 'size') {
                 $facets['sizes'][] = ['value' => $value->value, 'label' => $value->label];
@@ -193,6 +195,25 @@ final class StorefrontListingQuery
         }
 
         return $query;
+    }
+
+    /** @return list<array{value: string, label: string}> */
+    private function brandFacets(QueryBuilder $products): array
+    {
+        return array_values(DB::table('brands')
+            ->whereIn('id', (clone $products)->reorder()->select('products.brand_id')->whereNotNull('products.brand_id'))
+            ->orderByRaw('lower(name)')
+            ->get(['slug', 'name'])
+            ->map(fn (object $brand) => ['value' => (string) $brand->slug, 'label' => (string) $brand->name])
+            ->all());
+    }
+
+    /** @param Builder<Product> $query */
+    private function filterBrands(Builder $query, ListingFilters $filters): void
+    {
+        if ($filters->brands !== []) {
+            $query->whereIn('products.brand_id', fn (QueryBuilder $q) => $q->select('id')->from('brands')->whereIn('slug', $filters->brands));
+        }
     }
 
     private function activeVariants(QueryBuilder $query): QueryBuilder

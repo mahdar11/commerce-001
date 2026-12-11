@@ -36,6 +36,7 @@ export function listingQuery(filters: ListingFilterValues, page = 1): string {
     if (filters.max_price !== null) add('max_price', String(filters.max_price));
     if (filters.size.length > 0) add('size', filters.size.join(','));
     if (filters.color.length > 0) add('color', filters.color.join(','));
+    if (filters.brand.length > 0) add('brand', filters.brand.join(','));
     if (filters.in_stock) add('in_stock', '1');
     if (filters.sort !== defaultSort(filters)) add('sort', filters.sort);
     if (page > 1) add('page', String(page));
@@ -67,6 +68,7 @@ export function filtersFromForm(form: FormData, current: ListingFilterValues): L
         max_price: parsePrice(form.get('max_price')),
         size: form.getAll('size[]').filter((v): v is string => typeof v === 'string'),
         color: form.getAll('color[]').filter((v): v is string => typeof v === 'string'),
+        brand: form.getAll('brand[]').filter((v): v is string => typeof v === 'string'),
         in_stock: form.get('in_stock') === '1',
         sort: text('sort') ?? current.sort,
     };

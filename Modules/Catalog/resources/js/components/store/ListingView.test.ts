@@ -11,11 +11,12 @@ vi.mock('@inertiajs/svelte', async () => ({
 }));
 
 const filters: ListingFilterValues = {
-    q: null, category: null, gender: null, min_price: null, max_price: null, size: [], color: [], in_stock: false, sort: 'newest',
+    q: null, category: null, gender: null, min_price: null, max_price: null, size: [], color: [], brand: [], in_stock: false, sort: 'newest',
 };
 const facets = {
     sizes: [{ value: 'S', label: 'S' }, { value: 'M', label: 'M' }],
     colors: [{ value: 'HTM', label: 'Hitam', hex_color: '#000000' }],
+    brands: [{ value: 'amira', label: 'Amira' }, { value: 'zahra', label: 'Zahra' }],
 };
 const products: ProductPage = {
     data: [{ slug: 'gamis-katun', name: 'Gamis Katun', price: 150000, price_varies: false, compare_at_price: null, image: null, in_stock: true, colors: [], badges: [] }],
@@ -38,6 +39,27 @@ describe('listing view', () => {
         await fireEvent.click(screen.getByRole('checkbox', { name: 'M' }));
 
         expect(routerGet).toHaveBeenCalledWith('/c/gamis?size=M', {}, expect.objectContaining({ preserveScroll: true }));
+    });
+
+    it('adds a brand to the ones already chosen', async () => {
+        render(ListingView, { props: { ...base, filters: { ...filters, brand: ['zahra'] } } });
+
+        expect((screen.getByRole('checkbox', { name: 'Zahra' }) as HTMLInputElement).checked).toBe(true);
+        expect(screen.getByRole('button', { name: 'Filter (1)' })).toBeTruthy();
+        await fireEvent.click(screen.getByRole('checkbox', { name: 'Amira' }));
+
+        expect(routerGet).toHaveBeenCalledWith('/c/gamis?brand=amira,zahra', {}, expect.anything());
+    });
+
+    it('hides the brand choice when there is only one brand, unless it is already chosen', () => {
+        const oneBrand = { ...facets, brands: [{ value: 'zahra', label: 'Zahra' }] };
+
+        render(ListingView, { props: { ...base, facets: oneBrand } });
+        expect(screen.queryByRole('group', { name: 'Brand' })).toBeNull();
+        cleanup();
+
+        render(ListingView, { props: { ...base, facets: oneBrand, filters: { ...filters, brand: ['zahra'] } } });
+        expect(screen.getByRole('group', { name: 'Brand' })).toBeTruthy();
     });
 
     it('applies a new sort order', async () => {

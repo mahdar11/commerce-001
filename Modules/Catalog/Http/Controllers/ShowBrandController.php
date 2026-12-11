@@ -17,7 +17,7 @@ final class ShowBrandController
     public function __invoke(Request $request, string $slug, StorefrontBrandQuery $brands, StorefrontListingQuery $listing): Response
     {
         $brand = $brands->find($slug) ?? abort(404);
-        $filters = ListingFilters::fromQuery($request->query())->withoutCategory();
+        $filters = ListingFilters::fromQuery($request->query())->withoutCategory()->withoutBrands();
 
         return Inertia::render('Catalog/Brand/Show', [
             'brand' => ['name' => $brand['name'], 'slug' => $brand['slug'], 'logo_url' => $brand['logo_url']],
