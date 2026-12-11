@@ -238,7 +238,8 @@ Semua pekerjaan yang memanggil layanan luar atau mengirim email berjalan di queu
 | `customers:delete-scheduled` (hapus akun yang masa tunggunya habis) | Tiap jam |
 | `orders:erase-expired-personal-data` (arsip order > 10 tahun) | Harian 02:00 WIB |
 | `LowStockDigest` ke admin | Harian 07:00 WIB |
-| `PruneCartsAndLogs` (keranjang tamu > 30 hari, log > 90 hari) | Mingguan |
+| `cart:prune-expired` (keranjang tamu > 30 hari) | Mingguan |
+| `logs:prune` (log aplikasi dan job gagal > 90 hari) | Harian 02:40 UTC |
 | `RetryFailedAwb` (ringkasan resi gagal) | Tiap jam |
 
 ### Hapus akun (NFR-10, UU PDP)

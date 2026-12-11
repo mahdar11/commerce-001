@@ -45,6 +45,7 @@ Kami tidak menjual data pribadi Anda.
 - Pesanan yang pernah dibayar, termasuk nama penerima, nomor telepon, dan alamat kirimnya, tetap disimpan setelah akun dihapus selama 10 tahun sejak akhir tahun pembayarannya, karena diwajibkan peraturan perpajakan. Selama itu aksesnya dibatasi. Setelahnya, data pribadi di dalamnya dihapus.
 - Data pribadi di pesanan yang tidak pernah dibayar dihapus bersama akun Anda.
 - Salinan cadangan (backup) yang masih memuat data yang dihapus hilang dengan sendirinya dalam [ISI: lama penyimpanan backup, mis. 14 hari].
+- Catatan teknis (log) aplikasi disimpan paling lama 90 hari, dan catatan aktivitas admin disimpan 1 tahun.
 
 ## Keamanan
 

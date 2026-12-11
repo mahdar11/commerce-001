@@ -8,6 +8,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Support\ServiceProvider;
 use Modules\Audit\Console\PruneActivityLogs;
+use Modules\Audit\Console\PruneApplicationLogs;
 use Modules\Audit\Domain\Contracts\AuditTrail;
 use Modules\Audit\Http\Middleware\RecordAdminActivity;
 use Modules\Audit\Infrastructure\Recording\RequestAuditTrail;
@@ -32,10 +33,12 @@ final class AuditServiceProvider extends ServiceProvider
         $this->app->make(HttpKernel::class)->appendMiddlewareToGroup('web', RecordAdminActivity::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([PruneActivityLogs::class]);
+            $this->commands([PruneActivityLogs::class, PruneApplicationLogs::class]);
 
             $this->app->booted(function (): void {
-                $this->app->make(Schedule::class)->command('audit:prune')->dailyAt('02:30')->withoutOverlapping();
+                $schedule = $this->app->make(Schedule::class);
+                $schedule->command('audit:prune')->dailyAt('02:30')->withoutOverlapping();
+                $schedule->command('logs:prune')->dailyAt('02:40')->withoutOverlapping();
             });
         }
     }
