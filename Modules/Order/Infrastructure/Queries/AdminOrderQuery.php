@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\Customer\Domain\Contracts\CustomerProfiles;
 use Modules\Identity\Domain\Contracts\AdminDirectory;
 use Modules\Order\Application\CompletionSchedule;
+use Modules\Order\Application\OrderRetention;
 use Modules\Order\Domain\Enums\OrderStatus;
 use Modules\Order\Infrastructure\Models\Order;
 use Modules\Order\Infrastructure\Models\OrderComplaint;
@@ -27,6 +28,9 @@ final class AdminOrderQuery
 
     /** Pesanan dengan komplain pembeli yang belum diselesaikan. */
     public const COMPLAINT = 'complaint';
+
+    /** Pesanan milik akun yang dihapus (NFR-10); tidak muncul di filter lain. */
+    public const ARCHIVED = 'archived';
 
     /** Status order yang labelnya boleh dicetak (bila resi sudah terbit): disiapkan atau dicetak ulang saat dikirim. */
     public const LABEL_STATUSES = [OrderStatus::Paid, OrderStatus::Processing, OrderStatus::Shipped];
@@ -47,12 +51,13 @@ final class AdminOrderQuery
         private readonly CustomerOrders $orders,
         private readonly AdminDirectory $admins,
         private readonly CompletionSchedule $schedule,
+        private readonly OrderRetention $retention,
     ) {}
 
     /** @return list<string> nilai filter yang dikenal */
     public static function filters(): array
     {
-        return [...array_map(fn (OrderStatus $s) => $s->value, OrderStatus::cases()), self::AWB_FAILED, self::COMPLAINT];
+        return [...array_map(fn (OrderStatus $s) => $s->value, OrderStatus::cases()), self::AWB_FAILED, self::COMPLAINT, self::ARCHIVED];
     }
 
     /**
@@ -61,12 +66,13 @@ final class AdminOrderQuery
     public function paginate(?string $filter, string $search): LengthAwarePaginator
     {
         $query = Order::query()->withSum('items as item_count', 'qty');
+        $filter === self::ARCHIVED ? $query->whereNotNull('archived_at') : $query->whereNull('archived_at');
 
         if ($filter === self::AWB_FAILED) {
             $query->whereIn('id', $this->shipments->orderIdsWithFailedAwb());
         } elseif ($filter === self::COMPLAINT) {
             $query->whereIn('id', OrderComplaint::query()->whereNull('resolved_at')->select('order_id'));
-        } elseif ($filter !== null) {
+        } elseif ($filter !== null && $filter !== self::ARCHIVED) {
             $query->where('status', $filter);
         }
 
@@ -99,12 +105,12 @@ final class AdminOrderQuery
         ]);
     }
 
-    /** @return array<string, int> jumlah order per status, plus awb_failed dan complaint */
+    /** @return array<string, int> jumlah order per status, plus awb_failed dan complaint, tanpa arsip */
     public function counts(): array
     {
         $counts = array_fill_keys(self::filters(), 0);
 
-        foreach (Order::query()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status') as $status => $total) {
+        foreach (Order::query()->whereNull('archived_at')->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status') as $status => $total) {
             $counts[(string) $status] = (int) $total;
         }
         $counts[self::AWB_FAILED] = count($this->shipments->orderIdsWithFailedAwb());
@@ -149,9 +155,12 @@ final class AdminOrderQuery
         ];
     }
 
-    public function find(string $ulid): ?Order
+    public function find(string $ulid, bool $includeArchived = false): ?Order
     {
-        return Order::query()->where('ulid', strtolower($ulid))->first();
+        return Order::query()
+            ->where('ulid', strtolower($ulid))
+            ->when(! $includeArchived, fn (Builder $q) => $q->whereNull('archived_at'))
+            ->first();
     }
 
     /** @return array<string, mixed> */
@@ -176,6 +185,10 @@ final class AdminOrderQuery
                 'shipped_at' => $shipment->shippedAt?->format(DATE_ATOM),
                 'delivered_at' => $shipment->deliveredAt?->format(DATE_ATOM),
                 'tracking' => $this->orders->tracking($order->id),
+            ],
+            'archive' => $order->archived_at === null ? null : [
+                'erase_on' => $this->retention->eraseOn($order)->toDateString(),
+                'erased' => $order->personal_data_erased_at !== null,
             ],
             'complaint' => $this->complaint($order),
             // Pesanan diterima tanpa komplain selesai sendiri pada waktu ini.

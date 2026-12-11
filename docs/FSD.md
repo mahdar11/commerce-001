@@ -197,6 +197,7 @@ Panel admin berada di `/admin` (guard terpisah dari pembeli), wajib 2FA (TOTP), 
 | Penyesuaian stok (stock opname, barang masuk) | ✓ | — | — | ✓ |
 | Lihat & proses order | ✓ | — | ✓ | lihat saja |
 | Batalkan order | ✓ | — | ✓ | — |
+| Lihat arsip order (akun pembeli sudah dihapus) | ✓ | — | — | — |
 | Cetak label, tandai “diserahkan ke JNE” | ✓ | — | ✓ | ✓ |
 | Input resi manual (fallback) | ✓ | — | ✓ | — |
 | Voucher & promo | ✓ | — | — | — |
@@ -234,9 +235,21 @@ Semua pekerjaan yang memanggil layanan luar atau mengirim email berjalan di queu
 | `ExpireUnpaidOrders` (lepas reservasi stok) | Tiap 5 menit |
 | `SyncJneTrackingJob` | Tiap 2 jam |
 | `AutoCompleteOrders` | Harian 01:00 WIB |
+| `customers:delete-scheduled` (hapus akun yang masa tunggunya habis) | Tiap jam |
+| `orders:erase-expired-personal-data` (arsip order > 10 tahun) | Harian 02:00 WIB |
 | `LowStockDigest` ke admin | Harian 07:00 WIB |
-| `PruneCartsAndLogs` (keranjang tamu > 30 hari, log > 90 hari) | Mingguan |
+| `cart:prune-expired` (keranjang tamu > 30 hari) | Mingguan |
+| `logs:prune` (log aplikasi dan job gagal > 90 hari) | Harian 02:40 UTC |
 | `RetryFailedAwb` (ringkasan resi gagal) | Tiap jam |
+
+### Hapus akun (NFR-10, UU PDP)
+
+1. Pembeli meminta link konfirmasi lewat email, lalu menekan tombol hapus. Ditolak selama ada order berjalan atau komplain terbuka.
+2. Akun langsung nonaktif selama **3 hari**: pembeli hanya bisa masuk untuk membatalkan atau keluar, di perangkat mana pun.
+3. Setelah 3 hari, data akun dihapus atau dianonimkan **permanen** (bukan soft delete) dan pembeli diberi tahu lewat email.
+4. Order pembeli itu **diarsipkan**: hilang dari daftar admin dan hanya bisa dibuka Super Admin, tetapi tetap dihitung di laporan penjualan.
+   - Pernah dibayar: data pribadinya dihapus setelah 10 tahun sejak akhir tahun pembayaran (UU KUP Pasal 28 ayat 11).
+   - Tidak pernah dibayar: data pribadinya langsung dihapus.
 
 ## 10. Route & Endpoint Utama
 

@@ -11,9 +11,11 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Modules\Order\Domain\Events\OrderCancelled;
 use Modules\Order\Domain\Events\OrderExpired;
+use Modules\Order\Domain\Events\OrderPersonalDataErased;
 use Modules\Payment\Domain\Contracts\PaymentReceipts;
 use Modules\Payment\Domain\Contracts\StartsPayments;
 use Modules\Payment\Domain\Gateway\PaymentGateway;
+use Modules\Payment\Infrastructure\Listeners\ErasePaymentPersonalData;
 use Modules\Payment\Infrastructure\Listeners\ExpireOpenInvoices;
 use Modules\Payment\Infrastructure\Services\EloquentPaymentReceipts;
 use Modules\Payment\Infrastructure\Services\InvoicePaymentStarter;
@@ -34,6 +36,7 @@ final class PaymentServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
 
         Event::listen([OrderCancelled::class, OrderExpired::class], ExpireOpenInvoices::class);
+        Event::listen(OrderPersonalDataErased::class, ErasePaymentPersonalData::class);
 
         RateLimiter::for('xendit-callback', fn (Request $request) => Limit::perMinute(120)->by((string) $request->ip()));
 

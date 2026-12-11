@@ -14,7 +14,8 @@ use Modules\Customer\Infrastructure\Notifications\ConfirmAccountDeletion;
 use Modules\Customer\Infrastructure\Services\AccountDeletion;
 
 /**
- * Hapus akun (NFR-10): minta link lewat email, buka link, lalu tekan tombol hapus. Membuka link saja
+ * Hapus akun (NFR-10): minta link lewat email, buka link, tekan tombol hapus, lalu akun nonaktif
+ * selama masa tunggu dan masih bisa dibatalkan. Membuka link saja
  * tidak menghapus apa pun, karena pemindai email sering membuka link otomatis. AccountCannotBeDeleted
  * dipetakan ke error "account" oleh CustomerServiceProvider.
  */
@@ -59,13 +60,38 @@ final class AccountDeletionController
     /** Dijaga auth:web + signed. Hanya guard web yang keluar: sesi admin di peramban ini tetap utuh. */
     public function destroy(Request $request, string $customer, string $hash): RedirectResponse
     {
-        $this->deletion->delete($this->ownerOfLink($request, $customer, $hash)->id);
+        $scheduled = $this->deletion->schedule($this->ownerOfLink($request, $customer, $hash)->id);
 
         Auth::guard('web')->logout();
         $request->session()->regenerate(true);
         $request->session()->regenerateToken();
 
-        return to_route('customer.login')->with('flash.success', 'Akun Anda sudah dihapus.');
+        return to_route('customer.login')->with(
+            'flash.success',
+            "Akun Anda dinonaktifkan dan akan dihapus pada {$scheduled->deletionDate()}. Masuk sebelum itu bila ingin membatalkan.",
+        );
+    }
+
+    /** Satu-satunya halaman untuk akun dalam masa tunggu (HoldAccountPendingDeletion). */
+    public function pending(Request $request): Response|RedirectResponse
+    {
+        $customer = $this->customer($request);
+        if ($customer->deletion_scheduled_at === null) {
+            return to_route('customer.account');
+        }
+
+        return Inertia::render('Customer/Account/DeletionPending', [
+            'email' => $customer->email,
+            'scheduled_at' => $customer->deletion_scheduled_at->toIso8601String(),
+        ]);
+    }
+
+    public function cancel(Request $request): RedirectResponse
+    {
+        $cancelled = $this->deletion->cancel($this->customer($request)->id);
+        $redirect = to_route('customer.account');
+
+        return $cancelled ? $redirect->with('flash.success', 'Penghapusan dibatalkan. Akun Anda aktif kembali.') : $redirect;
     }
 
     /** Link hanya berlaku untuk akun yang sedang login dan email saat link dibuat. */

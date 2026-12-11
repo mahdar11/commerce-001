@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Order\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /** Cetak label massal: paling banyak 50 pesanan per PDF agar render tetap beberapa detik saja. */
 final class PrintLabelsRequest extends FormRequest
@@ -29,7 +30,7 @@ final class PrintLabelsRequest extends FormRequest
     {
         return [
             'orders' => ['required', 'array', 'list', 'min:1', 'max:'.self::MAX_ORDERS],
-            'orders.*' => ['bail', 'string', 'ulid', 'distinct', 'exists:orders,ulid'],
+            'orders.*' => ['bail', 'string', 'ulid', 'distinct', Rule::exists('orders', 'ulid')->whereNull('archived_at')],
         ];
     }
 

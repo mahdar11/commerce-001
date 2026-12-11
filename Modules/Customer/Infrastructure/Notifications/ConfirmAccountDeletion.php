@@ -10,6 +10,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\URL;
 use Modules\Customer\Infrastructure\Models\Customer;
+use Modules\Customer\Infrastructure\Services\AccountDeletion;
 
 /**
  * Konfirmasi hapus akun lewat email, bukan kata sandi: pembeli yang mendaftar dengan Google tidak
@@ -37,7 +38,7 @@ final class ConfirmAccountDeletion extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject('Konfirmasi hapus akun')
             ->greeting("Halo, {$customer->name}")
-            ->line('Kami menerima permintaan untuk menghapus akun Anda. Buka link ini di peramban tempat Anda sudah masuk, lalu tekan tombol hapus.')
+            ->line('Kami menerima permintaan untuk menghapus akun Anda. Buka link ini di peramban tempat Anda sudah masuk, lalu tekan tombol hapus. Setelah itu Anda masih punya '.AccountDeletion::GRACE_DAYS.' hari untuk membatalkan.')
             ->action('Lanjutkan hapus akun', $url)
             ->line('Link ini berlaku '.self::VALID_MINUTES.' menit. Bila bukan Anda yang meminta, abaikan email ini dan segera ganti kata sandi; akun Anda tidak berubah.');
     }

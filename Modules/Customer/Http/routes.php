@@ -34,6 +34,8 @@ Route::middleware('web')->name('customer.')->group(function () {
         // Hapus akun (NFR-10): konfirmasi lewat link bertanda tangan di email.
         Route::get('account/delete', [AccountDeletionController::class, 'show'])->name('account-deletion.show');
         Route::post('account/delete', [AccountDeletionController::class, 'store'])->middleware('throttle:6,1')->name('account-deletion.store');
+        Route::get('account/deletion', [AccountDeletionController::class, 'pending'])->name('account-deletion.pending');
+        Route::post('account/deletion/cancel', [AccountDeletionController::class, 'cancel'])->name('account-deletion.cancel');
         Route::middleware('signed')->group(function () {
             Route::get('account/delete/{customer}/{hash}', [AccountDeletionController::class, 'confirm'])->name('account-deletion.confirm');
             Route::delete('account/delete/{customer}/{hash}', [AccountDeletionController::class, 'destroy'])->name('account-deletion.destroy');

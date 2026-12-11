@@ -25,7 +25,7 @@ final class AccountDeleted extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject('Akun Anda sudah dihapus')
             ->greeting('Halo')
-            ->line('Akun Anda beserta alamat, wishlist, dan keranjangnya sudah dihapus. Catatan pesanan lama tetap kami simpan untuk pembukuan.')
+            ->line('Akun Anda beserta alamat, wishlist, dan keranjangnya sudah dihapus. Catatan pesanan yang pernah dibayar tetap kami simpan 10 tahun untuk pembukuan, lalu data pribadi di dalamnya dihapus.')
             ->line('Bila bukan Anda yang menghapusnya, segera hubungi kami.');
     }
 }

@@ -29,6 +29,7 @@ use Modules\Customer\Infrastructure\Notifications\VerifyCustomerEmail;
  * @property string $password
  * @property string|null $google_id
  * @property Carbon|null $email_verified_at
+ * @property Carbon|null $deletion_scheduled_at akun nonaktif dan dihapus pada waktu ini; null = aktif
  * @property-read CustomerGroup $customerGroup
  */
 final class Customer extends Authenticatable implements MustVerifyEmail
@@ -45,13 +46,16 @@ final class Customer extends Authenticatable implements MustVerifyEmail
      */
     protected $fillable = ['name', 'email', 'phone', 'password'];
 
+    /** @var array<string, mixed> */
+    protected $attributes = ['deletion_scheduled_at' => null];
+
     /** @var list<string> */
     protected $hidden = ['password', 'remember_token'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['password' => 'hashed', 'email_verified_at' => 'datetime'];
+        return ['password' => 'hashed', 'email_verified_at' => 'datetime', 'deletion_scheduled_at' => 'datetime'];
     }
 
     protected static function booted(): void
@@ -71,6 +75,15 @@ final class Customer extends Authenticatable implements MustVerifyEmail
     public function group(): CustomerGroupCode
     {
         return CustomerGroupCode::from($this->customerGroup->code);
+    }
+
+    /** Waktu akun dihapus untuk dibaca pembeli, mis. "13 Desember 2026 pukul 10.00 WIB". */
+    public function deletionDate(): string
+    {
+        $at = $this->deletion_scheduled_at?->copy()->setTimezone('Asia/Jakarta');
+        $at?->locale('id');
+
+        return $at === null ? '' : $at->translatedFormat('j F Y').' pukul '.$at->format('H.i').' WIB';
     }
 
     public function sendEmailVerificationNotification(): void

@@ -138,7 +138,7 @@ Semua tabel memiliki `id`, `created_at`, `updated_at` kecuali disebut lain; kolo
 | --- | --- | --- | --- |
 | Identity | `admin_users` | name, email (citext, unik), password, two\_factor\_secret (terenkripsi), last\_login\_at, is\_active | Guard `admin` |
 | Identity | `roles`, `permissions`, `model_has_roles`, `model_has_permissions`, `role_has_permissions` | name, guard\_name | Skema spatie/laravel-permission |
-| Customer | `customers` | ulid, customer\_group\_id, name, email (citext, unik), phone, password, email\_verified\_at, google\_id, deleted\_at | Guard `web` |
+| Customer | `customers` | ulid, customer\_group\_id, name, email (citext, unik), phone, password, email\_verified\_at, google\_id, deletion\_scheduled\_at (masa tunggu hapus akun), deleted\_at | Guard `web` |
 | Customer | `customer_addresses` | customer\_id, label, recipient\_name, phone, address\_line, shipping\_location\_id, postal\_code, is\_default | Maks 1 default per customer (partial unique index) |
 | Customer | `wishlist_items` | customer\_id, product\_id | Unik (customer\_id, product\_id) |
 | Shipping | `shipping_locations` | province, city, district, postal\_code, jne\_origin\_code, jne\_destination\_code | Diimpor dari data kode JNE; indeks trigram pada district + city |
@@ -159,7 +159,7 @@ Semua tabel memiliki `id`, `created_at`, `updated_at` kecuali disebut lain; kolo
 | Promotion | `vouchers` | code (citext, unik), type (`fixed`,`percent`), value, max\_discount, min\_subtotal, quota, per\_customer\_limit, used\_count, for\_resellers, starts\_at, ends\_at, is\_active, deleted\_at | Kode voucher terhapus boleh dipakai lagi |
 | Promotion | `voucher_categories` | voucher\_id, category\_id (PK gabungan) | Tanpa baris = semua kategori; kategori yang dipakai voucher tidak bisa dihapus |
 | Promotion | `voucher_redemptions` | voucher\_id, customer\_id, order\_id (unik), discount\_amount, status (`used`,`released`) | Dikembalikan (`released`) bila order expired atau dibatalkan sebelum bayar |
-| Order | `orders` | ulid, order\_number (unik), customer\_id, voucher\_id, voucher\_code (snapshot), status, subtotal, discount\_total, shipping\_cost, insurance\_cost, grand\_total, total\_weight\_g, shipping\_address (jsonb), notes, payment\_expires\_at, paid\_at, cancelled\_at, cancel\_reason | Snapshot penuh |
+| Order | `orders` | ulid, order\_number (unik), customer\_id, voucher\_id, voucher\_code (snapshot), status, subtotal, discount\_total, shipping\_cost, insurance\_cost, grand\_total, total\_weight\_g, shipping\_address (jsonb), notes, payment\_expires\_at, paid\_at, cancelled\_at, cancel\_reason, archived\_at (akun pembeli dihapus), personal\_data\_erased\_at | Snapshot penuh |
 | Order | `order_items` | order\_id, variant\_id, product\_name, variant\_label, sku, unit\_price, price\_group (retail/reseller), qty, line\_total, weight\_g | Snapshot saat checkout |
 | Order | `order_status_histories` | order\_id, from\_status, to\_status, actor\_type, actor\_id, reason | Append-only |
 | Payment | `payments` | order\_id, provider (`xendit`), method, external\_id (= invoice id Xendit), invoice\_url, amount, status, paid\_at, expires\_at, raw\_response (jsonb) | Satu order bisa punya > 1 percobaan bayar |
