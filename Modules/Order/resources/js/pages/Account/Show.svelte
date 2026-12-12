@@ -4,6 +4,7 @@
     import { apiRequest, firstError, type ApiError } from '@/lib/api';
     import { formatDateTime } from '@/lib/datetime';
     import { formatRupiah } from '@/lib/money';
+    import PaymentCountdown from '../../components/PaymentCountdown.svelte';
     import TrackingTimeline from '../../components/TrackingTimeline.svelte';
     import { statusTone, type ComplaintCategoryOption, type OrderDetail } from '../../types';
 
@@ -103,6 +104,7 @@
 
         <section class="grid gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-live="polite">
             {#if order.status === 'pending_payment' && order.can_pay}
+                <PaymentCountdown expiresAt={order.payment_expires_at} onexpire={() => router.reload({ only: ['order'] })} />
                 <p class="text-neutral-900">
                     Bayar <strong>{formatRupiah(order.grand_total)}</strong> sebelum <strong>{formatDateTime(order.payment_expires_at)}</strong>.
                     Setelah lewat, pesanan dibatalkan otomatis.

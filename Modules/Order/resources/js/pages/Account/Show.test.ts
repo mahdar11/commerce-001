@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { readable } from 'svelte/store';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { tick } from 'svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrderDetail } from '../../types';
 import Show from './Show.svelte';
 
@@ -30,10 +31,50 @@ function order(overrides: Partial<OrderDetail> = {}): OrderDetail {
 }
 
 describe('order detail page', () => {
+    // Setengah jam sebelum batas bayar fixture (04.00 UTC = 11.00 WIB). Hanya Date yang dipalsukan.
+    beforeEach(() => {
+        vi.useFakeTimers({ now: new Date('2026-12-10T03:30:15Z'), toFake: ['Date'] });
+    });
+
     afterEach(() => {
         cleanup();
+        vi.useRealTimers();
         vi.unstubAllGlobals();
         router.reload.mockReset();
+    });
+
+    it('counts down to the payment deadline without announcing every second', () => {
+        render(Show, { props: { order: order() } });
+
+        const timer = screen.getByRole('timer', { name: 'Sisa waktu pembayaran' });
+        expect(timer.getAttribute('aria-live')).toBe('off');
+        // Titik dua pemisah aria-hidden, jadi yang dibacakan: "29 menit 45 detik".
+        expect(normalize(timer.textContent)).toMatch(/^\s*29\s*menit\s*:?\s*45\s*detik\s*$/);
+    });
+
+    it('ticks every second and reloads the order when time runs out', async () => {
+        vi.useFakeTimers({ now: new Date('2026-12-10T03:59:58Z'), toFake: ['Date', 'setInterval', 'clearInterval'] });
+        render(Show, { props: { order: order() } });
+        const timer = screen.getByRole('timer', { name: 'Sisa waktu pembayaran' });
+        expect(normalize(timer.textContent)).toContain('02');
+
+        vi.advanceTimersByTime(1000);
+        await tick();
+        expect(normalize(timer.textContent)).toContain('01');
+        expect(router.reload).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(3000);
+        await tick();
+        expect(screen.getByText('Waktu pembayaran habis')).toBeTruthy();
+        // Server yang memutuskan: can_pay dimuat ulang, cukup sekali.
+        expect(router.reload).toHaveBeenCalledTimes(1);
+        expect(router.reload).toHaveBeenCalledWith({ only: ['order'] });
+    });
+
+    it('shows no countdown once the order cannot be paid', () => {
+        render(Show, { props: { order: order({ status: 'paid', status_label: 'Dibayar', paid_at: '2026-12-10T03:10:00+00:00', can_pay: false, can_cancel: false }) } });
+
+        expect(screen.queryByRole('timer')).toBeNull();
     });
 
     it('shows the amount and deadline in WIB, and opens the Xendit link to pay', async () => {
