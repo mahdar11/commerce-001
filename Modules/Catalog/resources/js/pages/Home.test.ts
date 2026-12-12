@@ -69,4 +69,13 @@ describe('home page', () => {
         expect(screen.queryByRole('region', { name: 'Promo' })).toBeNull();
         expect(screen.getByRole('link', { name: 'Lihat semua produk' })).toBeTruthy();
     });
+
+    it('lists the payment method groups offered through Xendit (FR-11)', () => {
+        render(Home, { props: { categories: [], new_arrivals: [], best_sellers: [], price_group: 'retail' } });
+
+        const payment = screen.getByRole('region', { name: 'Metode pembayaran' });
+        const methods = within(payment).getAllByRole('listitem').map((item) => within(item).getByRole('heading').textContent?.trim());
+        expect(methods).toEqual(['Virtual Account', 'QRIS', 'E-wallet']);
+        expect(within(payment).getByText(/Xendit/)).toBeTruthy();
+    });
 });

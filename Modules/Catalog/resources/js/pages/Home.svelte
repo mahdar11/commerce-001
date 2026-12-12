@@ -1,5 +1,8 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
+    import Landmark from '@lucide/svelte/icons/landmark';
+    import QrCode from '@lucide/svelte/icons/qr-code';
+    import Wallet from '@lucide/svelte/icons/wallet';
     import StoreLayout from '@/components/store/StoreLayout.svelte';
     import HomeBanners from '../components/store/HomeBanners.svelte';
     import ProductGrid from '../components/store/ProductGrid.svelte';
@@ -15,6 +18,30 @@
     }
 
     let { categories, new_arrivals, best_sellers, price_group, tag_shelves = [], banners = [] }: Props = $props();
+
+    // Kelompok metode dari FSD §Payment. Bank dan e-wallet tertentu sengaja tidak disebut:
+    // daftarnya mengikuti channel yang aktif di akun Xendit dan tampil di halaman pembayaran.
+    // Kelas warna ditulis lengkap agar terpindai Tailwind. "e‑wallet" memakai tanda hubung tak terputus (U+2011).
+    const paymentMethods = [
+        {
+            icon: Landmark,
+            title: 'Virtual Account',
+            description: 'Transfer lewat ATM, mobile banking, atau internet banking.',
+            tone: 'from-sky-50 to-blue-100 text-blue-600 ring-blue-200/70',
+        },
+        {
+            icon: QrCode,
+            title: 'QRIS',
+            description: 'Pindai dengan aplikasi bank atau e‑wallet apa pun.',
+            tone: 'from-rose-50 to-red-100 text-red-600 ring-red-200/70',
+        },
+        {
+            icon: Wallet,
+            title: 'E-wallet',
+            description: 'Bayar langsung dari saldo e‑wallet Anda.',
+            tone: 'from-emerald-50 to-teal-100 text-teal-600 ring-teal-200/70',
+        },
+    ];
 </script>
 
 <svelte:head>
@@ -99,5 +126,29 @@
                 <ProductGrid products={best_sellers} />
             </section>
         {/if}
+
+        <!-- Latar gradasi sangat tipis; warna hanya di ikon agar tipografi tetap netral. -->
+        <section aria-labelledby="judul-pembayaran"
+            class="grid gap-5 rounded-2xl bg-linear-to-br from-sky-50 via-white to-emerald-50/70 p-6 ring-1 ring-neutral-200/80 sm:p-8">
+            <div class="grid gap-1">
+                <h2 id="judul-pembayaran" class="text-lg font-semibold text-neutral-900">Metode pembayaran</h2>
+                <p class="max-w-xl text-sm text-pretty text-neutral-600">
+                    Pembayaran diproses aman oleh <span translate="no">Xendit</span>. Pilihan bank dan e‑wallet tampil di halaman pembayaran.
+                </p>
+            </div>
+            <ul class="grid gap-3 sm:grid-cols-3">
+                {#each paymentMethods as method (method.title)}
+                    <li class="flex items-start gap-3 rounded-xl bg-white/80 p-4 shadow-xs ring-1 ring-neutral-200/80">
+                        <span class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-linear-to-br ring-1 ring-inset {method.tone}">
+                            <method.icon class="size-5" strokeWidth={1.75} />
+                        </span>
+                        <div class="grid min-w-0 gap-0.5">
+                            <h3 class="text-sm font-semibold text-neutral-900">{method.title}</h3>
+                            <p class="text-sm text-pretty text-neutral-600">{method.description}</p>
+                        </div>
+                    </li>
+                {/each}
+            </ul>
+        </section>
     </main>
 </StoreLayout>

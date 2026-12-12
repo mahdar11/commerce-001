@@ -29,6 +29,7 @@
     },
     "dependencies": {
         "@inertiajs/svelte": "^2.3.29",
+        "@lucide/svelte": "^1.90.0",
         "svelte": "^5.60.2"
     },
     "name": "commerce-001"
