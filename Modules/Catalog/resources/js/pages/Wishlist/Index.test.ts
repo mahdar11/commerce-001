@@ -32,7 +32,7 @@ describe('wishlist page', () => {
 
         expect(await screen.findByText('Gamis Katun dihapus dari wishlist.')).toBeTruthy();
         expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/wishlist/gamis-katun');
-        const list = screen.getByRole('list');
+        const list = within(screen.getByRole('main')).getByRole('list');
         expect(within(list).queryByText('Gamis Katun')).toBeNull();
         expect(within(list).getByText('Kemeja Linen')).toBeTruthy();
         expect(screen.getByText(/1 produk tersimpan/)).toBeTruthy();
