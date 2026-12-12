@@ -50,8 +50,8 @@
         </header>
 
         <div aria-live="polite">
-            {#if notice}<p class="rounded-md bg-neutral-100 px-3 py-2 text-sm text-neutral-800">{notice}</p>{/if}
-            {#if error}<p role="alert" class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>{/if}
+            {#if notice}<p class="animate-enter rounded-md bg-neutral-100 px-3 py-2 text-sm text-neutral-800">{notice}</p>{/if}
+            {#if error}<p role="alert" class="animate-enter rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>{/if}
         </div>
 
         {#if items.length === 0}

@@ -13,7 +13,7 @@
     <div class="relative aspect-[4/5] overflow-hidden rounded-lg bg-neutral-100">
         {#if product.image}
             <img src={product.image.url} alt={product.image.alt} loading="lazy" decoding="async"
-                class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
+                class="h-full w-full object-cover transition-transform duration-300 ease-snappy group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
         {:else}
             <div class="flex h-full items-center justify-center text-sm text-neutral-500">Belum ada foto</div>
         {/if}

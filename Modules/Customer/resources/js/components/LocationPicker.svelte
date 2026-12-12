@@ -119,7 +119,7 @@
         />
         {#if open && options.length > 0}
             <ul id={listId} role="listbox" aria-label={label}
-                class="absolute z-10 mt-1 max-h-64 w-full overflow-auto rounded-md border border-neutral-200 bg-white py-1 text-sm shadow-lg">
+                class="absolute z-10 mt-1 max-h-64 w-full origin-top animate-pop overflow-auto rounded-md border border-neutral-200 bg-white py-1 text-sm shadow-lg">
                 {#each options as option, i (option.id)}
                     <li id="{id}-option-{option.id}" role="option" aria-selected={i === active}
                         class="cursor-pointer px-3 py-2 aria-selected:bg-neutral-100"

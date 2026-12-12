@@ -140,7 +140,7 @@
             {/if}
 
             {#if error}
-                <p role="alert" class="rounded-md bg-red-50 px-3 py-2 text-red-800">{error}</p>
+                <p role="alert" class="animate-enter rounded-md bg-red-50 px-3 py-2 text-red-800">{error}</p>
             {/if}
         </section>
 
@@ -170,7 +170,7 @@
                         Ajukan komplain
                     </button>
                 {:else}
-                    <form onsubmit={submitComplaint} class="grid gap-3" novalidate>
+                    <form onsubmit={submitComplaint} class="grid animate-enter gap-3" novalidate>
                         <fieldset class="grid gap-2" aria-describedby={complaintErrors.category ? 'komplain-jenis-error' : undefined}>
                             <legend class="mb-1 font-medium text-neutral-900">Jenis masalah</legend>
                             {#each complaint_categories as option (option.value)}

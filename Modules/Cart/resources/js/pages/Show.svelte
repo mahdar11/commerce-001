@@ -49,7 +49,7 @@
         <h1 class="text-2xl font-semibold text-neutral-900">Keranjang</h1>
 
         {#if error}
-            <p role="alert" class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
+            <p role="alert" class="animate-enter rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
         {/if}
 
         {#if cart.items.length === 0}
@@ -61,7 +61,8 @@
                 <ul class="grid content-start gap-3" aria-label="Isi keranjang">
                     {#each cart.items as line (line.id)}
                         {@const notice = lineNotice(line)}
-                        <li class="grid grid-cols-[4.5rem_1fr] gap-4 rounded-lg border bg-white p-4 text-sm {line.status === 'ok' ? 'border-neutral-200' : 'border-amber-300'}"
+                        <!-- Baris yang sedang diperbarui meredup sampai respons datang. -->
+                        <li class="grid grid-cols-[4.5rem_1fr] gap-4 rounded-lg border bg-white p-4 text-sm transition-opacity duration-150 ease-snappy aria-[busy=true]:opacity-60 {line.status === 'ok' ? 'border-neutral-200' : 'border-amber-300'}"
                             aria-busy={busyLine === line.id}>
                             <div class="h-24 w-[4.5rem] overflow-hidden rounded-md bg-neutral-100">
                                 {#if line.image_url}
