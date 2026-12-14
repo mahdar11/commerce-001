@@ -37,6 +37,7 @@
             Belum ada banner. Selama kosong, beranda menampilkan teks sambutan.
         </p>
     {:else}
+        <p class="mb-3 text-sm text-neutral-600">Beranda menampilkan paling banyak 3 banner yang sedang tayang, mulai dari urutan terkecil.</p>
         <div class="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-neutral-200 bg-neutral-50 text-neutral-600">

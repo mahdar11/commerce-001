@@ -190,10 +190,10 @@ describe('banners on the home page', function () {
         ]));
     });
 
-    it('shows at most five', function () {
-        Banner::factory()->count(6)->create();
+    it('shows at most three', function () {
+        Banner::factory()->count(4)->create();
 
-        $this->get('/')->assertInertia(fn (Assert $page) => $page->has('banners', 5));
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->has('banners', 3));
     });
 
     it('is an empty list without banners', function () {
