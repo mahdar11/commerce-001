@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Link, router, useForm } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
+    import { confirmDialog } from '@/lib/dialog';
     import { formatRupiah } from '@/lib/money';
     import { hasTierAboveRetail, tierSummary, type Tier } from '../../../lib/groupTiers';
 
@@ -62,9 +63,9 @@
         $form.put(`/admin/products/${product.id}/group-prices`, { preserveScroll: true });
     }
 
-    function clearSelected() {
+    async function clearSelected() {
         const count = $form.variant_ids.length;
-        if (!window.confirm(`Hapus harga ${group.name.toLowerCase()} untuk ${count} varian? Varian itu kembali ke harga retail.`)) {
+        if (!(await confirmDialog({ title: `Hapus harga ${group.name.toLowerCase()} untuk ${count} varian?`, text: 'Varian itu kembali ke harga retail.', confirmText: 'Hapus harga', danger: true }))) {
             return;
         }
         router.put(`/admin/products/${product.id}/group-prices`, { variant_ids: $form.variant_ids, tiers: [] }, {

@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import Edit from './Edit.svelte';
 
 const inertia = vi.hoisted(() => ({ post: vi.fn(), put: vi.fn() }));
+const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(async () => true), reasonDialog: vi.fn(async () => null) }));
+vi.mock('@/lib/dialog', () => dialog);
 
 vi.mock('@inertiajs/svelte', async () => {
     const { default: Link } = await import('@/test/LinkStub.svelte');
@@ -30,14 +32,16 @@ describe('edit admin account', () => {
     });
 
     it('deactivates only after confirmation', async () => {
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+        dialog.confirmDialog.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
         render(Edit, { props: { user: rina, roles } });
 
         await fireEvent.click(screen.getByRole('button', { name: 'Nonaktifkan akun' }));
+        await vi.waitFor(() => expect(dialog.confirmDialog).toHaveBeenCalledTimes(1));
         expect(inertia.post).not.toHaveBeenCalled();
+        expect(dialog.confirmDialog).toHaveBeenCalledWith(expect.objectContaining({ title: 'Nonaktifkan akun Rina?', confirmText: 'Nonaktifkan akun', danger: true }));
 
         await fireEvent.click(screen.getByRole('button', { name: 'Nonaktifkan akun' }));
-        expect(confirm).toHaveBeenCalledTimes(2);
+        await vi.waitFor(() => expect(inertia.post).toHaveBeenCalled());
         expect(inertia.post.mock.calls[0][0]).toBe('/admin/users/2/deactivate');
     });
 

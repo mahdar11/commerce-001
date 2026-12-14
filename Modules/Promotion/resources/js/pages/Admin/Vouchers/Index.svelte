@@ -2,6 +2,7 @@
     import { Link, router } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
     import { formatDateTime } from '@/lib/datetime';
+    import { confirmDialog } from '@/lib/dialog';
     import { formatRupiah } from '@/lib/money';
     import { voucherBenefit } from '../../../lib/benefit';
     import type { AdminVoucherRow } from '../../../types';
@@ -19,8 +20,8 @@
         ].filter(Boolean).join(' · ');
     }
 
-    function remove(voucher: AdminVoucherRow) {
-        if (!window.confirm(`Hapus voucher ${voucher.code}? Pesanan yang sudah memakainya tidak berubah.`)) {
+    async function remove(voucher: AdminVoucherRow) {
+        if (!(await confirmDialog({ title: `Hapus voucher ${voucher.code}?`, text: 'Pesanan yang sudah memakainya tidak berubah.', confirmText: 'Hapus voucher', danger: true }))) {
             return;
         }
 

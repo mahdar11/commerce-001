@@ -2,6 +2,7 @@
     import { Link, router } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
     import { formatDateTime } from '@/lib/datetime';
+    import { confirmDialog } from '@/lib/dialog';
     import type { AdminBannerRow } from '../../../types';
 
     let { banners }: { banners: AdminBannerRow[] } = $props();
@@ -17,8 +18,8 @@
         ].filter(Boolean).join(' · ');
     }
 
-    function remove(banner: AdminBannerRow) {
-        if (!window.confirm(`Hapus banner ${banner.title}?`)) {
+    async function remove(banner: AdminBannerRow) {
+        if (!(await confirmDialog({ title: `Hapus banner ${banner.title}?`, confirmText: 'Hapus banner', danger: true }))) {
             return;
         }
 

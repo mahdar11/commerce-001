@@ -2,6 +2,7 @@
     import { Link, router } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
     import { formatDateTime } from '@/lib/datetime';
+    import { confirmDialog } from '@/lib/dialog';
     import type { AdminPageRow } from '../../../types';
 
     interface Props {
@@ -11,8 +12,8 @@
 
     let { pages, errors = {} }: Props = $props();
 
-    function remove(row: AdminPageRow) {
-        if (!window.confirm(`Hapus halaman ${row.title}?`)) {
+    async function remove(row: AdminPageRow) {
+        if (!(await confirmDialog({ title: `Hapus halaman ${row.title}?`, confirmText: 'Hapus halaman', danger: true }))) {
             return;
         }
 

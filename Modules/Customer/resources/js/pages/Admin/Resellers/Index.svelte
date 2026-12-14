@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
+    import { confirmDialog, reasonDialog } from '@/lib/dialog';
 
     type Status = 'pending' | 'approved' | 'rejected' | 'revoked';
 
@@ -36,14 +37,16 @@
         return iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
     }
 
-    function approve(row: Row) {
-        if (window.confirm(`Setujui ${row.store_name}? Akun ${row.customer.email} langsung mendapat harga reseller.`)) {
+    async function approve(row: Row) {
+        if (await confirmDialog({ title: `Setujui ${row.store_name}?`, text: `Akun ${row.customer.email} langsung mendapat harga reseller.`, confirmText: 'Setujui reseller' })) {
             router.post(`/admin/resellers/${row.id}/approve`, {}, { preserveScroll: true });
         }
     }
 
-    function withNote(row: Row, action: 'reject' | 'revoke') {
-        const note = window.prompt(action === 'reject' ? 'Alasan menolak (dikirim ke pembeli):' : 'Alasan mencabut (dikirim ke pembeli):');
+    async function withNote(row: Row, action: 'reject' | 'revoke') {
+        const note = await reasonDialog(action === 'reject'
+            ? { title: `Tolak pengajuan ${row.store_name}?`, label: 'Alasan menolak (dikirim ke pembeli)', confirmText: 'Tolak pengajuan', danger: true }
+            : { title: `Cabut status reseller ${row.store_name}?`, label: 'Alasan mencabut (dikirim ke pembeli)', confirmText: 'Cabut status', danger: true });
         if (note !== null) {
             router.post(`/admin/resellers/${row.id}/${action}`, { note }, { preserveScroll: true });
         }

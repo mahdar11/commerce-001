@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
+    import { confirmDialog } from '@/lib/dialog';
     import type { AdminSizeChartRow } from '../../../types';
 
     interface Props {
@@ -10,8 +11,8 @@
 
     let { sizeCharts, errors = {} }: Props = $props();
 
-    function remove(chart: AdminSizeChartRow) {
-        if (!window.confirm(`Hapus size chart ${chart.name}?`)) {
+    async function remove(chart: AdminSizeChartRow) {
+        if (!(await confirmDialog({ title: `Hapus size chart ${chart.name}?`, confirmText: 'Hapus size chart', danger: true }))) {
             return;
         }
 

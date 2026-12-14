@@ -2,6 +2,7 @@
     import { Link, router } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
     import { formatDate, formatDateTime } from '@/lib/datetime';
+    import { confirmDialog } from '@/lib/dialog';
     import { formatRupiah } from '@/lib/money';
     import TrackingTimeline from '../../../components/TrackingTimeline.svelte';
     import { statusTone, type OrderComplaint, type OrderDetail, type TrackingRow } from '../../../types';
@@ -65,8 +66,8 @@
         post('process');
     }
 
-    function ship() {
-        if (window.confirm(`Tandai ${order.number} sudah diserahkan ke JNE?`)) {
+    async function ship() {
+        if (await confirmDialog({ title: `Tandai ${order.number} sudah diserahkan ke JNE?`, confirmText: 'Tandai dikirim' })) {
             post('ship');
         }
     }
@@ -78,19 +79,23 @@
 
     let complaintOpen = $derived(order.complaint !== null && order.complaint.resolved_at === null);
 
-    function complete(event?: SubmitEvent) {
+    async function complete(event?: SubmitEvent) {
         event?.preventDefault();
-        const question = complaintOpen
-            ? `Tandai komplain ${order.number} selesai? Pembeli melihat catatan penyelesaian dan menerima email pesanan selesai.`
-            : `Tandai ${order.number} selesai? Pembeli menerima email pesanan selesai.`;
-        if (window.confirm(question)) {
+        const dialog = complaintOpen
+            ? { title: `Tandai komplain ${order.number} selesai?`, text: 'Pembeli melihat catatan penyelesaian dan menerima email pesanan selesai.' }
+            : { title: `Tandai ${order.number} selesai?`, text: 'Pembeli menerima email pesanan selesai.' };
+        if (await confirmDialog({ ...dialog, confirmText: 'Tandai selesai' })) {
             post('complete', complaintOpen ? { note: resolution } : {});
         }
     }
 
-    function cancel(event: SubmitEvent) {
+    async function cancel(event: SubmitEvent) {
         event.preventDefault();
-        if (window.confirm(`Batalkan ${order.number}? Stok yang ditahan dilepas dan link bayar dimatikan.`)) {
+        // "Kembali", bukan "Batal": jangan sampai tertukar dengan "Batalkan pesanan".
+        if (await confirmDialog({
+            title: `Batalkan ${order.number}?`, text: 'Stok yang ditahan dilepas dan link bayar dimatikan.',
+            confirmText: 'Batalkan pesanan', cancelText: 'Kembali', danger: true,
+        })) {
             post('cancel', { reason: cancelReason });
         }
     }

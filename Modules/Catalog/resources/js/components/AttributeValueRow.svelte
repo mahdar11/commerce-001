@@ -1,5 +1,6 @@
 <script lang="ts">
     import { router, useForm } from '@inertiajs/svelte';
+    import { confirmDialog } from '@/lib/dialog';
     import type { AdminAttributeValue } from '../types';
 
     interface Props {
@@ -26,8 +27,8 @@
             .patch(`/admin/attribute-values/${value.id}`, { preserveScroll: true, onSuccess: () => $form.defaults() });
     }
 
-    function remove() {
-        if (window.confirm(`Hapus ${value.label}?`)) {
+    async function remove() {
+        if (await confirmDialog({ title: `Hapus ${value.label}?`, confirmText: 'Hapus nilai', danger: true })) {
             router.delete(`/admin/attribute-values/${value.id}`, { preserveScroll: true });
         }
     }

@@ -3,6 +3,7 @@
     import StoreLayout from '@/components/store/StoreLayout.svelte';
     import { apiRequest, firstError, type ApiError } from '@/lib/api';
     import { formatDateTime } from '@/lib/datetime';
+    import { confirmDialog } from '@/lib/dialog';
     import { formatRupiah } from '@/lib/money';
     import PaymentCountdown from '../../components/PaymentCountdown.svelte';
     import TrackingTimeline from '../../components/TrackingTimeline.svelte';
@@ -41,7 +42,11 @@
     }
 
     async function cancel() {
-        if (!window.confirm(`Batalkan pesanan ${order.number}? Stok yang ditahan akan dilepas.`)) {
+        // "Kembali", bukan "Batal": jangan sampai tertukar dengan "Batalkan pesanan".
+        if (!(await confirmDialog({
+            title: `Batalkan pesanan ${order.number}?`, text: 'Stok yang ditahan akan dilepas.',
+            confirmText: 'Batalkan pesanan', cancelText: 'Kembali', danger: true,
+        }))) {
             return;
         }
         busy = 'cancel';

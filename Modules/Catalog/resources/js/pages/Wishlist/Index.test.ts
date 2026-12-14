@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProductCard } from '../../types';
 import Index from './Index.svelte';
 
+const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(async () => true), reasonDialog: vi.fn(async () => null) }));
+vi.mock('@/lib/dialog', () => dialog);
+
 vi.mock('@inertiajs/svelte', async () => {
     const { default: Link } = await import('@/test/LinkStub.svelte');
 
@@ -36,6 +39,7 @@ describe('wishlist page', () => {
         expect(within(list).queryByText('Gamis Katun')).toBeNull();
         expect(within(list).getByText('Kemeja Linen')).toBeTruthy();
         expect(screen.getByText(/1 produk tersimpan/)).toBeTruthy();
+        expect(dialog.confirmDialog).toHaveBeenCalledWith(expect.objectContaining({ title: 'Hapus Gamis Katun dari wishlist?', danger: true }));
     });
 
     it('invites the buyer to browse when nothing is saved', () => {

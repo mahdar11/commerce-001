@@ -2,6 +2,7 @@
     import { Link } from '@inertiajs/svelte';
     import StoreLayout from '@/components/store/StoreLayout.svelte';
     import { apiRequest, firstError } from '@/lib/api';
+    import { confirmDialog } from '@/lib/dialog';
     import ProductCard from '../../components/store/ProductCard.svelte';
     import type { ProductCard as Card } from '../../types';
 
@@ -21,6 +22,9 @@
     let notice = $state<string | null>(null);
 
     async function remove(card: Card) {
+        if (!(await confirmDialog({ title: `Hapus ${card.name} dari wishlist?`, confirmText: 'Hapus dari wishlist', danger: true }))) {
+            return;
+        }
         removing = card.slug;
         error = null;
         notice = null;

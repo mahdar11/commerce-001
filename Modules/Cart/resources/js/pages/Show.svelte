@@ -2,6 +2,7 @@
     import { Link } from '@inertiajs/svelte';
     import StoreLayout from '@/components/store/StoreLayout.svelte';
     import { apiRequest, firstError } from '@/lib/api';
+    import { confirmDialog } from '@/lib/dialog';
     import { formatRupiah } from '@/lib/money';
     import { lineNotice, qtyChoices } from '../lib/cartLine';
     import type { Cart, CartLine } from '../types';
@@ -35,7 +36,10 @@
         send(line.id, apiRequest('PATCH', `/api/v1/cart/items/${line.id}`, { qty }));
     }
 
-    function remove(line: CartLine) {
+    async function remove(line: CartLine) {
+        if (!(await confirmDialog({ title: `Hapus ${line.product_name} dari keranjang?`, text: `${line.label} · ${line.qty} pcs`, confirmText: 'Hapus barang', danger: true }))) {
+            return;
+        }
         send(line.id, apiRequest('DELETE', `/api/v1/cart/items/${line.id}`));
     }
 </script>
