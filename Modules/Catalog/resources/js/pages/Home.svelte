@@ -105,6 +105,22 @@
             </section>
         {/each}
 
+        <!-- Hanya produk yang benar-benar terjual (pesanan dibayar, 90 hari); tanpa penjualan, rak ini tidak tampil. -->
+        {#if best_sellers.length > 0}
+            <section aria-labelledby="judul-terlaris" class="grid gap-4">
+                <div class="flex items-end justify-between gap-4">
+                    <div class="grid gap-0.5">
+                        <h2 id="judul-terlaris" class="text-lg font-semibold text-neutral-900">Terlaris</h2>
+                        <p class="text-sm text-neutral-600">Paling banyak dibeli dalam 90 hari terakhir.</p>
+                    </div>
+                    <Link href="/search?sort=bestselling" class="shrink-0 text-sm text-neutral-700 underline underline-offset-2">
+                        Lihat semua<span class="sr-only"> produk terlaris</span>
+                    </Link>
+                </div>
+                <ProductGrid products={best_sellers} />
+            </section>
+        {/if}
+
         <section aria-labelledby="judul-terbaru" class="grid gap-4">
             <div class="flex items-baseline justify-between gap-4">
                 <h2 id="judul-terbaru" class="text-lg font-semibold text-neutral-900">Produk terbaru</h2>
@@ -116,16 +132,6 @@
                 <p class="text-sm text-neutral-600">Produk akan segera hadir.</p>
             {/if}
         </section>
-
-        {#if best_sellers.length > 0}
-            <section aria-labelledby="judul-terlaris" class="grid gap-4">
-                <div class="flex items-baseline justify-between gap-4">
-                    <h2 id="judul-terlaris" class="text-lg font-semibold text-neutral-900">Terlaris</h2>
-                    <Link href="/search?sort=bestselling" class="text-sm text-neutral-700 underline underline-offset-2">Lihat semua</Link>
-                </div>
-                <ProductGrid products={best_sellers} />
-            </section>
-        {/if}
 
         <!-- Latar gradasi sangat tipis; warna hanya di ikon agar tipografi tetap netral. -->
         <section aria-labelledby="judul-pembayaran"

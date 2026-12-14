@@ -70,6 +70,30 @@ describe('home page', () => {
         expect(screen.getByRole('link', { name: 'Lihat semua produk' })).toBeTruthy();
     });
 
+    it('shows the best sellers right before the newest products, linking to the full ranking', () => {
+        render(Home, {
+            props: {
+                categories: [], price_group: 'retail',
+                new_arrivals: [card('kemeja', 'Kemeja Linen')],
+                best_sellers: [card('gamis', 'Gamis Katun')],
+            },
+        });
+
+        const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent?.trim());
+        expect(headings.indexOf('Terlaris')).toBe(headings.indexOf('Produk terbaru') - 1);
+
+        const shelf = screen.getByRole('region', { name: 'Terlaris' });
+        expect(within(shelf).getByText('Paling banyak dibeli dalam 90 hari terakhir.')).toBeTruthy();
+        expect(within(shelf).getByRole('link', { name: 'Gamis Katun' }).getAttribute('href')).toBe('/p/gamis');
+        expect(within(shelf).getByRole('link', { name: /Lihat semua/ }).getAttribute('href')).toBe('/search?sort=bestselling');
+    });
+
+    it('hides the best sellers until something has sold', () => {
+        render(Home, { props: { categories: [], new_arrivals: [card('kemeja', 'Kemeja Linen')], best_sellers: [], price_group: 'retail' } });
+
+        expect(screen.queryByRole('region', { name: 'Terlaris' })).toBeNull();
+    });
+
     it('lists the payment method groups offered through Xendit (FR-11)', () => {
         render(Home, { props: { categories: [], new_arrivals: [], best_sellers: [], price_group: 'retail' } });
 
