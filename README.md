@@ -314,16 +314,38 @@ sudo apt install -y nginx redis-server supervisor postgresql-16 certbot python3-
 
 Composer 2 dari [getcomposer.org](https://getcomposer.org/download/) dan Node 24 dari [NodeSource](https://github.com/nodesource/distributions). Git minimal 2.29, karena repo ini memakai format objek SHA-256.
 
-Cek: `php -v` (8.4), `php -m | grep -E 'redis|pgsql|intl'`, `redis-cli ping` (`PONG`), `ls /run/php/` (ada `php8.4-fpm.sock`).
+Cek: `php -v` (8.4), `php -m | grep -E 'redis|pgsql|intl'`, `redis-cli ping` (`PONG`).
 
 ### 2. PHP-FPM
 
-PHP-FPM dijalankan sebagai `deployer` (pemilik folder proyek), dan batas upload dinaikkan untuk foto produk (maks. 5 MB per foto):
+Toko ini punya pool PHP-FPM sendiri (`commerce001`) yang berjalan sebagai `deployer`, pemilik folder proyek, supaya Laravel bisa menulis ke `storage/` dan `bootstrap/cache`. Pool bawaan `www` (user `www-data`) dibiarkan untuk situs lain. Bila toko dijalankan lewat pool `www`, halaman yang perlu menulis log atau cache (callback Xendit, upload foto) gagal 500 dengan `tempnam(): file created in the system's temporary directory`.
+
+Batas upload dinaikkan untuk foto produk (maks. 5 MB per foto). Buat `/etc/php/8.4/fpm/pool.d/commerce001.conf`:
+
+```ini
+[commerce001]
+user = deployer
+group = deployer
+listen = /run/php/commerce001.sock
+listen.owner = www-data
+listen.group = www-data
+listen.mode = 0660
+
+pm = dynamic
+pm.max_children = 10
+pm.start_servers = 2
+pm.min_spare_servers = 1
+pm.max_spare_servers = 3
+pm.max_requests = 500
+
+php_admin_value[upload_max_filesize] = 10M
+php_admin_value[post_max_size] = 12M
+```
 
 ```bash
-sudo sed -i 's/^user = .*/user = deployer/; s/^group = .*/group = deployer/; s/^listen.owner = .*/listen.owner = www-data/; s/^listen.group = .*/listen.group = www-data/' /etc/php/8.4/fpm/pool.d/www.conf
-sudo sed -i 's/^upload_max_filesize.*/upload_max_filesize = 10M/; s/^post_max_size.*/post_max_size = 12M/' /etc/php/8.4/fpm/php.ini
-sudo systemctl restart php8.4-fpm
+sudo php-fpm8.4 -t                   # test is successful
+sudo systemctl reload php8.4-fpm
+ls -l /run/php/commerce001.sock
 ```
 
 ### 3. Database PostgreSQL
@@ -372,7 +394,9 @@ XENDIT_CALLBACK_TOKEN=...
 JNE_...                                 # kredensial dari JNE
 ```
 
-`APP_URL` yang salah format membuat `composer install` dan semua perintah `artisan` gagal dengan `Invalid URI: Scheme is malformed`.
+`APP_URL` yang salah format membuat `composer install` dan semua perintah `artisan` gagal dengan `Invalid URI: Scheme is malformed`. Pastikan `APP_DEBUG=false`: dengan `true`, setiap error menampilkan halaman debug berisi kode sumber dan header request ke pengunjung.
+
+Config dibaca dari cache, jadi setiap kali `.env` diubah jalankan `php artisan optimize` lalu `php artisan horizon:terminate` (Supervisor menyalakan Horizon lagi dengan config baru).
 
 ```bash
 composer install --no-dev --optimize-autoloader
@@ -429,7 +453,7 @@ server {
     error_page 404 /index.php;
 
     location ~ ^/index\.php(/|$) {
-        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+        fastcgi_pass unix:/run/php/commerce001.sock;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         include fastcgi_params;
         fastcgi_hide_header X-Powered-By;
