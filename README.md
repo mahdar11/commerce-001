@@ -298,7 +298,7 @@ Test otomatis dan CI selalu memakai mailer `array` (lihat `phpunit.xml`), jadi t
 
 ## Deploy ke VPS (produksi)
 
-Toko berjalan di `https://velvetmuse.ifven.id` (Ubuntu, Nginx, user `deployer`, folder `/data/commerce-001`). Server dipakai bersama situs lain, jadi semua langkah di bawah hanya menyentuh file milik toko ini. Ganti `NAMA_USER` dan `KATA_SANDI` dengan nilai Anda sendiri; jangan tulis kredensial asli di README.
+Toko berjalan di `https://velvetmuse.ifven.id` (Ubuntu, Nginx, user `deployer`, folder `/data/commerce-001`). Server dipakai bersama situs lain, jadi semua langkah di bawah hanya menyentuh file milik toko ini. Ganti `nama_user` dan `KATA_SANDI` dengan nilai Anda sendiri; jangan tulis kredensial asli di README.
 
 ### 1. Paket sistem
 
