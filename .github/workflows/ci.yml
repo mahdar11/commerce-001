@@ -23,13 +23,13 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: shop
-          POSTGRES_PASSWORD: secret
-          POSTGRES_DB: shop
+          POSTGRES_USER: velvetmuse
+          POSTGRES_PASSWORD: velvetmuse
+          POSTGRES_DB: commerce001
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U shop -d shop"
+          --health-cmd "pg_isready -U velvetmuse -d commerce001"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -72,14 +72,14 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      # Pest memakai database shop_test (phpunit.xml) dengan ekstensi yang dipakai migrasi.
+      # Database tes untuk Pest, dengan ekstensi yang dipakai migrasi.
       - name: Create test database
         env:
-          PGPASSWORD: secret
+          PGPASSWORD: velvetmuse
         run: |
-          psql -h 127.0.0.1 -U shop -d shop -c "CREATE DATABASE shop_test OWNER shop;"
-          for db in shop shop_test; do
-            psql -h 127.0.0.1 -U shop -d "$db" -c "CREATE EXTENSION IF NOT EXISTS citext; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;"
+          psql -h 127.0.0.1 -U velvetmuse -d commerce001 -c "CREATE DATABASE commerce001_test OWNER velvetmuse;"
+          for db in commerce001 commerce001_test; do
+            psql -h 127.0.0.1 -U velvetmuse -d "$db" -c "CREATE EXTENSION IF NOT EXISTS citext; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;"
           done
 
       # Urutan sesuai CLAUDE.md: Pint → Larastan → Pest → ESLint + svelte-check → Vitest.
@@ -93,7 +93,12 @@ jobs:
       - name: Test build
         run: npm run build
 
+      # Menimpa DB_* di phpunit.xml (shop/secret untuk tes lokal) dengan kredensial service di atas.
       - name: Pest
+        env:
+          DB_DATABASE: commerce001_test
+          DB_USERNAME: velvetmuse
+          DB_PASSWORD: velvetmuse
         run: ./vendor/bin/pest --parallel
 
       - name: ESLint
