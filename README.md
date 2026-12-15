@@ -555,7 +555,13 @@ deployer ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.4-fpm
 
 ### 9. Setelah online
 
-- Xendit: **Settings → Callbacks → Invoices** diisi `https://velvetmuse.ifven.id/api/v1/webhooks/xendit/invoice`, dan token verifikasinya disalin ke `XENDIT_CALLBACK_TOKEN`.
+- Xendit: di **Settings → Callbacks**, isi kolom **Invoices paid** dengan `https://velvetmuse.ifven.id/api/v1/webhooks/xendit/invoice` dan centang notifikasi invoice kedaluwarsa serta pembayaran setelah kedaluwarsa. Kolom lain dibiarkan kosong. *Callback verification token* di halaman yang sama disalin ke `XENDIT_CALLBACK_TOKEN`. Lalu tekan **Test and save** dan cek callback-nya masuk:
+
+  ```bash
+  php artisan tinker --execute "dump(DB::table('payment_webhook_logs')->orderByDesc('id')->limit(3)->get(['event_id','status','token_valid','result'])->toArray());"
+  ```
+
+  Callback uji Xendit harus tercatat dengan `token_valid = true` dan `result = unknown_invoice` (invoice contoh itu memang tidak ada di toko). `token_valid = false` berarti token di `.env` berbeda dengan dashboard. Untuk mode Live, URL dan token diisi lagi di dashboard mode Live, karena pengaturannya terpisah dari mode Test.
 - Google login: tambahkan `https://velvetmuse.ifven.id/auth/google/callback` di *Authorized redirect URIs*.
 - Cek cepat: halaman utama 200, `/.env` 403, dan HTML halaman utama sudah berisi konten (bukan hanya `<div id="app">`), tanda SSR jalan.
 - Log ada di `storage/logs/` (`laravel.log`, `horizon.log`, `ssr.log`) dan `/var/log/nginx/error.log`.
