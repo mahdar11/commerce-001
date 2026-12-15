@@ -142,7 +142,7 @@ jobs:
           script_stop: true # berhenti jika ada perintah yang gagal
           script: |
             set -euo pipefail
-            cd /data/commerce001
+            cd /data/commerce-001
 
             # Mode pemeliharaan selama deploy; selalu dibuka lagi walau ada langkah yang gagal.
             php artisan down --retry=15 || true
