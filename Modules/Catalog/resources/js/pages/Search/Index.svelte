@@ -19,7 +19,7 @@
 </script>
 
 <svelte:head>
-    <title>{heading} · Toko Fashion</title>
+    <title>{heading} · Velvet Muse</title>
     {#if filters.q}
         <!-- Halaman hasil pencarian tidak perlu diindeks; daftar kategori yang diindeks. -->
         <meta name="robots" content="noindex, follow" />

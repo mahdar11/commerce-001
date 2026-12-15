@@ -45,7 +45,7 @@
 </script>
 
 <svelte:head>
-    <title>Toko Fashion · Busana muslim, pakaian, tas, dan sepatu</title>
+    <title>Velvet Muse · Busana muslim, pakaian, tas, dan sepatu</title>
     <meta name="description" content="Belanja gamis, mukena, kemeja, jaket, tas, sepatu, dan sandal. Pilih ukuran dan warna, bayar online, kirim JNE." />
 </svelte:head>
 

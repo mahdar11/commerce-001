@@ -43,7 +43,11 @@
 
 <header class="border-b border-neutral-200 bg-white">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
-        <Link href="/" class="text-lg font-semibold tracking-tight text-neutral-900">Toko Fashion</Link>
+        <Link href="/" class="shrink-0 rounded-md">
+            <!-- Di layar sempit hanya ikon M supaya menu akun tetap muat di baris yang sama. -->
+            <img src="/images/brand/velvet-muse.webp" alt="Velvet Muse" width="670" height="96" class="hidden h-8 w-auto sm:block" />
+            <img src="/images/brand/velvet-muse-mark.webp" alt="Velvet Muse" width="147" height="96" class="h-8 w-auto sm:hidden" />
+        </Link>
 
         <form role="search" action="/search" method="get" onsubmit={search} class="order-last w-full sm:order-none sm:ml-4 sm:w-auto sm:flex-1 sm:max-w-md">
             <label for="cari-produk" class="sr-only">Cari produk</label>
@@ -114,7 +118,9 @@
 <footer class="mt-16 border-t border-neutral-200 bg-linear-to-b from-white to-neutral-50">
     <div class="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <div class="grid content-start gap-3">
-            <Link href="/" class="justify-self-start text-lg font-semibold tracking-tight text-neutral-900">Toko Fashion</Link>
+            <Link href="/" class="justify-self-start rounded-md">
+                <img src="/images/brand/velvet-muse.webp" alt="Velvet Muse" width="670" height="96" loading="lazy" class="h-8 w-auto" />
+            </Link>
             <p class="max-w-xs text-sm text-pretty text-neutral-600">
                 Busana untuk sehari-hari, ibadah, dan bepergian. Pilih ukuran dan warna, bayar online, lacak paket dari akun Anda.
             </p>
@@ -157,7 +163,7 @@
                     <span>Dikirim <span translate="no">JNE</span>, resi otomatis</span>
                 </li>
             </ul>
-            <p>© {year} <span translate="no">Toko Fashion</span></p>
+            <p>© {year} <span translate="no">Velvet Muse</span></p>
         </div>
     </div>
 </footer>

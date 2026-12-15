@@ -50,6 +50,15 @@ describe('store layout', () => {
         expect(nav.querySelector('a[href="/c/pria"]')?.getAttribute('aria-current')).toBeNull();
     });
 
+    it('shows the Velvet Muse logo as the link home', () => {
+        show();
+
+        const logo = screen.getByRole('banner').querySelector('a[href="/"] img');
+        expect(logo?.getAttribute('alt')).toBe('Velvet Muse');
+        expect(logo?.getAttribute('src')).toBe('/images/brand/velvet-muse.webp');
+        expect(screen.queryByText('Toko Fashion')).toBeNull();
+    });
+
     it('searches from the header', async () => {
         show();
 
