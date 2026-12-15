@@ -1,114 +1,168 @@
-name: CI
+name: Deploy ke Server Produksi
 
 on:
-    push:
-        branches: [main]
-    pull_request:
-
-concurrency:
-    group: ci-${{ github.ref }}
-    cancel-in-progress: true
+  push:
+    branches:
+      - main # deploy otomatis hanya saat push/merge ke main (setelah tes lulus)
+  pull_request: # pull request hanya dites, tidak di-deploy
+  workflow_dispatch: # deploy MANUAL dari tab Actions (pilih branch main)
 
 jobs:
-    ci:
-        name: Pint, Larastan, Pest, lint, Vitest
-        runs-on: ubuntu-latest
+  # Tahap 1: tes lengkap. Kalau ada yang gagal, server produksi tidak tersentuh sama sekali.
+  test:
+    name: Pint, Larastan, Pest, lint, Vitest
+    runs-on: ubuntu-latest
+    concurrency:
+      group: test-${{ github.ref }}
+      cancel-in-progress: true
 
-        services:
-            postgres:
-                image: postgres:16
-                env:
-                    POSTGRES_USER: shop
-                    POSTGRES_PASSWORD: secret
-                    POSTGRES_DB: shop
-                ports:
-                    - 5432:5432
-                options: >-
-                    --health-cmd "pg_isready -U shop -d shop"
-                    --health-interval 5s
-                    --health-timeout 5s
-                    --health-retries 10
+    # Database sementara khusus tes di mesin GitHub, dibuang setelah job selesai.
+    # Bukan database produksi di VPS (itu dibuat terpisah di server).
+    # Redis tidak perlu: phpunit.xml memakai cache/session array dan queue sync.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: shop
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: shop
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U shop -d shop"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
-            redis:
-                image: redis:7-alpine
-                ports:
-                    - 6379:6379
-                options: >-
-                    --health-cmd "redis-cli ping"
-                    --health-interval 5s
-                    --health-timeout 5s
-                    --health-retries 10
+    steps:
+      # Repo ini memakai format objek SHA-256. actions/checkout selalu membuat repo SHA-1,
+      # sehingga gagal mengambil commit ("couldn't find remote ref"). Checkout manual.
+      - name: Checkout kode (repo SHA-256)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git config --local http.https://github.com/.extraheader \
+            "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "+${GITHUB_REF}:refs/remotes/origin/ci-target"
+          git checkout --detach refs/remotes/origin/ci-target
+          git log -1 --format='%H %s'
 
-        steps:
-            # Repo ini memakai format objek SHA-256. actions/checkout selalu membuat repo SHA-1,
-            # sehingga gagal mengambil commit ("couldn't find remote ref"). Checkout manual.
-            - name: Checkout (repo SHA-256)
-              env:
-                  TOKEN: ${{ github.token }}
-              run: |
-                  git init --object-format=sha256 .
-                  git config --local http.https://github.com/.extraheader \
-                      "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
-                  git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-                  git fetch --no-tags --depth=1 origin "+${GITHUB_REF}:refs/remotes/origin/ci-target"
-                  git checkout --detach refs/remotes/origin/ci-target
-                  git log -1 --format='%H %s'
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, redis, intl, mbstring, bcmath, zip, sodium, gd, fileinfo
+          coverage: none
 
-            - name: Setup PHP 8.4
-              uses: shivammathur/setup-php@v2
-              with:
-                  php-version: '8.4'
-                  extensions: pdo_pgsql, redis, intl, mbstring, bcmath, zip, sodium, gd, fileinfo
-                  coverage: none
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24 # samakan dengan versi Node di server
+          cache: "npm"
 
-            - name: Setup Node 22
-              uses: actions/setup-node@v4
-              with:
-                  node-version: '22'
-                  cache: npm
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
 
-            - name: Install PHP dependencies
-              run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
 
-            - name: Install JS dependencies
-              run: npm ci
+      # Pest memakai database shop_test (phpunit.xml) dengan ekstensi yang dipakai migrasi.
+      - name: Create test database
+        env:
+          PGPASSWORD: secret
+        run: |
+          psql -h 127.0.0.1 -U shop -d shop -c "CREATE DATABASE shop_test OWNER shop;"
+          for db in shop shop_test; do
+            psql -h 127.0.0.1 -U shop -d "$db" -c "CREATE EXTENSION IF NOT EXISTS citext; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;"
+          done
 
-            - name: Prepare environment
-              run: |
-                  cp .env.example .env
-                  php artisan key:generate
+      # Urutan sesuai CLAUDE.md: Pint → Larastan → Pest → ESLint + svelte-check → Vitest.
+      - name: Pint
+        run: ./vendor/bin/pint --test
 
-            - name: Create test database
-              env:
-                  PGPASSWORD: secret
-              run: |
-                  psql -h 127.0.0.1 -U shop -d shop -c "CREATE DATABASE shop_test OWNER shop;"
-                  for db in shop shop_test; do
-                      psql -h 127.0.0.1 -U shop -d "$db" -c "CREATE EXTENSION IF NOT EXISTS citext; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;"
-                  done
+      - name: Larastan (level 8)
+        run: ./vendor/bin/phpstan analyse --level=8 --memory-limit=1G
 
-            # Urutan sesuai CLAUDE.md: Pint → Larastan → Pest → svelte-check + ESLint → Vitest.
-            - name: Pint
-              run: ./vendor/bin/pint --test
+      # Sekaligus memastikan kode BISA di-build (aset klien + SSR); Pest butuh manifest Vite.
+      - name: Test build
+        run: npm run build
 
-            - name: Larastan (level 8)
-              run: ./vendor/bin/phpstan analyse --level=8 --memory-limit=1G
+      - name: Pest
+        run: ./vendor/bin/pest --parallel
 
-            - name: Build frontend (Pest membutuhkan manifest Vite)
-              run: npm run build
+      - name: ESLint
+        run: npm run lint
 
-            - name: Pest
-              run: ./vendor/bin/pest --parallel
+      - name: svelte-check
+        # svelte-check memuat vite.config; laravel-vite-plugin menolak dimuat bila CI=true
+        # karena mengira server HMR dijalankan. Tidak ada server di langkah ini.
+        env:
+          LARAVEL_BYPASS_ENV_CHECK: "1"
+        run: npm run check
 
-            - name: ESLint
-              run: npm run lint
+      - name: Vitest
+        run: npm run test
 
-            - name: svelte-check
-              # svelte-check memuat vite.config; laravel-vite-plugin menolak dimuat bila CI=true
-              # karena mengira server HMR dijalankan. Tidak ada server di langkah ini.
-              env:
-                  LARAVEL_BYPASS_ENV_CHECK: '1'
-              run: npm run check
+  # Tahap 2: SSH ke server dan deploy, hanya untuk main dan hanya setelah tes lulus.
+  deploy:
+    name: Build & Deploy
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    # Satu deploy dalam satu waktu; deploy yang sedang berjalan tidak dibatalkan di tengah jalan.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
 
-            - name: Vitest
-              run: npm run test
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_SHA: ${{ github.sha }} # commit persis yang baru lulus tes
+          PHP_FPM_SERVICE: ${{ vars.PHP_FPM_SERVICE }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          # Disarankan: sidik jari host key server (ssh-keygen -lf), mencegah koneksi ke server palsu.
+          fingerprint: ${{ secrets.SSH_FINGERPRINT }}
+          envs: DEPLOY_SHA,PHP_FPM_SERVICE
+          script_stop: true # berhenti jika ada perintah yang gagal
+          script: |
+            set -euo pipefail
+            cd /data/commerce001
+
+            # Mode pemeliharaan selama deploy; selalu dibuka lagi walau ada langkah yang gagal.
+            php artisan down --retry=15 || true
+            trap 'php artisan up' EXIT
+
+            # .env, storage/, dan foto unggahan tidak dilacak git, jadi aman dari reset.
+            git fetch --prune origin main
+            git reset --hard "$DEPLOY_SHA"
+
+            composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+            npm ci
+            npm run build # aset klien + bundle SSR
+
+            php artisan migrate --force
+            php artisan optimize # cache config, route, event, view
+
+            # Worker antrean dan server SSR memuat kode lama di memori: hentikan dengan rapi,
+            # pm2/supervisor di server menyalakannya lagi dengan kode baru.
+            php artisan horizon:terminate
+            php artisan inertia:stop-ssr || true
+
+            # OPcache PHP-FPM: isi variabel repo PHP_FPM_SERVICE (mis. php8.4-fpm) bila user
+            # deploy boleh menjalankan `sudo systemctl reload` tanpa password.
+            if [ -n "${PHP_FPM_SERVICE:-}" ]; then
+              sudo -n systemctl reload "$PHP_FPM_SERVICE"
+            fi
+
+            echo "✅ Deploy $(git rev-parse --short HEAD) selesai: $(date)"
