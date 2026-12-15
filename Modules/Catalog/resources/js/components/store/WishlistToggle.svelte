@@ -55,7 +55,7 @@
     {/if}
     <div aria-live="polite">
         {#if message}
-            <p role={message.error ? 'alert' : undefined} class="text-sm {message.error ? 'text-red-800' : 'text-neutral-700'}">
+            <p role={message.error ? 'alert' : undefined} class="animate-enter text-sm {message.error ? 'text-red-800' : 'text-neutral-700'}">
                 {message.text}
                 {#if message.link}<Link href="/account/wishlist" class="font-medium underline underline-offset-2">Lihat wishlist</Link>{/if}
             </p>

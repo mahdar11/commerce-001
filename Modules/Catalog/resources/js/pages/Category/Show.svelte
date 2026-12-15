@@ -18,7 +18,7 @@
 </script>
 
 <svelte:head>
-    <title>{category.name}{products.current_page > 1 ? ` · Halaman ${products.current_page}` : ''} · Toko Fashion</title>
+    <title>{category.name}{products.current_page > 1 ? ` · Halaman ${products.current_page}` : ''} · Velvet Muse</title>
     <meta name="description" content={`Belanja ${category.name.toLowerCase()}: ${products.total} produk dengan pilihan ukuran dan warna.`} />
 </svelte:head>
 

@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
+    import { confirmDialog } from '@/lib/dialog';
     import type { AdminBrandRow } from '../../../types';
 
     interface Props {
@@ -10,8 +11,8 @@
 
     let { brands, errors = {} }: Props = $props();
 
-    function remove(brand: AdminBrandRow) {
-        if (!window.confirm(`Hapus brand ${brand.name}?`)) {
+    async function remove(brand: AdminBrandRow) {
+        if (!(await confirmDialog({ title: `Hapus brand ${brand.name}?`, confirmText: 'Hapus brand', danger: true }))) {
             return;
         }
 

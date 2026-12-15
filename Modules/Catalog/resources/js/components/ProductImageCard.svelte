@@ -1,5 +1,6 @@
 <script lang="ts">
     import { router, useForm } from '@inertiajs/svelte';
+    import { confirmDialog } from '@/lib/dialog';
     import type { AdminProductImage, AdminVariantRow } from '../types';
 
     interface Props {
@@ -32,8 +33,8 @@
             });
     }
 
-    function remove() {
-        if (!window.confirm(`Hapus foto ke-${position}? File fotonya ikut dihapus.`)) {
+    async function remove() {
+        if (!(await confirmDialog({ title: `Hapus foto ke-${position}?`, text: 'File fotonya ikut dihapus.', confirmText: 'Hapus foto', danger: true }))) {
             return;
         }
 

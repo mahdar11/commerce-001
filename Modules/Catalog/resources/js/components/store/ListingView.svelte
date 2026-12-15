@@ -64,7 +64,7 @@
     </div>
 
     <form bind:this={form} id="filter-form" method="get" action={basePath} {onchange} {onsubmit} aria-label="Filter produk"
-        class="{filtersOpen ? 'grid' : 'hidden'} content-start gap-6 text-sm lg:grid">
+        class="{filtersOpen ? 'grid' : 'hidden'} content-start gap-6 text-sm max-lg:animate-enter lg:grid">
         {#if filters.q}<input type="hidden" name="q" value={filters.q} />{/if}
 
         {#if categories.length > 0}
@@ -101,7 +101,7 @@
                     {#each facets.sizes as size (size.value)}
                         <label class="cursor-pointer">
                             <input type="checkbox" name="size[]" value={size.value} checked={filters.size.includes(size.value)} class="peer sr-only" />
-                            <span class="flex h-9 min-w-9 items-center justify-center rounded-md border border-neutral-300 px-2 text-neutral-800 peer-checked:border-neutral-900 peer-checked:bg-neutral-900 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-neutral-900 peer-focus-visible:ring-offset-2">
+                            <span class="flex h-9 min-w-9 items-center justify-center rounded-md border border-neutral-300 px-2 text-neutral-800 transition-[color,background-color,border-color] duration-150 ease-snappy peer-checked:border-neutral-900 peer-checked:bg-neutral-900 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-neutral-900 peer-focus-visible:ring-offset-2">
                                 {size.label}
                             </span>
                         </label>
@@ -186,7 +186,7 @@
         </div>
 
         {#if products.data.length > 0}
-            <div class="transition-opacity {busy ? 'opacity-60' : ''}">
+            <div class="transition-opacity duration-150 ease-snappy {busy ? 'opacity-60' : ''}">
                 <ProductGrid products={products.data} />
             </div>
             <Pagination {basePath} {filters} current={products.current_page} last={products.last_page} />

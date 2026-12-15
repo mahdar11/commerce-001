@@ -45,3 +45,112 @@
         position: relative;
     }
 }
+
+/*
+ * Motion: satu easing dan dua durasi untuk seluruh UI.
+ * 150ms untuk umpan balik kontrol (hover, tekan, pilih), 200ms untuk elemen yang muncul.
+ * Hanya transform dan opacity yang dianimasikan; tidak ada animasi saat halaman dimuat.
+ */
+@theme {
+    --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+
+    --animate-enter: enter 200ms var(--ease-snappy) both;
+    --animate-pop: pop 150ms var(--ease-snappy) both;
+    --animate-fade: fade 200ms var(--ease-snappy) both;
+
+    @keyframes enter {
+        from {
+            opacity: 0;
+            transform: translateY(4px);
+        }
+    }
+    @keyframes pop {
+        from {
+            opacity: 0;
+            transform: scale(0.96);
+        }
+    }
+    @keyframes fade {
+        from {
+            opacity: 0;
+        }
+    }
+}
+
+@layer base {
+    /* Warna hover berpindah halus; ring fokus sengaja tidak ikut agar tetap instan. */
+    a,
+    button {
+        transition-property: color, background-color, border-color, text-decoration-color, transform;
+        transition-duration: 150ms;
+        transition-timing-function: var(--ease-snappy);
+    }
+
+    /* Tombol sedikit mengecil saat ditekan: tanda bahwa tekanan diterima. */
+    button:not(:disabled):active {
+        transform: scale(0.97);
+    }
+}
+
+/* Gerakan diganti fade saja; tidak ada yang bergeser atau membesar. */
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --animate-enter: fade 200ms var(--ease-snappy) both;
+        --animate-pop: fade 150ms var(--ease-snappy) both;
+    }
+
+    button:not(:disabled):active {
+        transform: none;
+    }
+}
+
+/*
+ * Dialog konfirmasi (SweetAlert2, lihat resources/js/lib/dialog.ts).
+ * Sengaja di luar @layer: CSS SweetAlert2 tidak berlapis dan selalu menang atas aturan berlapis.
+ */
+.swal2-container.swal2-backdrop-show {
+    background: rgb(23 23 23 / 0.45);
+}
+.swal2-popup.dialog-popup {
+    @apply w-[min(26rem,calc(100vw-2rem))] rounded-2xl bg-white p-6 text-neutral-900 shadow-xl ring-1 ring-neutral-900/5;
+    font-family: inherit;
+}
+.swal2-icon.dialog-icon {
+    /* Ikon SweetAlert2 berukuran 5em; 0.7rem menjadikannya 56px. */
+    margin: 0 auto 1rem;
+    font-size: 0.7rem;
+}
+.swal2-title.dialog-title {
+    @apply p-0 text-lg leading-snug font-semibold text-balance text-neutral-900;
+}
+.swal2-html-container.dialog-text {
+    @apply m-0 mt-2 p-0 text-sm leading-relaxed text-pretty text-neutral-600;
+}
+/* SweetAlert2 memasang display:flex sebagai style inline di sini, jadi tata letaknya tetap flex. */
+.swal2-actions.dialog-actions {
+    @apply m-0 mt-6 w-full justify-center gap-2;
+}
+.dialog-button {
+    @apply m-0 inline-flex min-w-28 items-center justify-center rounded-md px-4 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2;
+}
+.dialog-button-primary {
+    @apply bg-neutral-900 text-white hover:bg-neutral-800 focus-visible:outline-neutral-900;
+}
+.dialog-button-danger {
+    @apply bg-red-700 text-white hover:bg-red-800 focus-visible:outline-red-700;
+}
+.dialog-button-secondary {
+    @apply border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100 focus-visible:outline-neutral-900;
+}
+.swal2-input-label.dialog-label {
+    @apply mx-0 mt-5 mb-1.5 justify-start text-sm font-medium text-neutral-800;
+}
+.swal2-textarea.dialog-input {
+    @apply m-0 h-24 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 shadow-none focus:border-neutral-900 focus:shadow-none focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/40;
+}
+.swal2-validation-message.dialog-validation {
+    @apply mx-0 mt-3 justify-start rounded-md bg-red-50 px-3 py-2 text-sm text-red-800;
+}
+.swal2-validation-message.dialog-validation::before {
+    display: none;
+}

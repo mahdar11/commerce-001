@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Cart, CartLine } from '../types';
 import Show from './Show.svelte';
 
+const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(async () => true), reasonDialog: vi.fn(async () => null) }));
+vi.mock('@/lib/dialog', () => dialog);
+
 vi.mock('@inertiajs/svelte', async () => {
     const { default: Link } = await import('@/test/LinkStub.svelte');
 
@@ -61,6 +64,20 @@ describe('cart page', () => {
         await fireEvent.click(screen.getByRole('button', { name: 'Hapus Gamis Katun Hitam / M' }));
 
         expect((await screen.findByRole('link', { name: 'Lanjut ke checkout' })).getAttribute('href')).toBe('/checkout');
+        expect(dialog.confirmDialog).toHaveBeenCalledWith(expect.objectContaining({ title: 'Hapus Gamis Katun dari keranjang?', text: 'Hitam / M · 2 pcs', danger: true }));
+    });
+
+    it('keeps the line when removal is not confirmed', async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+        dialog.confirmDialog.mockResolvedValueOnce(false);
+        render(Show, { props: { cart: cart([line()]), max_qty: 10 } });
+
+        await fireEvent.click(screen.getByRole('button', { name: 'Hapus Gamis Katun Hitam / S' }));
+
+        await vi.waitFor(() => expect(dialog.confirmDialog).toHaveBeenCalled());
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(screen.getByText('Gamis Katun')).toBeTruthy();
     });
 
     it('shows an empty cart', () => {

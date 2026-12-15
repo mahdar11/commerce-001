@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import Show from './Show.svelte';
 
 const router = vi.hoisted(() => ({ post: vi.fn() }));
+const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(async () => true), reasonDialog: vi.fn(async () => null) }));
+vi.mock('@/lib/dialog', () => dialog);
 
 vi.mock('@inertiajs/svelte', async () => {
     const { default: Link } = await import('@/test/LinkStub.svelte');
@@ -66,13 +68,18 @@ describe('admin order detail', () => {
     });
 
     it('asks for confirmation before cancelling with the reason', async () => {
-        vi.stubGlobal('confirm', vi.fn().mockReturnValue(true));
+        dialog.confirmDialog.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
         render(Show, { props: { order: { ...order, status: 'pending_payment', status_label: 'Menunggu pembayaran' }, actions: { ...none, cancel: true } } });
 
         await fireEvent.input(screen.getByLabelText('Alasan (dicatat di riwayat)'), { target: { value: 'Pembeli minta batal' } });
         await fireEvent.click(screen.getByRole('button', { name: 'Batalkan pesanan' }));
+        await vi.waitFor(() => expect(dialog.confirmDialog).toHaveBeenCalledTimes(1));
+        expect(router.post).not.toHaveBeenCalled();
+        // Tombol tutup dialog "Kembali", agar tidak tertukar dengan "Batalkan pesanan".
+        expect(dialog.confirmDialog).toHaveBeenCalledWith(expect.objectContaining({ confirmText: 'Batalkan pesanan', cancelText: 'Kembali', danger: true }));
 
-        expect(router.post).toHaveBeenCalledWith('/admin/orders/01jf/cancel', { reason: 'Pembeli minta batal' }, expect.any(Object));
+        await fireEvent.click(screen.getByRole('button', { name: 'Batalkan pesanan' }));
+        await vi.waitFor(() => expect(router.post).toHaveBeenCalledWith('/admin/orders/01jf/cancel', { reason: 'Pembeli minta batal' }, expect.any(Object)));
     });
 
     it('shows the server error for the AWB field', () => {
@@ -91,19 +98,18 @@ describe('admin order detail', () => {
     });
 
     it('says when a delivered order without complaint completes by itself', async () => {
-        vi.stubGlobal('confirm', vi.fn(() => true));
         const delivered = { ...order, status: 'delivered', status_label: 'Diterima', auto_complete_at: '2026-12-13T03:00:00+00:00' };
         render(Show, { props: { order: delivered, actions: { ...none, complete: true } } });
 
         expect(screen.getByText(/Selesai otomatis pada 13 Des 2026, 10.00 WIB/)).toBeTruthy();
         await fireEvent.click(screen.getByRole('button', { name: 'Tandai selesai sekarang' }));
 
+        await vi.waitFor(() => expect(router.post).toHaveBeenCalled());
         expect(router.post.mock.calls[0][0]).toBe('/admin/orders/01jf/complete');
         expect(router.post.mock.calls[0][1]).toEqual({});
     });
 
     it("shows the buyer's complaint and closes it with a resolution note", async () => {
-        vi.stubGlobal('confirm', vi.fn(() => true));
         const complaint = {
             category: 'wrong_size', category_label: 'Ukuran tidak sesuai pesanan', description: 'Datang L, pesan M.',
             created_at: '2026-12-11T05:00:00+00:00', resolved_at: null, resolution_note: null, resolved_by: null,
@@ -115,6 +121,8 @@ describe('admin order detail', () => {
         await fireEvent.input(screen.getByLabelText(/Penyelesaian/), { target: { value: 'Tukar ukuran dikirim.' } });
         await fireEvent.click(screen.getByRole('button', { name: 'Komplain selesai, tutup pesanan' }));
 
+        await vi.waitFor(() => expect(router.post).toHaveBeenCalled());
+        expect(dialog.confirmDialog).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tandai komplain INV/20261210/ABC234 selesai?' }));
         expect(router.post.mock.calls[0][0]).toBe('/admin/orders/01jf/complete');
         expect(router.post.mock.calls[0][1]).toEqual({ note: 'Tukar ukuran dikirim.' });
     });

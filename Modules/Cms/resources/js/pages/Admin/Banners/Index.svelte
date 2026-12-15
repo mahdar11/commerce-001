@@ -2,6 +2,7 @@
     import { Link, router } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
     import { formatDateTime } from '@/lib/datetime';
+    import { confirmDialog } from '@/lib/dialog';
     import type { AdminBannerRow } from '../../../types';
 
     let { banners }: { banners: AdminBannerRow[] } = $props();
@@ -17,8 +18,8 @@
         ].filter(Boolean).join(' · ');
     }
 
-    function remove(banner: AdminBannerRow) {
-        if (!window.confirm(`Hapus banner ${banner.title}?`)) {
+    async function remove(banner: AdminBannerRow) {
+        if (!(await confirmDialog({ title: `Hapus banner ${banner.title}?`, confirmText: 'Hapus banner', danger: true }))) {
             return;
         }
 
@@ -36,6 +37,7 @@
             Belum ada banner. Selama kosong, beranda menampilkan teks sambutan.
         </p>
     {:else}
+        <p class="mb-3 text-sm text-neutral-600">Beranda menampilkan paling banyak 3 banner yang sedang tayang, mulai dari urutan terkecil.</p>
         <div class="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-neutral-200 bg-neutral-50 text-neutral-600">

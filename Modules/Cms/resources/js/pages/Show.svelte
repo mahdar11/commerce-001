@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-    <title>{page.meta_title ?? page.title} · Toko Fashion</title>
+    <title>{page.meta_title ?? page.title} · Velvet Muse</title>
     {#if page.meta_description}<meta name="description" content={page.meta_description} />{/if}
 </svelte:head>
 

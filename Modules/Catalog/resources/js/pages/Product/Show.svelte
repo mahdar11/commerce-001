@@ -99,7 +99,10 @@
         <section aria-label="Foto produk" class="grid content-start gap-3">
             <div class="aspect-[4/5] overflow-hidden rounded-lg bg-neutral-100">
                 {#if shownImage}
-                    <img src={shownImage.url} alt={shownImage.alt} class="h-full w-full object-cover" />
+                    <!-- Foto baru memudar masuk saat thumbnail atau warna diganti. -->
+                    {#key shownImage.url}
+                        <img src={shownImage.url} alt={shownImage.alt} class="h-full w-full animate-fade object-cover" />
+                    {/key}
                 {:else}
                     <div class="flex h-full items-center justify-center text-sm text-neutral-500">Belum ada foto</div>
                 {/if}
@@ -172,6 +175,7 @@
                                         disabled={state === 'unavailable'}
                                         onchange={() => choose(option.code, value.id)} />
                                     <span class="flex min-w-11 items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm
+                                        transition-[color,border-color,box-shadow] duration-150 ease-snappy
                                         border-neutral-300 text-neutral-900 peer-checked:border-neutral-900 peer-checked:ring-1 peer-checked:ring-neutral-900
                                         peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-neutral-900
                                         peer-disabled:border-dashed peer-disabled:text-neutral-400
@@ -217,13 +221,13 @@
 
                 <div aria-live="polite">
                     {#if added}
-                        <p class="flex flex-wrap items-center gap-3 rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">
+                        <p class="flex animate-enter flex-wrap items-center gap-3 rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">
                             Ditambahkan ke keranjang.
                             <Link href="/cart" class="font-medium underline underline-offset-2">Lihat keranjang</Link>
                         </p>
                     {/if}
                     {#if error}
-                        <p role="alert" class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
+                        <p role="alert" class="animate-enter rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
                     {/if}
                 </div>
 

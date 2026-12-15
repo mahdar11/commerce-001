@@ -1,6 +1,7 @@
 <script lang="ts">
     import { page, router, useForm } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
+    import { confirmDialog, type ConfirmOptions } from '@/lib/dialog';
     import AdminUserForm from '../../../components/AdminUserForm.svelte';
     import type { AdminUserFormData, EditableAdminUser, RoleOption } from '../../../types';
 
@@ -12,8 +13,8 @@
     let busy = $state(false);
     let error = $derived(($page.props.errors as Record<string, string> | undefined)?.user);
 
-    function act(action: string, question?: string) {
-        if (question && !window.confirm(question)) {
+    async function act(action: string, dialog?: ConfirmOptions) {
+        if (dialog && !(await confirmDialog(dialog))) {
             return;
         }
 
@@ -53,7 +54,7 @@
                 <div class="grid justify-items-start gap-2">
                     <p class="text-sm text-neutral-700">Ponsel staf hilang atau ganti? Reset 2FA, lalu {user.name} memasangnya lagi saat masuk.</p>
                     <button type="button" class={neutral} disabled={busy}
-                        onclick={() => act('reset-two-factor', `Reset 2FA ${user.name}? Pastikan permintaan ini memang dari ${user.name}.`)}>Reset 2FA</button>
+                        onclick={() => act('reset-two-factor', { title: `Reset 2FA ${user.name}?`, text: `Pastikan permintaan ini memang dari ${user.name}.`, confirmText: 'Reset 2FA', danger: true })}>Reset 2FA</button>
                 </div>
             {/if}
 
@@ -61,7 +62,7 @@
                 {#if user.is_active}
                     <p class="text-sm text-neutral-700">Staf berhenti bekerja? Nonaktifkan akunnya. Ia langsung keluar dan tidak bisa masuk lagi.</p>
                     <button type="button" class={danger} disabled={busy}
-                        onclick={() => act('deactivate', `Nonaktifkan akun ${user.name}?`)}>Nonaktifkan akun</button>
+                        onclick={() => act('deactivate', { title: `Nonaktifkan akun ${user.name}?`, text: 'Ia langsung keluar dan tidak bisa masuk lagi.', confirmText: 'Nonaktifkan akun', danger: true })}>Nonaktifkan akun</button>
                 {:else}
                     <p class="text-sm text-neutral-700">Akun ini nonaktif, jadi {user.name} tidak bisa masuk.</p>
                     <button type="button" class={neutral} disabled={busy} onclick={() => act('activate')}>Aktifkan lagi</button>

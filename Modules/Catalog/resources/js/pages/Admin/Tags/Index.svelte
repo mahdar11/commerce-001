@@ -1,13 +1,14 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
+    import { confirmDialog } from '@/lib/dialog';
     import type { AdminTagRow } from '../../../types';
 
     let { tags }: { tags: AdminTagRow[] } = $props();
 
-    function remove(tag: AdminTagRow) {
-        const used = tag.products_count > 0 ? ` Tag ini akan dilepas dari ${tag.products_count} produk; produknya tetap ada.` : '';
-        if (!window.confirm(`Hapus tag ${tag.name}?${used}`)) {
+    async function remove(tag: AdminTagRow) {
+        const used = tag.products_count > 0 ? `Tag ini akan dilepas dari ${tag.products_count} produk; produknya tetap ada.` : undefined;
+        if (!(await confirmDialog({ title: `Hapus tag ${tag.name}?`, text: used, confirmText: 'Hapus tag', danger: true }))) {
             return;
         }
 

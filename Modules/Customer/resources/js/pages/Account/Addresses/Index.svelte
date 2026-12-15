@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Link, page, router } from '@inertiajs/svelte';
+    import { confirmDialog } from '@/lib/dialog';
 
     interface Address {
         id: number;
@@ -24,8 +25,8 @@
         router.post(`/account/addresses/${address.id}/default`, {}, { preserveScroll: true });
     }
 
-    function remove(address: Address) {
-        if (window.confirm(`Hapus alamat "${address.label}"?`)) {
+    async function remove(address: Address) {
+        if (await confirmDialog({ title: `Hapus alamat “${address.label}”?`, confirmText: 'Hapus alamat', danger: true })) {
             router.delete(`/account/addresses/${address.id}`, { preserveScroll: true });
         }
     }

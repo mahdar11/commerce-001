@@ -213,7 +213,7 @@
                     {:else}
                         <div class="grid gap-2" role="radiogroup" aria-labelledby="judul-alamat">
                             {#each addresses as address (address.id)}
-                                <label class="grid cursor-pointer grid-cols-[auto_1fr] gap-3 rounded-lg border bg-white p-4 text-sm has-[:checked]:border-neutral-900 has-[:checked]:ring-1 has-[:checked]:ring-neutral-900 border-neutral-200">
+                                <label class="grid cursor-pointer grid-cols-[auto_1fr] gap-3 rounded-lg border bg-white p-4 text-sm transition-[border-color,box-shadow] duration-150 ease-snappy has-[:checked]:border-neutral-900 has-[:checked]:ring-1 has-[:checked]:ring-neutral-900 border-neutral-200">
                                     <input type="radio" name="address" value={address.id} bind:group={addressId} class="mt-1" />
                                     <span class="grid gap-0.5">
                                         <span class="font-medium text-neutral-900">
@@ -237,7 +237,7 @@
                     {:else if quoteStatus === 'loading'}
                         <p class="text-sm text-neutral-600" role="status">Menghitung ongkir…</p>
                     {:else if quoteStatus === 'error'}
-                        <div class="flex flex-wrap items-center gap-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+                        <div class="flex animate-enter flex-wrap items-center gap-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
                             {quoteError}
                             <button type="button" onclick={() => addressId !== null && loadQuotes(addressId)} class="font-medium underline underline-offset-2">Coba lagi</button>
                         </div>
@@ -246,7 +246,7 @@
                     {:else}
                         <div class="grid gap-2" role="radiogroup" aria-labelledby="judul-kurir">
                             {#each quotes as quote (quote.service)}
-                                <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm has-[:checked]:border-neutral-900 has-[:checked]:ring-1 has-[:checked]:ring-neutral-900">
+                                <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm transition-[border-color,box-shadow] duration-150 ease-snappy has-[:checked]:border-neutral-900 has-[:checked]:ring-1 has-[:checked]:ring-neutral-900">
                                     <input type="radio" name="service" value={quote.service} bind:group={service} />
                                     <span class="grid flex-1 gap-0.5">
                                         <span class="font-medium text-neutral-900">{quote.name}</span>
@@ -284,7 +284,7 @@
                 </ul>
                 <div class="border-t border-neutral-200 pt-3" aria-live="polite">
                     {#if voucher}
-                        <div class="flex items-center justify-between gap-2 rounded-md bg-green-50 px-3 py-2 text-green-900">
+                        <div class="flex animate-enter items-center justify-between gap-2 rounded-md bg-green-50 px-3 py-2 text-green-900">
                             <span>Voucher <strong class="font-semibold">{voucher.code}</strong> dipakai</span>
                             <button type="button" onclick={() => (voucher = null)} class="font-medium underline underline-offset-2">
                                 Lepas <span class="sr-only">voucher {voucher.code}</span>
@@ -302,7 +302,7 @@
                                     {checkingVoucher ? 'Mengecek…' : 'Pakai'}
                                 </button>
                             </div>
-                            {#if voucherError}<p id="voucher-error" role="alert" class="text-red-700">{voucherError}</p>{/if}
+                            {#if voucherError}<p id="voucher-error" role="alert" class="animate-enter text-red-700">{voucherError}</p>{/if}
                         </form>
                     {/if}
                 </div>
@@ -322,7 +322,7 @@
 
                 <div aria-live="polite">
                     {#if error}
-                        <p role="alert" class="grid gap-1 rounded-md bg-red-50 px-3 py-2 text-red-800">
+                        <p role="alert" class="grid animate-enter gap-1 rounded-md bg-red-50 px-3 py-2 text-red-800">
                             {error}
                             {#if backToCart}<Link href="/cart" class="font-medium underline underline-offset-2">Kembali ke keranjang</Link>{/if}
                             {#if toOrders}<Link href="/account/orders" class="font-medium underline underline-offset-2">Lihat pesanan saya</Link>{/if}

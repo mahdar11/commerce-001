@@ -1,5 +1,7 @@
 <script lang="ts">
     import { Link, page, router } from '@inertiajs/svelte';
+    import ShieldCheck from '@lucide/svelte/icons/shield-check';
+    import Truck from '@lucide/svelte/icons/truck';
     import type { Snippet } from 'svelte';
     import type { StoreSharedProps } from '@/types/store';
 
@@ -14,6 +16,8 @@
     let categories = $derived(shared.store?.categories ?? []);
     let pages = $derived(shared.store?.pages ?? []);
     let path = $derived($page.url.split('?')[0] ?? '');
+    // Tahun di zona waktu toko agar hasil SSR dan browser sama.
+    const year = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', year: 'numeric' }).format(new Date());
     // Kata kunci yang sedang dicari tetap terlihat di kotak pencarian.
     let keyword = $derived(path === '/search' ? ((shared as unknown as { filters?: { q?: string | null } }).filters?.q ?? '') : '');
 
@@ -39,7 +43,11 @@
 
 <header class="border-b border-neutral-200 bg-white">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
-        <Link href="/" class="text-lg font-semibold tracking-tight text-neutral-900">Toko Fashion</Link>
+        <Link href="/" class="shrink-0 rounded-md">
+            <!-- Di layar sempit hanya ikon M supaya menu akun tetap muat di baris yang sama. -->
+            <img src="/images/brand/velvet-muse.webp" alt="Velvet Muse" width="670" height="96" class="hidden h-8 w-auto sm:block" />
+            <img src="/images/brand/velvet-muse-mark.webp" alt="Velvet Muse" width="147" height="96" class="h-8 w-auto sm:hidden" />
+        </Link>
 
         <form role="search" action="/search" method="get" onsubmit={search} class="order-last w-full sm:order-none sm:ml-4 sm:w-auto sm:flex-1 sm:max-w-md">
             <label for="cari-produk" class="sr-only">Cari produk</label>
@@ -91,17 +99,71 @@
     {@render children()}
 </div>
 
-{#if pages.length > 0}
-    <footer class="mt-8 border-t border-neutral-200 bg-white">
-        <nav aria-label="Informasi" class="mx-auto max-w-6xl px-4 py-6">
-            <ul class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-neutral-700">
-                {#each pages as info (info.slug)}
-                    <li>
-                        <Link href={`/info/${info.slug}`} aria-current={path === `/info/${info.slug}` ? 'page' : undefined}
-                            class="hover:text-neutral-900 hover:underline aria-[current=page]:font-medium aria-[current=page]:text-neutral-900">{info.title}</Link>
-                    </li>
-                {/each}
+{#snippet column(id: string, title: string, links: { href: string; label: string }[])}
+    <nav aria-labelledby={id} class="grid content-start gap-3">
+        <h2 {id} class="text-sm font-semibold text-neutral-900">{title}</h2>
+        <ul class="grid gap-2 text-sm">
+            {#each links as link (link.href)}
+                <li>
+                    <Link href={link.href} aria-current={path === link.href ? 'page' : undefined}
+                        class="text-neutral-600 hover:text-neutral-900 hover:underline aria-[current=page]:font-medium aria-[current=page]:text-neutral-900">
+                        {link.label}
+                    </Link>
+                </li>
+            {/each}
+        </ul>
+    </nav>
+{/snippet}
+
+<footer class="mt-16 border-t border-neutral-200 bg-linear-to-b from-white to-neutral-50">
+    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div class="grid content-start gap-3">
+            <Link href="/" class="justify-self-start rounded-md">
+                <img src="/images/brand/velvet-muse.webp" alt="Velvet Muse" width="670" height="96" loading="lazy" class="h-8 w-auto" />
+            </Link>
+            <p class="max-w-xs text-sm text-pretty text-neutral-600">
+                Busana untuk sehari-hari, ibadah, dan bepergian. Pilih ukuran dan warna, bayar online, lacak paket dari akun Anda.
+            </p>
+        </div>
+
+        {#if categories.length > 0}
+            {@render column('footer-belanja', 'Belanja', [
+                ...categories.slice(0, 6).map((category) => ({ href: `/c/${category.slug}`, label: category.name })),
+                { href: '/search', label: 'Semua produk' },
+            ])}
+        {/if}
+
+        {#if pages.length > 0}
+            {@render column('footer-informasi', 'Informasi', pages.map((info) => ({ href: `/info/${info.slug}`, label: info.title })))}
+        {/if}
+
+        {@render column('footer-akun', 'Akun', customer
+            ? [
+                { href: '/account', label: 'Akun saya' },
+                { href: '/account/orders', label: 'Pesanan saya' },
+                { href: '/account/wishlist', label: 'Wishlist' },
+                { href: '/cart', label: 'Keranjang' },
+            ]
+            : [
+                { href: '/login', label: 'Masuk' },
+                { href: '/register', label: 'Daftar' },
+                { href: '/cart', label: 'Keranjang' },
+            ])}
+    </div>
+
+    <div class="border-t border-neutral-200">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-5 text-xs text-neutral-600">
+            <ul class="flex flex-wrap gap-x-5 gap-y-2">
+                <li class="flex items-center gap-1.5">
+                    <ShieldCheck class="size-4 text-emerald-600" strokeWidth={1.75} />
+                    <span>Pembayaran aman via <span translate="no">Xendit</span></span>
+                </li>
+                <li class="flex items-center gap-1.5">
+                    <Truck class="size-4 text-sky-600" strokeWidth={1.75} />
+                    <span>Dikirim <span translate="no">JNE</span>, resi otomatis</span>
+                </li>
             </ul>
-        </nav>
-    </footer>
-{/if}
+            <p>© {year} <span translate="no">Velvet Muse</span></p>
+        </div>
+    </div>
+</footer>

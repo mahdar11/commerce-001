@@ -3,7 +3,9 @@
     import StoreLayout from '@/components/store/StoreLayout.svelte';
     import { apiRequest, firstError, type ApiError } from '@/lib/api';
     import { formatDateTime } from '@/lib/datetime';
+    import { confirmDialog } from '@/lib/dialog';
     import { formatRupiah } from '@/lib/money';
+    import PaymentCountdown from '../../components/PaymentCountdown.svelte';
     import TrackingTimeline from '../../components/TrackingTimeline.svelte';
     import { statusTone, type ComplaintCategoryOption, type OrderDetail } from '../../types';
 
@@ -40,7 +42,11 @@
     }
 
     async function cancel() {
-        if (!window.confirm(`Batalkan pesanan ${order.number}? Stok yang ditahan akan dilepas.`)) {
+        // "Kembali", bukan "Batal": jangan sampai tertukar dengan "Batalkan pesanan".
+        if (!(await confirmDialog({
+            title: `Batalkan pesanan ${order.number}?`, text: 'Stok yang ditahan akan dilepas.',
+            confirmText: 'Batalkan pesanan', cancelText: 'Kembali', danger: true,
+        }))) {
             return;
         }
         busy = 'cancel';
@@ -103,6 +109,7 @@
 
         <section class="grid gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-live="polite">
             {#if order.status === 'pending_payment' && order.can_pay}
+                <PaymentCountdown expiresAt={order.payment_expires_at} onexpire={() => router.reload({ only: ['order'] })} />
                 <p class="text-neutral-900">
                     Bayar <strong>{formatRupiah(order.grand_total)}</strong> sebelum <strong>{formatDateTime(order.payment_expires_at)}</strong>.
                     Setelah lewat, pesanan dibatalkan otomatis.
@@ -140,7 +147,7 @@
             {/if}
 
             {#if error}
-                <p role="alert" class="rounded-md bg-red-50 px-3 py-2 text-red-800">{error}</p>
+                <p role="alert" class="animate-enter rounded-md bg-red-50 px-3 py-2 text-red-800">{error}</p>
             {/if}
         </section>
 
@@ -170,7 +177,7 @@
                         Ajukan komplain
                     </button>
                 {:else}
-                    <form onsubmit={submitComplaint} class="grid gap-3" novalidate>
+                    <form onsubmit={submitComplaint} class="grid animate-enter gap-3" novalidate>
                         <fieldset class="grid gap-2" aria-describedby={complaintErrors.category ? 'komplain-jenis-error' : undefined}>
                             <legend class="mb-1 font-medium text-neutral-900">Jenis masalah</legend>
                             {#each complaint_categories as option (option.value)}

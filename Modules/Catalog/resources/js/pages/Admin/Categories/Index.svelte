@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
     import AdminLayout from '@/components/admin/AdminLayout.svelte';
+    import { confirmDialog } from '@/lib/dialog';
     import { categoryGenderLabels, type AdminCategoryRow } from '../../../types';
 
     interface Props {
@@ -10,8 +11,8 @@
 
     let { categories, errors = {} }: Props = $props();
 
-    function remove(category: AdminCategoryRow) {
-        if (!window.confirm(`Hapus kategori ${category.name}?`)) {
+    async function remove(category: AdminCategoryRow) {
+        if (!(await confirmDialog({ title: `Hapus kategori ${category.name}?`, confirmText: 'Hapus kategori', danger: true }))) {
             return;
         }
 
