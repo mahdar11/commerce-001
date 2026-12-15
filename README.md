@@ -7,12 +7,12 @@ Toko online single-seller untuk fashion. Dibangun sebagai **modular monolith**: 
 
 ## Stack
 
-| Lapisan | Teknologi |
-| --- | --- |
-| Backend | PHP 8.4, Laravel 12, Fortify (login + 2FA), spatie/laravel-permission, Horizon |
-| Frontend | Inertia.js v2, Svelte 5, Tailwind CSS 4, Vite 7, SSR |
-| Data | PostgreSQL 16 (`citext`, `pg_trgm`, `unaccent`), Redis 7 |
-| Kualitas | Pest 4 (+ arch test), Larastan level 8, Pint, ESLint, svelte-check, Vitest |
+| Lapisan  | Teknologi                                                                      |
+| -------- | ------------------------------------------------------------------------------ |
+| Backend  | PHP 8.4, Laravel 12, Fortify (login + 2FA), spatie/laravel-permission, Horizon |
+| Frontend | Inertia.js v2, Svelte 5, Tailwind CSS 4, Vite 7, SSR                           |
+| Data     | PostgreSQL 16 (`citext`, `pg_trgm`, `unaccent`), Redis 7                       |
+| Kualitas | Pest 4 (+ arch test), Larastan level 8, Pint, ESLint, svelte-check, Vitest     |
 
 ## Menjalankan secara lokal
 
@@ -87,11 +87,11 @@ Tombol **Masuk dengan Google** / **Daftar dengan Google** muncul di `/login` dan
 
 Menyiapkan kredensial di [Google Cloud Console](https://console.cloud.google.com/):
 
-1. Buat (atau pilih) project, lalu buka **APIs & Services → OAuth consent screen**: tipe **External**, isi nama toko, email dukungan, logo (opsional), domain toko di *Authorized domains*, dan tautan kebijakan privasi. Scope cukup `openid`, `email`, `profile` (tidak perlu verifikasi Google).
-2. Selama status **Testing**, hanya akun di daftar *Test users* yang bisa masuk. Tekan **Publish app** sebelum go-live.
-3. **Credentials → Create credentials → OAuth client ID → Web application**. Di *Authorized redirect URIs* daftarkan URL persis:
-   - lokal: `http://localhost:8000/auth/google/callback` (sesuaikan dengan `APP_URL`)
-   - production: `https://domain-anda/auth/google/callback`
+1. Buat (atau pilih) project, lalu buka **APIs & Services → OAuth consent screen**: tipe **External**, isi nama toko, email dukungan, logo (opsional), domain toko di _Authorized domains_, dan tautan kebijakan privasi. Scope cukup `openid`, `email`, `profile` (tidak perlu verifikasi Google).
+2. Selama status **Testing**, hanya akun di daftar _Test users_ yang bisa masuk. Tekan **Publish app** sebelum go-live.
+3. **Credentials → Create credentials → OAuth client ID → Web application**. Di _Authorized redirect URIs_ daftarkan URL persis:
+    - lokal: `http://localhost:8000/auth/google/callback` (sesuaikan dengan `APP_URL`)
+    - production: `https://domain-anda/auth/google/callback`
 4. Salin Client ID dan Client secret ke `.env` (jangan di-commit). `GOOGLE_REDIRECT_URI` tidak perlu diisi bila callback-nya `APP_URL` + `/auth/google/callback`.
 
 Aturan akun:
@@ -125,10 +125,10 @@ Kode di file ini sengaja palsu (`DEV00001` dst.) sehingga tidak tertukar dengan 
 
 `POST /api/v1/shipping/quotes` menghitung ongkir dari berat keranjang + packing (`SHIPPING_PACKING_WEIGHT_G`, default 100 g) ke kecamatan alamat pembeli. Driver dipilih lewat `SHIPPING_DRIVER`:
 
-| Driver | Kapan dipakai |
-| --- | --- |
+| Driver          | Kapan dipakai                                                                                                                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `jne` (default) | Memanggil `pricedev` JNE. Wajib di production. Butuh `JNE_BASE_URL`, `JNE_USERNAME`, `JNE_API_KEY`, `JNE_ORIGIN_CODE`; tanpa itu ongkir ditolak dengan pesan "Ongkir belum bisa dihitung, coba lagi." |
-| `flat` | Tarif tetap per kg dari `config/shipping.php`, tanpa memanggil JNE. Hanya untuk mencoba checkout di lokal; aplikasi menolak driver ini bila `APP_ENV=production`. |
+| `flat`          | Tarif tetap per kg dari `config/shipping.php`, tanpa memanggil JNE. Hanya untuk mencoba checkout di lokal; aplikasi menolak driver ini bila `APP_ENV=production`.                                     |
 
 Untuk lokal tanpa akun API JNE, tambahkan `SHIPPING_DRIVER=flat` di `.env`, lalu `php artisan config:clear`. Tarif JNE di-cache 12 jam (`jne:tariff:{asal}:{tujuan}:{kg}`).
 
@@ -169,11 +169,11 @@ Label satu pesanan disimpan di disk `SHIPPING_LABEL_DISK` (default `local`, yait
 
 Setelah admin menandai paket **diserahkan ke kurir**, scheduler menjalankan `SyncJneTrackingJob` tiap 2 jam (antrean `shipping`). Setiap kiriman yang masih berjalan ditanya ke JNE (`list/v1/cnote/{AWB}`); riwayatnya tampil di halaman pesanan pembeli dan admin (waktu dalam WIB).
 
-| Status dari JNE | Kiriman | Order | Email |
-| --- | --- | --- | --- |
-| Ada riwayat pindai | Dalam perjalanan | Dikirim | — |
-| `DELIVERED` | Diterima | Diterima | "Pesanan diterima" ke pembeli, sekali |
-| Retur / gagal antar | Gagal kirim | Gagal kirim | ke admin order (izin `orders.process`) |
+| Status dari JNE     | Kiriman          | Order       | Email                                  |
+| ------------------- | ---------------- | ----------- | -------------------------------------- |
+| Ada riwayat pindai  | Dalam perjalanan | Dikirim     | —                                      |
+| `DELIVERED`         | Diterima         | Diterima    | "Pesanan diterima" ke pembeli, sekali  |
+| Retur / gagal antar | Gagal kirim      | Gagal kirim | ke admin order (izin `orders.process`) |
 
 Resi yang belum dikenal JNE dibiarkan, dan JNE yang sedang gangguan dicoba lagi di putaran berikutnya. Untuk menjalankan sinkron saat itu juga, tanpa menunggu scheduler:
 
@@ -208,12 +208,13 @@ php artisan schedule:work    # orders:expire-unpaid tiap menit, tracking JNE tia
 1. Di `.env`: `SHIPPING_DRIVER=flat`, isi `XENDIT_SECRET_KEY` dan `XENDIT_CALLBACK_TOKEN` mode Test, lalu `php artisan config:clear`.
 2. Impor kecamatan contoh (lihat di atas), lalu isi toko dengan data contoh:
 
-   ```bash
-   php artisan storage:link   # sekali saja, agar foto tampil
-   php artisan db:seed --class=DemoStoreSeeder
-   ```
+    ```bash
+    php artisan storage:link   # sekali saja, agar foto tampil
+    php artisan db:seed --class=DemoStoreSeeder
+    ```
 
-   Seeder membuat 13 kategori, 12 produk aktif dengan varian ukuran × warna, stok, dan foto polos, serta akun pembeli `pembeli@example.test` yang sudah terverifikasi dan punya alamat. Password-nya dicetak di terminal dan dibuat ulang setiap seeder dijalankan. Seeder menolak berjalan di luar `APP_ENV=local`. Produk sendiri dibuat lewat `/admin/products`. Varian baru berstok 0; isi stoknya di `/admin/inventory` (menu **Stok**).
+    Seeder membuat 13 kategori, 12 produk aktif dengan varian ukuran × warna, stok, dan foto polos, serta akun pembeli `pembeli@example.test` yang sudah terverifikasi dan punya alamat. Password-nya dicetak di terminal dan dibuat ulang setiap seeder dijalankan. Seeder menolak berjalan di luar `APP_ENV=local`. Produk sendiri dibuat lewat `/admin/products`. Varian baru berstok 0; isi stoknya di `/admin/inventory` (menu **Stok**).
+
 3. Jalankan `php artisan serve`, `php artisan horizon`, dan `php artisan schedule:work`.
 4. Buka `/` (beranda), `/c/<slug-kategori>`, atau cari lewat kotak pencarian (`/search?q=`). Buka produk, pilih warna dan ukuran, tambah ke keranjang, lalu buka `/cart` → **Lanjut ke checkout**. Tamu diarahkan ke login/daftar (email wajib terverifikasi), keranjangnya digabung.
 5. Di `/checkout` pilih alamat dan layanan JNE, lalu **Buat pesanan & bayar**: browser dibawa ke halaman bayar Xendit (Test). Setelah bayar, Xendit mengembalikan ke `/account/orders/<ulid>`.
@@ -278,22 +279,292 @@ Tanpa pengaturan apa pun, email ditulis ke `storage/logs/laravel.log` (`MAIL_MAI
 2. Buka **SMTP & API > SMTP**, buat **SMTP key**, dan catat SMTP login-nya.
 3. Isi `.env` lokal (jangan di-commit):
 
-   ```
-   MAIL_MAILER=smtp
-   MAIL_HOST=smtp-relay.brevo.com
-   MAIL_PORT=587
-   MAIL_USERNAME=<SMTP login Brevo>
-   MAIL_PASSWORD=<SMTP key>
-   MAIL_FROM_ADDRESS=<alamat pengirim terverifikasi>
-   ```
+    ```
+    MAIL_MAILER=smtp
+    MAIL_HOST=smtp-relay.brevo.com
+    MAIL_PORT=587
+    MAIL_USERNAME=<SMTP login Brevo>
+    MAIL_PASSWORD=<SMTP key>
+    MAIL_FROM_ADDRESS=<alamat pengirim terverifikasi>
+    ```
 
 4. `php artisan config:clear`, lalu kirim email uji ke alamat Anda sendiri:
 
-   ```bash
-   php artisan tinker --execute "Mail::raw('Tes email dari toko.', fn (\$m) => \$m->to('alamat-anda@example.com')->subject('Tes Brevo'));"
-   ```
+    ```bash
+    php artisan tinker --execute "Mail::raw('Tes email dari toko.', fn (\$m) => \$m->to('alamat-anda@example.com')->subject('Tes Brevo'));"
+    ```
 
 Test otomatis dan CI selalu memakai mailer `array` (lihat `phpunit.xml`), jadi tidak pernah mengirim lewat Brevo. Paket gratis Brevo dibatasi sekitar 300 email per hari.
+
+## Deploy ke VPS (produksi)
+
+Toko berjalan di `https://velvetmuse.ifven.id` (Ubuntu, Nginx, user `deployer`, folder `/data/commerce-001`). Server dipakai bersama situs lain, jadi semua langkah di bawah hanya menyentuh file milik toko ini. Ganti `nama_user` dan `KATA_SANDI` dengan nilai Anda sendiri; jangan tulis kredensial asli di README.
+
+### 1. Paket sistem
+
+```bash
+sudo apt update
+sudo apt install -y software-properties-common git curl unzip
+sudo add-apt-repository -y ppa:ondrej/php      # bila php8.4-redis / php8.4-fpm tidak ditemukan
+sudo apt update
+sudo apt install -y php8.4-fpm php8.4-cli php8.4-pgsql php8.4-redis php8.4-intl \
+  php8.4-gd php8.4-mbstring php8.4-xml php8.4-curl php8.4-zip php8.4-bcmath
+sudo apt install -y nginx redis-server supervisor postgresql-16 certbot python3-certbot-nginx
+```
+
+Composer 2 dari [getcomposer.org](https://getcomposer.org/download/) dan Node 24 dari [NodeSource](https://github.com/nodesource/distributions). Git minimal 2.29, karena repo ini memakai format objek SHA-256.
+
+Cek: `php -v` (8.4), `php -m | grep -E 'redis|pgsql|intl'`, `redis-cli ping` (`PONG`).
+
+### 2. PHP-FPM
+
+Toko ini punya pool PHP-FPM sendiri (`commerce001`) yang berjalan sebagai `deployer`, pemilik folder proyek, supaya Laravel bisa menulis ke `storage/` dan `bootstrap/cache`. Pool bawaan `www` (user `www-data`) dibiarkan untuk situs lain. Bila toko dijalankan lewat pool `www`, halaman yang perlu menulis log atau cache (callback Xendit, upload foto) gagal 500 dengan `tempnam(): file created in the system's temporary directory`.
+
+Batas upload dinaikkan untuk foto produk (maks. 5 MB per foto). Buat `/etc/php/8.4/fpm/pool.d/commerce001.conf`:
+
+```ini
+[commerce001]
+user = deployer
+group = deployer
+listen = /run/php/commerce001.sock
+listen.owner = www-data
+listen.group = www-data
+listen.mode = 0660
+
+pm = dynamic
+pm.max_children = 10
+pm.start_servers = 2
+pm.min_spare_servers = 1
+pm.max_spare_servers = 3
+pm.max_requests = 500
+
+php_admin_value[upload_max_filesize] = 10M
+php_admin_value[post_max_size] = 12M
+```
+
+```bash
+sudo php-fpm8.4 -t                   # test is successful
+sudo systemctl reload php8.4-fpm
+ls -l /run/php/commerce001.sock
+```
+
+### 3. Database PostgreSQL
+
+Nama di PostgreSQL ditulis huruf kecil semua (nama tanpa tanda kutip otomatis diubah ke huruf kecil). Sejak PostgreSQL 15, user biasa tidak boleh membuat tabel di schema `public` kecuali menjadi pemiliknya, jadi kepemilikan schema ikut dipindahkan:
+
+```bash
+sudo -u postgres psql <<'SQL'
+CREATE USER nama_user WITH PASSWORD 'KATA_SANDI';
+CREATE DATABASE commerce001 OWNER nama_user;
+\c commerce001
+ALTER SCHEMA public OWNER TO nama_user;
+CREATE EXTENSION IF NOT EXISTS citext;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS unaccent;
+SQL
+```
+
+Ekstensi dibuat oleh `postgres` karena user aplikasi tidak berhak membuatnya.
+
+### 4. Kode dan `.env`
+
+Server mengambil kode lewat SSH. Daftarkan public key server sebagai **Deploy key** (read-only) di GitHub, lalu:
+
+```bash
+sudo mkdir -p /data && sudo chown deployer:deployer /data
+cd /data
+git clone git@github.com:mahdar11/commerce-001.git commerce-001
+cd commerce-001
+cp .env.example .env
+```
+
+Isi `.env` (jangan di-commit). Yang wajib diubah dari `.env.example`:
+
+```
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://velvetmuse.ifven.id     # lengkap dengan https://, tanpa spasi atau tanda kutip yang salah
+SESSION_SECURE_COOKIE=true
+DB_DATABASE=commerce001
+DB_USERNAME=nama_user
+DB_PASSWORD=KATA_SANDI
+MAIL_MAILER=smtp                        # lihat bagian email Hostinger di .env.example
+XENDIT_SECRET_KEY=...
+XENDIT_CALLBACK_TOKEN=...
+JNE_...                                 # kredensial dari JNE
+```
+
+`APP_URL` yang salah format membuat `composer install` dan semua perintah `artisan` gagal dengan `Invalid URI: Scheme is malformed`. Pastikan `APP_DEBUG=false`: dengan `true`, setiap error menampilkan halaman debug berisi kode sumber dan header request ke pengunjung.
+
+Config dibaca dari cache, jadi setiap kali `.env` diubah jalankan `php artisan optimize` lalu `php artisan horizon:terminate` (Supervisor menyalakan Horizon lagi dengan config baru).
+
+```bash
+composer install --no-dev --optimize-autoloader
+npm ci
+npm run build                 # sekaligus membuat bundle SSR di bootstrap/ssr
+php artisan key:generate
+php artisan migrate --force
+php artisan db:seed --force   # permission dan peran admin
+php artisan storage:link
+php artisan optimize
+```
+
+Lalu buat Super Admin pertama (lihat [Akun admin pertama](#akun-admin-pertama)), pakai kata sandi kuat.
+
+### 5. Nginx dan HTTPS
+
+Setiap situs di server ini punya file sendiri di `sites-available`. Jangan menaruh blok `velvetmuse` di file situs lain: bila dua blok memakai `server_name` yang sama, `nginx -t` hanya memberi peringatan `conflicting server name ... ignored`, dan blok yang dibaca lebih dulu yang dipakai.
+
+Sertifikat dibuat dulu (hanya untuk `velvetmuse.ifven.id`, karena `www.` tidak punya DNS):
+
+```bash
+sudo certbot certonly --nginx -d velvetmuse.ifven.id
+```
+
+Lalu buat `/etc/nginx/sites-available/velvetmuse`:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name velvetmuse.ifven.id;
+    root /data/commerce-001/public;
+    index index.php;
+    charset utf-8;
+    client_max_body_size 12M;
+
+    ssl_certificate /etc/letsencrypt/live/velvetmuse.ifven.id/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/velvetmuse.ifven.id/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location /build/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    error_page 404 /index.php;
+
+    location ~ ^/index\.php(/|$) {
+        fastcgi_pass unix:/run/php/commerce001.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+        fastcgi_hide_header X-Powered-By;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}
+
+server {
+    listen 80;
+    server_name velvetmuse.ifven.id;
+    return 301 https://$host$request_uri;
+}
+```
+
+```bash
+sudo ln -s /etc/nginx/sites-available/velvetmuse /etc/nginx/sites-enabled/velvetmuse
+sudo nginx -t                 # harus "test is successful" tanpa peringatan conflicting server name
+sudo systemctl reload nginx
+curl -sI https://velvetmuse.ifven.id/robots.txt | head -1      # HTTP/1.1 200 OK
+```
+
+Bila `nginx -t` gagal, jangan reload. Sertifikat diperpanjang otomatis oleh timer certbot (`sudo certbot renew --dry-run` untuk mengecek).
+
+### 6. Supervisor: Horizon dan SSR
+
+Horizon memproses antrean (callback Xendit, resi JNE, email); SSR merender halaman toko di server supaya terbaca mesin pencari. Keduanya harus hidup terus, jadi dijalankan Supervisor. Buat `/etc/supervisor/conf.d/commerce001.conf`:
+
+```ini
+[program:commerce001-horizon]
+command=php /data/commerce-001/artisan horizon
+directory=/data/commerce-001
+user=deployer
+autostart=true
+autorestart=true
+stopwaitsecs=3600
+redirect_stderr=true
+stdout_logfile=/data/commerce-001/storage/logs/horizon.log
+
+[program:commerce001-ssr]
+command=php /data/commerce-001/artisan inertia:start-ssr
+directory=/data/commerce-001
+user=deployer
+autostart=true
+autorestart=true
+redirect_stderr=true
+stdout_logfile=/data/commerce-001/storage/logs/ssr.log
+```
+
+```bash
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl status            # keduanya RUNNING
+php artisan horizon:status           # running
+```
+
+Saat deploy, `horizon:terminate` dan `inertia:stop-ssr` menghentikan keduanya, lalu Supervisor menyalakannya lagi dengan kode baru.
+
+### 7. Cron untuk scheduler
+
+Sebagai user `deployer` (tanpa sudo):
+
+```bash
+(crontab -l 2>/dev/null; echo '* * * * * cd /data/commerce-001 && php artisan schedule:run >> /dev/null 2>&1') | crontab -
+crontab -l
+```
+
+Scheduler menjalankan antara lain `orders:expire-unpaid` (tiap menit), `payments:retry-callbacks` (5 menit), tracking JNE (2 jam), `orders:auto-complete` (01.00), dan pembersihan data lama.
+
+### 8. Deploy otomatis dari GitHub Actions
+
+Setiap push ke `main` yang lulus tes dideploy oleh job `deploy` di `.github/workflows/ci.yml`: masuk ke server lewat SSH, `artisan down`, `git reset --hard` ke commit itu, `composer install`, `npm ci && npm run build`, `migrate --force`, `optimize`, restart Horizon dan SSR, lalu `artisan up`. Pull request dan branch lain hanya menjalankan tes.
+
+Secrets di **Settings → Secrets and variables → Actions**:
+
+| Secret | Isi |
+| --- | --- |
+| `SERVER_HOST` | IP atau domain VPS |
+| `SERVER_USER` | `deployer` |
+| `SSH_PRIVATE_KEY` | private key yang public key-nya ada di `~deployer/.ssh/authorized_keys` |
+| `SSH_PORT` | port SSH (biasanya `22`) |
+| `SSH_FINGERPRINT` | hanya bagian `SHA256:...` dari host key ECDSA server |
+
+Fingerprint diambil di server dengan:
+
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub | cut -d ' ' -f2
+```
+
+Fingerprint dari jenis key lain (ed25519/rsa) membuat deploy gagal dengan `ssh: host key fingerprint mismatch`.
+
+Opsional: variable `PHP_FPM_SERVICE=php8.4-fpm` membuat deploy me-reload PHP-FPM (mengosongkan OPcache). Untuk itu `deployer` perlu izin sudo tanpa password khusus perintah ini (`sudo visudo -f /etc/sudoers.d/deployer`):
+
+```
+deployer ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.4-fpm
+```
+
+### 9. Setelah online
+
+- Xendit: di **Settings → Callbacks**, isi kolom **Invoices paid** dengan `https://velvetmuse.ifven.id/api/v1/webhooks/xendit/invoice` dan centang notifikasi invoice kedaluwarsa serta pembayaran setelah kedaluwarsa. Kolom lain dibiarkan kosong. *Callback verification token* di halaman yang sama disalin ke `XENDIT_CALLBACK_TOKEN`. Lalu tekan **Test and save** dan cek callback-nya masuk:
+
+  ```bash
+  php artisan tinker --execute "dump(DB::table('payment_webhook_logs')->orderByDesc('id')->limit(3)->get(['event_id','status','token_valid','result'])->toArray());"
+  ```
+
+  Callback uji Xendit harus tercatat dengan `token_valid = true` dan `result = unknown_invoice` (invoice contoh itu memang tidak ada di toko). `token_valid = false` berarti token di `.env` berbeda dengan dashboard. Untuk mode Live, URL dan token diisi lagi di dashboard mode Live, karena pengaturannya terpisah dari mode Test.
+- Google login: tambahkan `https://velvetmuse.ifven.id/auth/google/callback` di *Authorized redirect URIs*.
+- Cek cepat: halaman utama 200, `/.env` 403, dan HTML halaman utama sudah berisi konten (bukan hanya `<div id="app">`), tanda SSR jalan.
+- Log ada di `storage/logs/` (`laravel.log`, `horizon.log`, `ssr.log`) dan `/var/log/nginx/error.log`.
 
 ## Keamanan di production
 
