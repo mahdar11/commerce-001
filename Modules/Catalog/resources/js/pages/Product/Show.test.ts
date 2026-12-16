@@ -52,7 +52,7 @@ describe('product page', () => {
     });
 
     it('adds the chosen variant and shows the struck-through price', async () => {
-        const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 201, json: async () => ({ items: [] }) });
+        const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 201, json: async () => ({ items: [{ qty: 4 }] }) });
         vi.stubGlobal('fetch', fetchMock);
         render(Show, { props });
 
@@ -64,6 +64,7 @@ describe('product page', () => {
         await fireEvent.click(screen.getByRole('button', { name: 'Tambah ke keranjang' }));
 
         expect(await screen.findByText('Ditambahkan ke keranjang.')).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Keranjang, 4 barang' })).toBeTruthy();
         expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/cart/items');
         expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ variant_id: 102, qty: 1 });
     });

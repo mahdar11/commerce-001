@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Modules\Cart\Domain\Contracts\CurrentCart;
 use Modules\Catalog\Domain\Contracts\CategoryMenu;
 use Modules\Catalog\Domain\Contracts\MenuCategory;
 use Modules\Cms\Domain\Contracts\PageLink;
@@ -56,9 +57,10 @@ class HandleInertiaRequests extends Middleware
                     'name' => $customer->name,
                 ] : null,
             ],
-            // Menu kategori di header toko; panel admin tidak memakainya.
+            // Menu kategori dan tanda keranjang di header toko; panel admin tidak memakainya.
             'store' => fn () => $request->is('admin', 'admin/*') ? null : [
                 'categories' => array_map(fn (MenuCategory $category) => $category->toArray(), app(CategoryMenu::class)->tree()),
+                'cart_count' => app(CurrentCart::class)->pieces(),
                 // Footer dan tautan persetujuan di form daftar: hanya halaman yang sudah tayang.
                 'pages' => array_map(fn (PageLink $page) => $page->toArray(), app(PageLinks::class)->published()),
                 'social' => $this->storeLinks('social'),

@@ -1,12 +1,15 @@
 import '../css/app.css';
 
-import { createInertiaApp } from '@inertiajs/svelte';
+import { createInertiaApp, router } from '@inertiajs/svelte';
+import { syncCartCount } from './lib/cartCount.svelte';
 import { pageModulePath } from './lib/pages';
 import { startApp } from './lib/startApp';
 
 const pages = import.meta.glob<{ default: unknown }>(
     '../../Modules/*/resources/js/pages/**/*.svelte',
 );
+
+router.on('success', (event) => syncCartCount(event.detail.page.props));
 
 createInertiaApp({
     resolve: (name) => {

@@ -1,9 +1,14 @@
 <script lang="ts">
     import { Link, page, router } from '@inertiajs/svelte';
+    import Heart from '@lucide/svelte/icons/heart';
+    import Package from '@lucide/svelte/icons/package';
     import ShieldCheck from '@lucide/svelte/icons/shield-check';
+    import ShoppingBag from '@lucide/svelte/icons/shopping-bag';
     import Truck from '@lucide/svelte/icons/truck';
+    import UserRound from '@lucide/svelte/icons/user-round';
     import type { Snippet } from 'svelte';
     import { brandIcons } from '@/lib/brandIcons';
+    import { cartCount } from '@/lib/cartCount.svelte';
     import type { StoreExternalLink, StoreSharedProps } from '@/types/store';
 
     interface Props {
@@ -18,6 +23,8 @@
     let pages = $derived(shared.store?.pages ?? []);
     let social = $derived(shared.store?.social ?? []);
     let apps = $derived(shared.store?.apps ?? []);
+    let cartPieces = $derived(cartCount(shared.store?.cart_count ?? 0));
+    let cartLabel = $derived(cartPieces > 0 ? `Keranjang, ${cartPieces} barang` : 'Keranjang');
     let path = $derived($page.url.split('?')[0] ?? '');
     // Tahun di zona waktu toko agar hasil SSR dan browser sama.
     const year = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', year: 'numeric' }).format(new Date());
@@ -44,39 +51,41 @@
     Lewati ke konten
 </a>
 
+{#snippet menuIcon(href: string, label: string, Icon: typeof Heart, current: boolean, count = 0)}
+    <Link {href} aria-label={label} title={label} aria-current={current ? 'page' : undefined}
+        class="relative grid size-11 place-items-center rounded-full text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 aria-[current=page]:text-brand-800">
+        <Icon class="size-5.5" strokeWidth={current ? 2.25 : 1.75} aria-hidden="true" />
+        {#if count > 0}
+            <span class="absolute top-1 right-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-brand-800 px-1 text-[0.6875rem] leading-none font-semibold text-white tabular-nums ring-2 ring-white">
+                {count > 99 ? '99+' : count}
+            </span>
+        {/if}
+    </Link>
+{/snippet}
+
 <header class="border-b border-neutral-200 bg-white">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3">
         <Link href="/" class="shrink-0 rounded-md">
             <!-- Di layar sempit hanya ikon M supaya menu akun tetap muat di baris yang sama. -->
             <img src="/images/brand/velvet-muse.webp" alt="Velvet Muse" width="670" height="96" class="hidden h-8 w-auto sm:block" />
             <img src="/images/brand/velvet-muse-mark.webp" alt="Velvet Muse" width="147" height="96" class="h-8 w-auto sm:hidden" />
         </Link>
 
-        <form role="search" action="/search" method="get" onsubmit={search} class="order-last w-full sm:order-none sm:ml-4 sm:w-auto sm:flex-1 sm:max-w-md">
+        <form role="search" action="/search" method="get" onsubmit={search} class="order-last w-full sm:order-none sm:w-auto sm:max-w-xl sm:flex-1">
             <label for="cari-produk" class="sr-only">Cari produk</label>
             <input id="cari-produk" name="q" type="search" value={keyword} placeholder="Cari gamis, kemeja, sepatu…" autocomplete="off" enterkeyhint="search"
                 class="w-full rounded-md border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm placeholder:text-neutral-500 focus:bg-white" />
         </form>
 
-        <nav aria-label="Menu akun" class="ml-auto flex items-center gap-1 text-sm font-medium">
-            <Link href="/cart" aria-current={path === '/cart' ? 'page' : undefined}
-                class="rounded-md px-3 py-2 text-neutral-700 hover:bg-neutral-100 aria-[current=page]:text-neutral-900 aria-[current=page]:underline">
-                Keranjang
-            </Link>
+        <!-- Margin kanan negatif: yang sejajar dengan tepi konten adalah ikonnya, bukan area sentuhnya. -->
+        <nav aria-label="Menu akun" class="-mr-3 flex items-center">
+            {@render menuIcon('/cart', cartLabel, ShoppingBag, path === '/cart', cartPieces)}
             {#if customer}
-                <Link href="/account/wishlist" aria-current={path === '/account/wishlist' ? 'page' : undefined}
-                    class="rounded-md px-3 py-2 text-neutral-700 hover:bg-neutral-100 aria-[current=page]:text-neutral-900 aria-[current=page]:underline">
-                    Wishlist
-                </Link>
-                <Link href="/account/orders" aria-current={path.startsWith('/account/orders') ? 'page' : undefined}
-                    class="rounded-md px-3 py-2 text-neutral-700 hover:bg-neutral-100 aria-[current=page]:text-neutral-900 aria-[current=page]:underline">
-                    Pesanan
-                </Link>
-                <Link href="/account" class="rounded-md px-3 py-2 text-neutral-700 hover:bg-neutral-100">
-                    Akun <span class="sr-only">{customer.name}</span>
-                </Link>
+                {@render menuIcon('/account/wishlist', 'Wishlist', Heart, path === '/account/wishlist')}
+                {@render menuIcon('/account/orders', 'Pesanan', Package, path.startsWith('/account/orders'))}
+                {@render menuIcon('/account', `Akun ${customer.name}`, UserRound, path === '/account')}
             {:else}
-                <Link href="/login" class="rounded-md px-3 py-2 text-neutral-700 hover:bg-neutral-100">Masuk</Link>
+                {@render menuIcon('/login', 'Masuk', UserRound, path === '/login')}
             {/if}
         </nav>
     </div>
@@ -134,7 +143,7 @@
 
 <!-- Gradasi memakai biru pita logo; ring fokus putih agar terlihat di atas navy. -->
 <footer class="mt-16 bg-linear-to-br from-brand-800 via-brand-900 to-brand-950 text-blue-100/80 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-2 [&_a]:focus-visible:outline-white">
-    <div class="mx-auto grid max-w-6xl grid-cols-2 gap-x-8 gap-y-10 px-4 py-12 sm:grid-cols-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-[1.6fr]">
+    <div class="mx-auto grid max-w-6xl grid-cols-2 gap-x-8 gap-y-10 px-4 py-12 sm:grid-cols-[repeat(4,auto)] sm:justify-between lg:grid-flow-col lg:grid-cols-none">
         <div class="col-span-full grid content-start gap-3 lg:col-span-1">
             <Link href="/" class="justify-self-start rounded-md">
                 <img src="/images/brand/velvet-muse-light.webp" alt="Velvet Muse" width="670" height="96" loading="lazy" class="h-8 w-auto" />
