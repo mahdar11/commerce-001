@@ -20,9 +20,11 @@ interface State {
     url?: string;
     customer?: { name: string } | null;
     pages?: { slug: string; title: string }[];
+    social?: { id: string; url: string }[];
+    apps?: { id: string; url: string }[];
 }
 
-function show({ url = '/c/gamis?size=M', customer = null, pages = [] }: State = {}) {
+function show({ url = '/c/gamis?size=M', customer = null, pages = [], social = [], apps = [] }: State = {}) {
     page.set({
         url,
         props: {
@@ -30,6 +32,8 @@ function show({ url = '/c/gamis?size=M', customer = null, pages = [] }: State = 
             store: {
                 categories: [{ name: 'Wanita', slug: 'wanita', children: [{ name: 'Gamis', slug: 'gamis' }] }, { name: 'Pria', slug: 'pria', children: [] }],
                 pages,
+                social,
+                apps,
             },
         },
     });
@@ -98,6 +102,35 @@ describe('store footer', () => {
         const account = within(footer).getByRole('navigation', { name: 'Akun' });
         expect(within(account).getByRole('link', { name: 'Pesanan saya' }).getAttribute('href')).toBe('/account/orders');
         expect(within(account).queryByRole('link', { name: 'Masuk' })).toBeNull();
+    });
+
+    it('lists the social media accounts to follow', () => {
+        show({ url: '/', social: [{ id: 'instagram', url: 'https://www.instagram.com/contoh' }, { id: 'tiktok', url: 'https://www.tiktok.com/@contoh' }] });
+
+        const follow = within(screen.getByRole('contentinfo')).getByRole('navigation', { name: 'Ikuti kami' });
+        const instagram = within(follow).getByRole('link', { name: 'Instagram' });
+        expect(instagram.getAttribute('href')).toBe('https://www.instagram.com/contoh');
+        expect(instagram.getAttribute('rel')).toContain('noopener');
+        expect(within(follow).getAllByRole('link')).toHaveLength(2);
+    });
+
+    it('shows only the store logos as app download links, named for screen readers', () => {
+        show({ url: '/', apps: [{ id: 'google_play', url: 'https://play.google.com/x' }, { id: 'app_store', url: 'https://apps.apple.com/x' }] });
+
+        const apps = within(screen.getByRole('contentinfo')).getByRole('navigation', { name: 'Unduh aplikasi' });
+        const play = within(apps).getByRole('link', { name: 'Google Play' });
+        expect(play.getAttribute('href')).toBe('https://play.google.com/x');
+        expect(play.textContent?.trim()).toBe('');
+        expect(play.querySelector('svg')).toBeTruthy();
+        expect(within(apps).getByRole('link', { name: 'App Store' }).getAttribute('href')).toBe('https://apps.apple.com/x');
+    });
+
+    it('leaves out both groups while no address is configured', () => {
+        show({ url: '/' });
+        const footer = screen.getByRole('contentinfo');
+
+        expect(within(footer).queryByRole('navigation', { name: 'Ikuti kami' })).toBeNull();
+        expect(within(footer).queryByRole('navigation', { name: 'Unduh aplikasi' })).toBeNull();
     });
 
     it('states how payment and delivery are handled', () => {

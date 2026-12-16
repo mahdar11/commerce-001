@@ -3,7 +3,8 @@
     import ShieldCheck from '@lucide/svelte/icons/shield-check';
     import Truck from '@lucide/svelte/icons/truck';
     import type { Snippet } from 'svelte';
-    import type { StoreSharedProps } from '@/types/store';
+    import { brandIcons } from '@/lib/brandIcons';
+    import type { StoreExternalLink, StoreSharedProps } from '@/types/store';
 
     interface Props {
         children: Snippet;
@@ -15,6 +16,8 @@
     let customer = $derived(shared.auth?.customer ?? null);
     let categories = $derived(shared.store?.categories ?? []);
     let pages = $derived(shared.store?.pages ?? []);
+    let social = $derived(shared.store?.social ?? []);
+    let apps = $derived(shared.store?.apps ?? []);
     let path = $derived($page.url.split('?')[0] ?? '');
     // Tahun di zona waktu toko agar hasil SSR dan browser sama.
     const year = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', year: 'numeric' }).format(new Date());
@@ -101,12 +104,12 @@
 
 {#snippet column(id: string, title: string, links: { href: string; label: string }[])}
     <nav aria-labelledby={id} class="grid content-start gap-3">
-        <h2 {id} class="text-sm font-semibold text-neutral-900">{title}</h2>
+        <h2 {id} class="text-sm font-semibold text-white">{title}</h2>
         <ul class="grid gap-2 text-sm">
             {#each links as link (link.href)}
                 <li>
                     <Link href={link.href} aria-current={path === link.href ? 'page' : undefined}
-                        class="text-neutral-600 hover:text-neutral-900 hover:underline aria-[current=page]:font-medium aria-[current=page]:text-neutral-900">
+                        class="text-blue-100/80 hover:text-white hover:underline aria-[current=page]:font-medium aria-[current=page]:text-white">
                         {link.label}
                     </Link>
                 </li>
@@ -115,13 +118,28 @@
     </nav>
 {/snippet}
 
-<footer class="mt-16 border-t border-neutral-200 bg-linear-to-b from-white to-neutral-50">
-    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
-        <div class="grid content-start gap-3">
+{#snippet brandIcon(id: string, size: string)}
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class={size}><path d={brandIcons[id]?.path} /></svg>
+{/snippet}
+
+{#snippet external(link: StoreExternalLink, withName: boolean)}
+    <a href={link.url} target="_blank" rel="noopener noreferrer" aria-label={withName ? undefined : brandIcons[link.id]?.name}
+        class={withName
+            ? 'inline-flex items-center gap-2.5 text-blue-100/80 hover:text-white hover:underline'
+            : 'grid size-11 place-items-center rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20'}>
+        {@render brandIcon(link.id, withName ? 'size-4 shrink-0' : 'size-5')}
+        {#if withName}<span translate="no">{brandIcons[link.id]?.name}</span>{/if}
+    </a>
+{/snippet}
+
+<!-- Gradasi memakai biru pita logo; ring fokus putih agar terlihat di atas navy. -->
+<footer class="mt-16 bg-linear-to-br from-brand-800 via-brand-900 to-brand-950 text-blue-100/80 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-2 [&_a]:focus-visible:outline-white">
+    <div class="mx-auto grid max-w-6xl grid-cols-2 gap-x-8 gap-y-10 px-4 py-12 sm:grid-cols-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-[1.6fr]">
+        <div class="col-span-full grid content-start gap-3 lg:col-span-1">
             <Link href="/" class="justify-self-start rounded-md">
-                <img src="/images/brand/velvet-muse.webp" alt="Velvet Muse" width="670" height="96" loading="lazy" class="h-8 w-auto" />
+                <img src="/images/brand/velvet-muse-light.webp" alt="Velvet Muse" width="670" height="96" loading="lazy" class="h-8 w-auto" />
             </Link>
-            <p class="max-w-xs text-sm text-pretty text-neutral-600">
+            <p class="max-w-xs text-sm text-pretty">
                 Busana untuk sehari-hari, ibadah, dan bepergian. Pilih ukuran dan warna, bayar online, lacak paket dari akun Anda.
             </p>
         </div>
@@ -149,17 +167,42 @@
                 { href: '/register', label: 'Daftar' },
                 { href: '/cart', label: 'Keranjang' },
             ])}
+
+        {#if social.length > 0 || apps.length > 0}
+            <div class="grid content-start gap-6">
+                {#if social.length > 0}
+                    <nav aria-labelledby="footer-sosial" class="grid content-start gap-3">
+                        <h2 id="footer-sosial" class="text-sm font-semibold text-white">Ikuti kami</h2>
+                        <ul class="grid gap-2 text-sm">
+                            {#each social as link (link.id)}
+                                <li>{@render external(link, true)}</li>
+                            {/each}
+                        </ul>
+                    </nav>
+                {/if}
+                {#if apps.length > 0}
+                    <nav aria-labelledby="footer-aplikasi" class="grid content-start gap-3">
+                        <h2 id="footer-aplikasi" class="text-sm font-semibold text-white">Unduh aplikasi</h2>
+                        <ul class="flex gap-2">
+                            {#each apps as link (link.id)}
+                                <li>{@render external(link, false)}</li>
+                            {/each}
+                        </ul>
+                    </nav>
+                {/if}
+            </div>
+        {/if}
     </div>
 
-    <div class="border-t border-neutral-200">
-        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-5 text-xs text-neutral-600">
+    <div class="border-t border-white/15">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-5 text-xs">
             <ul class="flex flex-wrap gap-x-5 gap-y-2">
                 <li class="flex items-center gap-1.5">
-                    <ShieldCheck class="size-4 text-emerald-600" strokeWidth={1.75} />
+                    <ShieldCheck class="size-4 text-emerald-300" strokeWidth={1.75} />
                     <span>Pembayaran aman via <span translate="no">Xendit</span></span>
                 </li>
                 <li class="flex items-center gap-1.5">
-                    <Truck class="size-4 text-sky-600" strokeWidth={1.75} />
+                    <Truck class="size-4 text-sky-300" strokeWidth={1.75} />
                     <span>Dikirim <span translate="no">JNE</span>, resi otomatis</span>
                 </li>
             </ul>

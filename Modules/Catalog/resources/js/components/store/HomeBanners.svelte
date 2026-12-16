@@ -34,12 +34,12 @@
         class="aspect-[5/2] w-full rounded-2xl bg-neutral-100 object-cover" />
 {/snippet}
 
-<!-- Digeser oleh pembeli atau lewat titik penanda, tidak berjalan sendiri; tepi banner berikutnya terlihat sebagai petunjuk. -->
+<!-- Digeser oleh pembeli atau lewat titik penanda, tidak berjalan sendiri; tiap banner selebar area konten. -->
 <section aria-label="Promo" class="grid gap-3">
     <ul bind:this={list} onscroll={() => (active = nearest())}
         class="relative flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {#each banners as banner, index (banner.image_url)}
-            <li class="shrink-0 snap-start {banners.length > 1 ? 'basis-[94%]' : 'basis-full'}">
+            <li class="shrink-0 basis-full snap-start">
                 {#if banner.link_url}
                     <Link href={banner.link_url} class="block rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900">
                         {@render picture(banner, index === 0)}

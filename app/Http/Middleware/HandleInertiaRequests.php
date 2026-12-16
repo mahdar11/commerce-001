@@ -61,10 +61,30 @@ class HandleInertiaRequests extends Middleware
                 'categories' => array_map(fn (MenuCategory $category) => $category->toArray(), app(CategoryMenu::class)->tree()),
                 // Footer dan tautan persetujuan di form daftar: hanya halaman yang sudah tayang.
                 'pages' => array_map(fn (PageLink $page) => $page->toArray(), app(PageLinks::class)->published()),
+                'social' => $this->storeLinks('social'),
+                'apps' => $this->storeLinks('apps'),
             ],
             'flash' => fn () => [
                 'success' => $request->session()->get('flash.success'),
             ],
         ];
+    }
+
+    /**
+     * Tautan footer dari config/store.php. Alamat kosong atau tanpa https:// tidak ditampilkan.
+     *
+     * @return list<array{id: string, url: string}>
+     */
+    private function storeLinks(string $group): array
+    {
+        $links = [];
+
+        foreach (config()->array("store.{$group}") as $id => $url) {
+            if (is_string($url) && str_starts_with($url, 'https://')) {
+                $links[] = ['id' => (string) $id, 'url' => $url];
+            }
+        }
+
+        return $links;
     }
 }
