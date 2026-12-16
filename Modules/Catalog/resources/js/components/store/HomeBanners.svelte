@@ -59,7 +59,7 @@
                     aria-current={active === index ? 'true' : undefined}
                     class="group grid size-6 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-primary">
                     <span class="h-1.5 rounded-full transition-[width,background-color] duration-150 ease-state motion-reduce:transition-none
-                        {active === index ? 'w-6 bg-accent' : 'w-1.5 bg-outline-variant group-hover:bg-outline'}"></span>
+                        {active === index ? 'w-6 bg-primary-container' : 'w-1.5 bg-outline-variant group-hover:bg-outline'}"></span>
                 </button>
             {/each}
         </div>

@@ -1,8 +1,6 @@
 @import 'tailwindcss';
 /* Font toko disimpan di server sendiri; CSP hanya mengizinkan 'self'. */
-@import '@fontsource-variable/libre-bodoni/wght.css';
-@import '@fontsource-variable/source-code-pro/wght.css';
-@import '@fontsource/alata/400.css';
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
 
 /* Kelas Tailwind dari komponen tiap modul ikut terpindai. */
 @source '../../Modules';
@@ -18,42 +16,38 @@
     --color-primary-container: #133465;
     --color-on-primary-container: #d7e2ff;
     --color-secondary: #545e74;
-    --color-tertiary: #6c3a0f;
-    --color-tertiary-container: #ffdcc5;
-    --color-on-tertiary-container: #301400;
-    /* Perunggu hanya untuk hiasan dan penanda: kontras teksnya di atas putih cuma 3,2:1. Teks memakai tertiary. */
+    /* Latar turunan navy: bagian halaman, lalu kotak ikon dan label. */
+    --color-primary-soft: #e6eefc;
+    --color-primary-tint: #d7e2ff;
+    /* Perunggu hanya untuk garis penanda: kontras teksnya di atas putih cuma 3,2:1. */
     --color-accent: #c38251;
-    --color-accent-soft: #ffede3;
     --color-success: #1e6b52;
     --color-success-soft: #e6f4ef;
-    --color-surface: #faf9fe;
+    --color-surface: #f5f8fe;
     --color-surface-lowest: #ffffff;
-    --color-surface-low: #f4f3f8;
-    --color-surface-container: #eeedf2;
+    --color-surface-low: #edf2fc;
+    --color-surface-container: #e4eaf5;
     --color-on-surface: #1a1b1f;
     --color-on-surface-variant: #43474f;
     --color-outline: #747780;
     --color-outline-variant: #c4c6d0;
 
-    --font-display: 'Libre Bodoni Variable', Georgia, 'Times New Roman', serif;
-    --font-body: 'Alata', ui-sans-serif, system-ui, sans-serif;
-    /* Harga, kode promo, dan resi. */
-    --font-figure: 'Source Code Pro Variable', ui-monospace, monospace;
+    --font-body: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
 
-    --text-display: 3rem;
-    --text-display--line-height: 3.375rem;
+    --text-display: 2.75rem;
+    --text-display--line-height: 3.125rem;
     --text-display--letter-spacing: -0.75px;
-    --text-display--font-weight: 700;
+    --text-display--font-weight: 600;
     --text-display-mobile: 2rem;
     --text-display-mobile--line-height: 2.375rem;
     --text-display-mobile--letter-spacing: -0.4px;
-    --text-display-mobile--font-weight: 700;
-    --text-headline: 2.125rem;
-    --text-headline--line-height: 2.5rem;
-    --text-headline--letter-spacing: -0.3px;
+    --text-display-mobile--font-weight: 600;
+    --text-headline: 1.875rem;
+    --text-headline--line-height: 2.25rem;
+    --text-headline--letter-spacing: -0.4px;
     --text-headline--font-weight: 600;
-    --text-headline-mobile: 1.5rem;
-    --text-headline-mobile--line-height: 1.875rem;
+    --text-headline-mobile: 1.375rem;
+    --text-headline-mobile--line-height: 1.75rem;
     --text-headline-mobile--letter-spacing: -0.2px;
     --text-headline-mobile--font-weight: 600;
 
@@ -71,7 +65,8 @@
 @layer components {
     .store {
         @apply bg-surface font-body text-on-surface;
-        letter-spacing: 0.15px;
+        /* Spasi bawaan Plus Jakarta Sans rapat di ukuran kecil. */
+        word-spacing: 0.06em;
     }
 }
 

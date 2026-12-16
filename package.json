@@ -28,9 +28,7 @@
         "vitest": "^4.1.12"
     },
     "dependencies": {
-        "@fontsource-variable/libre-bodoni": "^5.3.1",
-        "@fontsource-variable/source-code-pro": "^5.3.2",
-        "@fontsource/alata": "^5.3.1",
+        "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
         "@inertiajs/svelte": "^2.3.29",
         "@lucide/svelte": "^1.90.0",
         "svelte": "^5.60.2",

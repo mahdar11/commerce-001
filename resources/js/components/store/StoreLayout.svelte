@@ -58,7 +58,7 @@
         class="relative grid size-11 place-items-center rounded-full text-on-surface-variant hover:bg-surface-low hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:scale-[0.98] aria-[current=page]:text-primary">
         <Icon class="size-5.5" strokeWidth={current ? 2.25 : 1.75} aria-hidden="true" />
         {#if count > 0}
-            <span class="absolute top-1 right-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-primary px-1 text-[0.6875rem] leading-none tracking-normal text-on-primary tabular-nums ring-2 ring-white">
+            <span class="absolute top-1 right-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-primary px-1 text-[0.6875rem] leading-none font-semibold text-on-primary tabular-nums ring-2 ring-white">
                 {count > 99 ? '99+' : count}
             </span>
         {/if}
@@ -116,7 +116,7 @@
 
 {#snippet column(id: string, title: string, links: { href: string; label: string }[])}
     <nav aria-labelledby={id} class="grid content-start gap-3">
-        <h2 {id} class="text-base text-white">{title}</h2>
+        <h2 {id} class="text-base font-semibold text-white">{title}</h2>
         <ul class="grid gap-2 text-sm">
             {#each links as link (link.href)}
                 <li>
@@ -185,7 +185,7 @@
             <div class="grid content-start {social.length > 0 && apps.length > 0 ? 'col-span-2 grid-cols-subgrid' : ''}">
                 {#if social.length > 0}
                     <nav aria-labelledby="footer-sosial" class="grid content-start gap-3">
-                        <h2 id="footer-sosial" class="text-base text-white">Ikuti kami</h2>
+                        <h2 id="footer-sosial" class="text-base font-semibold text-white">Ikuti kami</h2>
                         <ul class="grid gap-2 text-sm">
                             {#each social as link (link.id)}
                                 <li>{@render external(link, true)}</li>
@@ -195,7 +195,7 @@
                 {/if}
                 {#if apps.length > 0}
                     <nav aria-labelledby="footer-aplikasi" class="grid content-start gap-3">
-                        <h2 id="footer-aplikasi" class="text-base text-white">Unduh aplikasi</h2>
+                        <h2 id="footer-aplikasi" class="text-base font-semibold text-white">Unduh aplikasi</h2>
                         <ul class="flex gap-2">
                             {#each apps as link (link.id)}
                                 <li>{@render external(link, false)}</li>

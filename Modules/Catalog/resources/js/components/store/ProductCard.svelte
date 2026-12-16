@@ -19,12 +19,12 @@
         {/if}
         <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1 text-xs">
             {#if !product.in_stock}
-                <span class="rounded-full bg-on-surface/85 px-2.5 py-1 text-white">Stok habis</span>
+                <span class="rounded-full bg-on-surface/85 px-2.5 py-1 font-medium text-white">Stok habis</span>
             {:else if onSale && product.compare_at_price}
-                <span class="rounded-full bg-tertiary-container px-2.5 py-1 text-on-tertiary-container">-{discountPercent(product.price, product.compare_at_price)}%</span>
+                <span class="rounded-full bg-primary-tint px-2.5 py-1 font-semibold text-primary">-{discountPercent(product.price, product.compare_at_price)}%</span>
             {/if}
             {#each product.badges ?? [] as badge (badge)}
-                <span class="rounded-full bg-white/95 px-2.5 py-1 text-tertiary">{badge}</span>
+                <span class="rounded-full bg-white/95 px-2.5 py-1 font-medium text-primary">{badge}</span>
             {/each}
         </div>
     </div>
@@ -37,7 +37,7 @@
             </Link>
         </h3>
 
-        <p class="flex flex-wrap items-baseline gap-x-2 font-figure text-[0.8125rem] tracking-normal">
+        <p class="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
             <span class="font-semibold text-primary">{product.price_varies ? 'Mulai ' : ''}{formatRupiah(product.price)}</span>
             {#if onSale && product.compare_at_price}
                 <span class="text-on-surface-variant line-through"><span class="sr-only">Harga sebelumnya</span> {formatRupiah(product.compare_at_price)}</span>

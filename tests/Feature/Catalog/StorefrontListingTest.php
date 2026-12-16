@@ -104,11 +104,36 @@ describe('home page', function () {
         $response = $this->get('/')->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Catalog/Home')
-                ->where('categories', [['name' => 'Pria', 'slug' => 'pria'], ['name' => 'Wanita', 'slug' => 'wanita']])
+                ->where('categories', [
+                    ['name' => 'Pria', 'slug' => 'pria', 'image_url' => null],
+                    ['name' => 'Wanita', 'slug' => 'wanita', 'image_url' => null],
+                ])
                 ->where('price_group', 'retail'));
 
         expect(shelfSlugs($response, 'new_arrivals'))->toBe(['gamis-baru', 'kemeja-lama'])
             ->and(shelfSlugs($response, 'best_sellers'))->toBe(['kemeja-lama']);
+    });
+
+    it('illustrates each category with the first photo of its newest product on sale, subcategories included', function () {
+        $women = Category::factory()->create(['name' => 'Wanita', 'slug' => 'wanita', 'sort_order' => 1]);
+        $gamis = Category::factory()->create(['name' => 'Gamis', 'slug' => 'gamis', 'parent_id' => $women->id]);
+        $hidden = Category::factory()->create(['name' => 'Lama', 'slug' => 'lama', 'parent_id' => $women->id, 'is_active' => false]);
+        Category::factory()->create(['name' => 'Pria', 'slug' => 'pria', 'sort_order' => 2]);
+
+        $photo = fn (Product $product, string $path, int $order = 1) => ProductImage::factory()->for($product)->create(['path' => $path, 'sort_order' => $order]);
+        $photo(shelfProduct('Blus Lama', $women, attributes: ['published_at' => now()->subDays(9)]), 'products/blus.webp');
+        $newest = shelfProduct('Gamis Baru', $gamis, attributes: ['published_at' => now()->subDays(3)]);
+        $photo($newest, 'products/gamis-belakang.webp', 2);
+        $photo($newest, 'products/gamis-depan.webp', 1);
+        // Lebih baru, tetapi tidak boleh dipakai: tanpa foto, draft, tanpa varian aktif, atau subkategori nonaktif.
+        shelfProduct('Tanpa Foto', $women);
+        $photo(shelfProduct('Draft Rahasia', $women, attributes: ['status' => 'draft']), 'products/draft.webp');
+        $photo(shelfProduct('Varian Mati', $women, [['HTM', 'M', 150_000, 5, ['status' => 'inactive']]]), 'products/mati.webp');
+        $photo(shelfProduct('Koleksi Lama', $hidden), 'products/tersembunyi.webp');
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->where('categories.0.image_url', fn (string $url) => str_ends_with($url, '/products/gamis-depan.webp'))
+            ->where('categories.1.image_url', null));
     });
 
     it('no longer sends shoppers to the admin login', function () {
