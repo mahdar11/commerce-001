@@ -25,6 +25,7 @@ use Modules\Catalog\Domain\Exceptions\InvalidStatusTransition;
 use Modules\Catalog\Domain\Exceptions\InvalidVariantSelection;
 use Modules\Catalog\Domain\Exceptions\ProductCannotBeActivated;
 use Modules\Catalog\Domain\Exceptions\SizeChartInUse;
+use Modules\Catalog\Domain\Exceptions\VariantCannotBeRemoved;
 use Modules\Catalog\Infrastructure\Services\CachedCategoryMenu;
 use Modules\Catalog\Infrastructure\Services\EloquentCategoryDirectory;
 use Modules\Catalog\Infrastructure\Services\EloquentVariantDirectory;
@@ -79,6 +80,10 @@ final class CatalogServiceProvider extends ServiceProvider
 
             $handler->renderable(function (InvalidVariantSelection $e, Request $request) {
                 throw ValidationException::withMessages(['variants' => $e->getMessage()]);
+            });
+
+            $handler->renderable(function (VariantCannotBeRemoved $e, Request $request) {
+                throw ValidationException::withMessages(['variant' => $e->getMessage()]);
             });
 
             $handler->renderable(function (InvalidCategoryChange $e, Request $request) {

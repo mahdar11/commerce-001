@@ -11,6 +11,7 @@ use Modules\Catalog\Http\Requests\Admin\UpdateVariantRequest;
 use Modules\Catalog\Infrastructure\Models\Product;
 use Modules\Catalog\Infrastructure\Models\ProductVariant;
 use Modules\Catalog\Infrastructure\Services\VariantGenerator;
+use Modules\Catalog\Infrastructure\Services\VariantRemover;
 
 final class VariantController
 {
@@ -39,5 +40,14 @@ final class VariantController
 
         return to_route('admin.catalog.products.edit', $variant->product_id)
             ->with('flash.success', "Varian {$variant->sku} disimpan.");
+    }
+
+    /** Hanya untuk produk draf yang variannya salah dibuat; aturannya di VariantRemover. */
+    public function destroy(ProductVariant $variant, VariantRemover $remover): RedirectResponse
+    {
+        $remover->remove($variant->id);
+
+        return to_route('admin.catalog.products.edit', $variant->product_id)
+            ->with('flash.success', "Varian {$variant->sku} dihapus.");
     }
 }

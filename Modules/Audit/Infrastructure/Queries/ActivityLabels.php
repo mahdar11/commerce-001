@@ -48,6 +48,7 @@ final class ActivityLabels
         'admin.catalog.products.activate' => 'Aktifkan produk',
         'admin.catalog.products.variants.store' => 'Tambah varian',
         'admin.catalog.variants.update' => 'Ubah varian',
+        'admin.catalog.variants.destroy' => 'Hapus varian',
         'admin.catalog.products.group-prices.update' => 'Ubah harga reseller',
         'admin.catalog.products.images.store' => 'Unggah foto produk',
         'admin.catalog.products.images.reorder' => 'Urutkan foto produk',

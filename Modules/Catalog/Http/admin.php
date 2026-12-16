@@ -29,6 +29,7 @@ Route::middleware(['web', 'auth:admin', 'admin.2fa', 'admin.permission:catalog.m
         Route::post('products/{product}/activate', ActivateProductController::class)->name('products.activate');
         Route::post('products/{product}/variants', [VariantController::class, 'store'])->name('products.variants.store');
         Route::patch('variants/{variant}', [VariantController::class, 'update'])->name('variants.update');
+        Route::delete('variants/{variant}', [VariantController::class, 'destroy'])->name('variants.destroy');
         Route::post('products/{product}/images', [ProductImageController::class, 'store'])->name('products.images.store');
         Route::put('products/{product}/images/order', [ProductImageController::class, 'reorder'])->name('products.images.reorder');
         Route::patch('images/{image}', [ProductImageController::class, 'update'])->name('images.update');

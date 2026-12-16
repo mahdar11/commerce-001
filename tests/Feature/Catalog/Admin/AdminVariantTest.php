@@ -7,11 +7,13 @@ use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Infrastructure\Models\Attribute;
 use Modules\Catalog\Infrastructure\Models\AttributeValue;
 use Modules\Catalog\Infrastructure\Models\Product;
+use Modules\Catalog\Infrastructure\Models\ProductImage;
 use Modules\Catalog\Infrastructure\Models\ProductVariant;
 use Modules\Identity\Database\Seeders\AdminRbacSeeder;
 use Modules\Identity\Domain\Enums\AdminPermission;
 use Modules\Identity\Domain\Enums\AdminRole;
 use Modules\Identity\Infrastructure\Models\AdminUser;
+use Modules\Inventory\Infrastructure\Models\InventoryStock;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -160,6 +162,78 @@ describe('edit a variant', function () {
     it('lets the database refuse a compare-at price that is not higher than the price', function () {
         expect(fn () => DB::table('product_variants')->where('id', $this->variant->id)->update(['compare_at_price' => 150000]))
             ->toThrow(QueryException::class, 'product_variants_compare_at_check');
+    });
+});
+
+describe('delete a variant of a draft product', function () {
+    beforeEach(function () {
+        $this->variant = ProductVariant::factory()->for($this->product)->create(['sku' => 'GMS-0001-HTM-S']);
+        InventoryStock::query()->insert(['variant_id' => $this->variant->id, 'on_hand' => 0, 'reserved' => 0]);
+    });
+
+    it('soft-deletes the variant and drops its empty stock row', function () {
+        $this->actingAs(catalogAdmin(), 'admin')
+            ->delete("/admin/variants/{$this->variant->id}")
+            ->assertRedirect("/admin/products/{$this->product->id}/edit")
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('flash.success', 'Varian GMS-0001-HTM-S dihapus.');
+
+        expect(ProductVariant::find($this->variant->id))->toBeNull()
+            ->and(ProductVariant::withTrashed()->find($this->variant->id)?->trashed())->toBeTrue()
+            ->and(InventoryStock::find($this->variant->id))->toBeNull();
+    });
+
+    it('no longer lists the deleted variant on the edit page', function () {
+        $keep = ProductVariant::factory()->for($this->product)->create(['sku' => 'GMS-0001-HTM-M']);
+
+        $this->actingAs(catalogAdmin(), 'admin')->delete("/admin/variants/{$this->variant->id}");
+
+        $this->actingAs(catalogAdmin(), 'admin')
+            ->get("/admin/products/{$this->product->id}/edit")
+            ->assertInertia(fn ($page) => $page
+                ->has('variants', 1)
+                ->where('variants.0.id', $keep->id)
+                ->where('product.status', 'draft'));
+    });
+
+    it('refuses once the product is no longer a draft', function () {
+        $this->product->update(['status' => 'active']);
+
+        $this->actingAs(catalogAdmin(), 'admin')
+            ->delete("/admin/variants/{$this->variant->id}")
+            ->assertSessionHasErrors(['variant' => 'Varian hanya bisa dihapus selama produk masih draf. Nonaktifkan varian ini bila tidak dijual lagi.']);
+
+        expect(ProductVariant::find($this->variant->id))->not->toBeNull()
+            ->and(InventoryStock::find($this->variant->id))->not->toBeNull();
+    });
+
+    it('refuses while the variant still has stock', function () {
+        InventoryStock::query()->whereKey($this->variant->id)->update(['on_hand' => 2]);
+
+        $this->actingAs(catalogAdmin(), 'admin')
+            ->delete("/admin/variants/{$this->variant->id}")
+            ->assertSessionHasErrors(['variant' => 'Varian GMS-0001-HTM-S masih punya stok 2. Kosongkan lewat stock opname sebelum menghapusnya.']);
+
+        expect(ProductVariant::find($this->variant->id))->not->toBeNull()
+            ->and(InventoryStock::find($this->variant->id)?->on_hand)->toBe(2);
+    });
+
+    it('moves photos of the deleted variant to all variants', function () {
+        $image = ProductImage::factory()->for($this->product)->create(['variant_id' => $this->variant->id]);
+
+        $this->actingAs(catalogAdmin(), 'admin')->delete("/admin/variants/{$this->variant->id}");
+
+        expect($image->refresh()->variant_id)->toBeNull();
+    });
+
+    it('is closed to order admins', function () {
+        $admin = AdminUser::factory()->withRole(AdminRole::OrderAdmin)->withTwoFactorConfirmed()->create();
+
+        $this->actingAs($admin, 'admin')
+            ->delete("/admin/variants/{$this->variant->id}")
+            ->assertForbidden();
+
+        expect(ProductVariant::find($this->variant->id))->not->toBeNull();
     });
 });
 

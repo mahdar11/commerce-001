@@ -10,6 +10,7 @@ use Modules\Catalog\Infrastructure\Models\AttributeValue;
 use Modules\Catalog\Infrastructure\Models\Product;
 use Modules\Catalog\Infrastructure\Models\ProductVariant;
 use Modules\Catalog\Infrastructure\Services\VariantGenerator;
+use Modules\Catalog\Infrastructure\Services\VariantRemover;
 use Modules\Inventory\Infrastructure\Models\InventoryStock;
 use Modules\SharedKernel\Domain\ValueObjects\Money;
 
@@ -52,6 +53,23 @@ it('generates one sku per size × color combination with stock rows (FR-05)', fu
     $stocks = InventoryStock::whereIn('variant_id', $ids)->get();
     expect($stocks)->toHaveCount(6)
         ->and($stocks->every(fn (InventoryStock $s) => $s->on_hand === 0 && $s->reserved === 0))->toBeTrue();
+});
+
+it('brings a deleted combination back when it is generated again', function () {
+    $product = Product::factory()->create(['code' => 'MKN-0012', 'status' => 'draft']);
+    [$id] = $this->generator->generate($product->id, [$this->size['S'], $this->color['HTM']], Money::of(150_000), 800);
+    ProductVariant::findOrFail($id)->update(['status' => 'inactive']);
+    app(VariantRemover::class)->remove($id);
+
+    $ids = $this->generator->generate($product->id, [$this->size['S'], $this->color['HTM']], Money::of(175_000), 900);
+
+    $variant = ProductVariant::findOrFail($id);
+    expect($ids)->toBe([$id])
+        ->and(ProductVariant::withTrashed()->where('product_id', $product->id)->count())->toBe(1)
+        ->and($variant->price)->toBe(175_000)
+        ->and($variant->weight_g)->toBe(900)
+        ->and($variant->status)->toBe('active')
+        ->and(InventoryStock::find($id)?->on_hand)->toBe(0);
 });
 
 it('only creates the new combinations when run again with an extra size', function () {
