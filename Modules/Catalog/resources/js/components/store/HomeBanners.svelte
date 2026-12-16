@@ -31,7 +31,7 @@
 {#snippet picture(banner: StoreBanner, first: boolean)}
     <img src={banner.image_url} alt={banner.title} width="1600" height="640" decoding="async"
         loading={first ? 'eager' : 'lazy'} fetchpriority={first ? 'high' : 'auto'}
-        class="aspect-[5/2] w-full rounded-2xl bg-neutral-100 object-cover" />
+        class="aspect-[5/2] w-full rounded-card bg-surface-container object-cover" />
 {/snippet}
 
 <!-- Digeser oleh pembeli atau lewat titik penanda, tidak berjalan sendiri; tiap banner selebar area konten. -->
@@ -41,7 +41,7 @@
         {#each banners as banner, index (banner.image_url)}
             <li class="shrink-0 basis-full snap-start">
                 {#if banner.link_url}
-                    <Link href={banner.link_url} class="block rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900">
+                    <Link href={banner.link_url} class="block rounded-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
                         {@render picture(banner, index === 0)}
                     </Link>
                 {:else}
@@ -57,9 +57,9 @@
                 <!-- Area sentuh 24px, titiknya kecil; yang tampil memanjang jadi garis. -->
                 <button type="button" onclick={() => go(index)} aria-label={`Banner ${index + 1} dari ${banners.length}`}
                     aria-current={active === index ? 'true' : undefined}
-                    class="group grid size-6 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-neutral-900">
-                    <span class="h-1.5 rounded-full transition-[width,background-color] duration-200 ease-(--ease-snappy) motion-reduce:transition-none
-                        {active === index ? 'w-5 bg-neutral-900' : 'w-1.5 bg-neutral-300 group-hover:bg-neutral-500'}"></span>
+                    class="group grid size-6 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="h-1.5 rounded-full transition-[width,background-color] duration-150 ease-state motion-reduce:transition-none
+                        {active === index ? 'w-6 bg-accent' : 'w-1.5 bg-outline-variant group-hover:bg-outline'}"></span>
                 </button>
             {/each}
         </div>
