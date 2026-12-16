@@ -169,7 +169,8 @@
             ])}
 
         {#if social.length > 0 || apps.length > 0}
-            <div class="grid content-start gap-6">
+            <!-- Dua kolom dalam satu blok agar "Unduh aplikasi" selalu di samping "Ikuti kami", juga di HP. -->
+            <div class="grid content-start {social.length > 0 && apps.length > 0 ? 'col-span-2 grid-cols-subgrid' : ''}">
                 {#if social.length > 0}
                     <nav aria-labelledby="footer-sosial" class="grid content-start gap-3">
                         <h2 id="footer-sosial" class="text-sm font-semibold text-white">Ikuti kami</h2>
