@@ -5,6 +5,7 @@ use Modules\Catalog\Http\Controllers\Admin\ActivateProductController;
 use Modules\Catalog\Http\Controllers\Admin\AttributeController;
 use Modules\Catalog\Http\Controllers\Admin\BrandController;
 use Modules\Catalog\Http\Controllers\Admin\CategoryController;
+use Modules\Catalog\Http\Controllers\Admin\DeactivateProductController;
 use Modules\Catalog\Http\Controllers\Admin\GroupPriceController;
 use Modules\Catalog\Http\Controllers\Admin\ProductController;
 use Modules\Catalog\Http\Controllers\Admin\ProductImageController;
@@ -27,6 +28,7 @@ Route::middleware(['web', 'auth:admin', 'admin.2fa', 'admin.permission:catalog.m
         Route::resource('tags', TagController::class)->except(['show']);
         Route::resource('size-charts', SizeChartController::class)->except(['show'])->parameters(['size-charts' => 'sizeChart']);
         Route::post('products/{product}/activate', ActivateProductController::class)->name('products.activate');
+        Route::post('products/{product}/deactivate', DeactivateProductController::class)->name('products.deactivate');
         Route::post('products/{product}/variants', [VariantController::class, 'store'])->name('products.variants.store');
         Route::patch('variants/{variant}', [VariantController::class, 'update'])->name('variants.update');
         Route::delete('variants/{variant}', [VariantController::class, 'destroy'])->name('variants.destroy');

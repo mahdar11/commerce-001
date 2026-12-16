@@ -88,8 +88,25 @@ it('does not count inactive or deleted variants as active', function () {
         ->toThrow(fn (ProductCannotBeActivated $e) => expect($e->missing)->toBe([ActivationRequirement::ActiveVariant]));
 });
 
-it('only activates draft products', function (string $status) {
-    $product = makeReady(draftProduct(['category_id' => Category::factory()->create()->id, 'status' => $status]));
+it('does not activate a product that is already active', function () {
+    $product = makeReady(draftProduct(['category_id' => Category::factory()->create()->id, 'status' => 'active']));
 
     $this->activator->activate($product->id);
-})->throws(InvalidStatusTransition::class)->with(['active', 'archived']);
+})->throws(InvalidStatusTransition::class);
+
+it('activates a deactivated product again and keeps its first publish date', function () {
+    $published = Carbon::parse('2026-12-01 09:00:00');
+    $product = makeReady(draftProduct(['category_id' => Category::factory()->create()->id, 'status' => 'archived', 'published_at' => $published]));
+
+    $this->activator->activate($product->id);
+
+    expect($product->refresh()->status)->toBe('active')
+        ->and($product->published_at?->equalTo($published))->toBeTrue();
+});
+
+it('checks the same requirements when a deactivated product is activated again', function () {
+    $product = draftProduct(['category_id' => Category::factory()->create()->id, 'status' => 'archived']);
+
+    expect(fn () => $this->activator->activate($product->id))->toThrow(ProductCannotBeActivated::class);
+    expect($product->refresh()->status)->toBe('archived');
+});

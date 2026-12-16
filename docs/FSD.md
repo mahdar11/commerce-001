@@ -42,7 +42,8 @@ Satu **produk** punya banyak **varian (SKU)**; setiap kombinasi ukuran × warna 
 
 **Aturan produk**
 
-- Status produk: `draft` → `active` → `archived`. Hanya `active` yang tampil di storefront.
+- Status produk: `draft` → `active` ⇄ `archived`. Hanya `active` yang tampil di storefront. `archived` ditampilkan sebagai **Nonaktif**: admin menonaktifkan produk aktif untuk menghentikan penjualan, dan bisa mengaktifkannya lagi (keputusan 2026-12-16, menggantikan arsip permanen). Mengaktifkan lagi memeriksa syarat yang sama dengan aktivasi pertama dan tidak mengubah tanggal terbit pertama. Produk tidak pernah kembali ke draf.
+- Varian hanya bisa dihapus (soft delete) selama produk masih draf dan stoknya kosong. Setelah produk aktif, varian cukup dinonaktifkan. Generate ulang kombinasi yang dihapus memulihkan varian itu.
 - Produk aktif wajib punya ≥ 1 varian aktif, ≥ 1 foto, kategori, berat > 0, dan size chart (kecuali kategori Tas).
 - Slug unik, dibuat dari nama; perubahan slug menyimpan redirect 301 dari slug lama.
 - Generator varian: admin memilih nilai atribut (mis. Ukuran: S, M, L; Warna: Hitam, Navy) → sistem membuat 6 SKU sekaligus, admin isi harga/stok per baris.

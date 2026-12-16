@@ -62,7 +62,7 @@ final class UpdateVariantRequest extends FormRequest
                 ->exists();
 
             if ($productIsActive && ! $otherActive) {
-                $validator->errors()->add('status', 'Produk aktif harus punya minimal satu varian aktif. Arsipkan produknya bila ingin berhenti menjual.');
+                $validator->errors()->add('status', 'Produk aktif harus punya minimal satu varian aktif. Nonaktifkan produknya bila ingin berhenti menjual.');
             }
         }];
     }

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Modules\Catalog\Domain\Enums;
 
 /**
- * Status produk (FSD bagian 2): draft → active → archived. Hanya `active` yang tampil di storefront.
+ * Status produk (FSD bagian 2): draft → active ⇄ archived. Hanya `active` yang tampil di storefront.
+ * `archived` ditampilkan sebagai "Nonaktif": produk disembunyikan dari toko dan bisa diaktifkan lagi.
+ * Produk tidak pernah kembali ke draf, karena variannya mungkin sudah pernah dipesan.
  */
 enum ProductStatus: string
 {
@@ -18,7 +20,7 @@ enum ProductStatus: string
         return match ($this) {
             self::Draft => $next === self::Active,
             self::Active => $next === self::Archived,
-            self::Archived => false,
+            self::Archived => $next === self::Active,
         };
     }
 
@@ -27,7 +29,7 @@ enum ProductStatus: string
         return match ($this) {
             self::Draft => 'Draf',
             self::Active => 'Aktif',
-            self::Archived => 'Diarsipkan',
+            self::Archived => 'Nonaktif',
         };
     }
 }

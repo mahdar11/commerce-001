@@ -46,6 +46,7 @@ final class ActivityLabels
         'admin.catalog.products.store' => 'Tambah produk',
         'admin.catalog.products.update' => 'Ubah produk',
         'admin.catalog.products.activate' => 'Aktifkan produk',
+        'admin.catalog.products.deactivate' => 'Nonaktifkan produk',
         'admin.catalog.products.variants.store' => 'Tambah varian',
         'admin.catalog.variants.update' => 'Ubah varian',
         'admin.catalog.variants.destroy' => 'Hapus varian',

@@ -71,6 +71,7 @@ final class ProductController
             ],
             'activation' => [
                 'can_activate' => $status->canTransitionTo(ProductStatus::Active),
+                'can_deactivate' => $status->canTransitionTo(ProductStatus::Archived),
                 'missing' => array_map(fn (ActivationRequirement $r) => $r->label(), $activator->missingFor($product)),
             ],
             'variants' => $this->query->variantsFor($product),
