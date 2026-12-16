@@ -1,14 +1,18 @@
 <script lang="ts">
-    import { useForm } from '@inertiajs/svelte';
+    import { router, useForm } from '@inertiajs/svelte';
+    import { confirmDialog } from '@/lib/dialog';
     import { formatRupiah } from '@/lib/money';
     import type { AdminVariantRow } from '../types';
 
     interface Props {
         variant: AdminVariantRow;
         canEditPrice: boolean;
+        /** Hanya selama produk masih draf; server tetap memeriksa aturannya. */
+        canDelete?: boolean;
     }
 
-    let { variant, canEditPrice }: Props = $props();
+    let { variant, canEditPrice, canDelete = false }: Props = $props();
+    let deleting = $state(false);
 
     // svelte-ignore state_referenced_locally
     const form = useForm({
@@ -29,6 +33,25 @@
                 // Nilai tersimpan menjadi acuan baru, jadi tombol Simpan nonaktif lagi sampai ada perubahan.
                 onSuccess: () => $form.defaults(),
             });
+    }
+
+    async function remove() {
+        const confirmed = await confirmDialog({
+            title: `Hapus varian ${variant.sku}?`,
+            text: 'Varian dihapus dari produk ini. Bila kombinasi yang sama dibuat lagi, varian ini kembali.',
+            confirmText: 'Hapus varian',
+            danger: true,
+        });
+
+        if (!confirmed) {
+            return;
+        }
+
+        router.delete(`/admin/variants/${variant.id}`, {
+            preserveScroll: true,
+            onStart: () => (deleting = true),
+            onFinish: () => (deleting = false),
+        });
     }
 
     const input = 'w-28 rounded-md border border-neutral-300 px-2 py-1.5 text-sm tabular-nums read-only:bg-neutral-100 read-only:text-neutral-500 aria-invalid:border-red-600';
@@ -64,10 +87,18 @@
         </select>
     </td>
     <td class="px-4 py-3 text-right">
-        <button type="button" onclick={save} disabled={$form.processing || !$form.isDirty}
-            class="rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium hover:bg-neutral-100 disabled:opacity-50">
-            Simpan <span class="sr-only">{variant.sku}</span>
-        </button>
+        <div class="flex justify-end gap-2">
+            <button type="button" onclick={save} disabled={$form.processing || !$form.isDirty || deleting}
+                class="rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium hover:bg-neutral-100 disabled:opacity-50">
+                Simpan <span class="sr-only">{variant.sku}</span>
+            </button>
+            {#if canDelete}
+                <button type="button" onclick={remove} disabled={$form.processing || deleting}
+                    class="rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
+                    Hapus <span class="sr-only">{variant.sku}</span>
+                </button>
+            {/if}
+        </div>
         {#if firstError}
             <p role="alert" class="mt-1 max-w-48 text-left text-xs text-red-700">{firstError}</p>
         {/if}

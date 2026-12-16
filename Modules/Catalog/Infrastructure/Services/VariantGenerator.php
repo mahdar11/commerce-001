@@ -19,7 +19,8 @@ use Modules\SharedKernel\Domain\ValueObjects\Money;
 /**
  * Generator varian (FR-05, FSD bagian 2): admin memilih nilai atribut, sistem membuat satu SKU
  * per kombinasi. Kombinasi yang sudah ada dilewati, sehingga aman dijalankan ulang setelah
- * menambah ukuran atau warna. Harga dan berat awal sama untuk semua SKU baru; admin mengubah per baris.
+ * menambah ukuran atau warna. Kombinasi yang pernah dihapus (VariantRemover) dipulihkan sebagai
+ * varian baru. Harga dan berat awal sama untuk semua SKU baru; admin mengubah per baris.
  */
 final class VariantGenerator
 {
@@ -27,7 +28,7 @@ final class VariantGenerator
 
     /**
      * @param  list<int>  $attributeValueIds
-     * @return list<int> id varian yang baru dibuat, urut pembuatan
+     * @return list<int> id varian yang baru dibuat atau dipulihkan, urut pembuatan
      */
     public function generate(int $productId, array $attributeValueIds, Money $price, int $weightG): array
     {
@@ -67,17 +68,26 @@ final class VariantGenerator
                 ->map(fn (AttributeValue $value) => new VariantOption($value->attribute->code, $value->id, $value->value))
                 ->all());
 
-            $existingSkus = ProductVariant::withTrashed()
+            $existing = ProductVariant::withTrashed()
                 ->where('product_id', $product->id)
-                ->pluck('sku')
-                ->flip();
+                ->get()
+                ->keyBy('sku');
 
             $created = [];
 
             foreach (VariantMatrix::combinations($options) as $combination) {
                 $sku = Sku::compose($product->code, array_map(fn (VariantOption $o) => $o->code, $combination));
 
-                if ($existingSkus->has($sku->value)) {
+                $found = $existing->get($sku->value);
+
+                if ($found !== null) {
+                    if ($found->trashed()) {
+                        $found->restore();
+                        // Diperlakukan seperti varian baru: harga coret lama bisa bertentangan dengan harga baru.
+                        $found->update(['price' => $price->amount, 'compare_at_price' => null, 'weight_g' => $weightG, 'status' => 'active']);
+                        $created[] = $found->id;
+                    }
+
                     continue;
                 }
 

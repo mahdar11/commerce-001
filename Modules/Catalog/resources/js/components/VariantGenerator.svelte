@@ -46,7 +46,7 @@
     <div class="grid gap-1">
         <h2 id="generator-heading" class="text-base font-semibold text-neutral-900">Buat varian</h2>
         <p class="text-sm text-neutral-600">
-            Pilih ukuran dan warna; satu SKU dibuat untuk setiap kombinasi. Kombinasi yang sudah ada dilewati.
+            Pilih ukuran dan warna; satu SKU dibuat untuk setiap kombinasi. Kombinasi yang sudah ada dilewati; yang pernah dihapus dibuat lagi.
         </p>
     </div>
 

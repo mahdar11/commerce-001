@@ -7,6 +7,7 @@ namespace Modules\Inventory\Providers;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Catalog\Domain\Events\VariantRemoved;
 use Modules\Catalog\Domain\Events\VariantsGenerated;
 use Modules\Inventory\Console\ReleaseExpiredReservations;
 use Modules\Inventory\Domain\Contracts\AdjustsStock;
@@ -18,6 +19,7 @@ use Modules\Inventory\Domain\Contracts\ReservesStock;
 use Modules\Inventory\Domain\Contracts\StockAlerts;
 use Modules\Inventory\Domain\Contracts\StockAvailability;
 use Modules\Inventory\Infrastructure\Listeners\CreateStockForNewVariants;
+use Modules\Inventory\Infrastructure\Listeners\RemoveStockForRemovedVariant;
 use Modules\Inventory\Infrastructure\Queries\AdminStockQuery;
 use Modules\Inventory\Infrastructure\Services\StockAdjuster;
 use Modules\Inventory\Infrastructure\Services\StockAvailabilityQuery;
@@ -46,6 +48,7 @@ final class InventoryServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../Http/admin.php');
 
         Event::listen(VariantsGenerated::class, CreateStockForNewVariants::class);
+        Event::listen(VariantRemoved::class, RemoveStockForRemovedVariant::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([ReleaseExpiredReservations::class]);

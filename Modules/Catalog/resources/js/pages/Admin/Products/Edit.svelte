@@ -21,7 +21,7 @@
         variants: AdminVariantRow[];
         images: AdminProductImage[];
         attributes: AttributeOption[];
-        errors?: { activation?: string; image?: string };
+        errors?: { activation?: string; image?: string; variant?: string };
     }
 
     let { product, activation, options, variants, images, attributes, errors = {} }: Props = $props();
@@ -111,6 +111,9 @@
                 </Link>
             {/if}
         </div>
+        {#if errors.variant}
+            <p role="alert" class="text-sm text-red-700">{errors.variant}</p>
+        {/if}
         {#if variants.length === 0}
             <p class="rounded-lg border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
                 Belum ada varian. Buat dari pilihan ukuran dan warna di bawah.
@@ -130,7 +133,7 @@
                     </thead>
                     <tbody class="divide-y divide-neutral-100">
                         {#each variants as variant (variant.id)}
-                            <VariantRow {variant} {canEditPrice} />
+                            <VariantRow {variant} {canEditPrice} canDelete={product.status === 'draft'} />
                         {/each}
                     </tbody>
                 </table>
