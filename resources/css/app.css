@@ -4,6 +4,13 @@
 @source '../../Modules';
 @source '../js';
 
+@theme {
+    /* Biru dari pita logo Velvet Muse (resources/brand), gelap ke terang. */
+    --color-brand-950: #0f203c;
+    --color-brand-900: #132f57;
+    --color-brand-800: #1d4374;
+}
+
 /* Isi halaman CMS (Markdown yang dirender server). */
 @layer components {
     .cms-content {

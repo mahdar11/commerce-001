@@ -10,10 +10,16 @@ export interface StorePageLink {
     title: string;
 }
 
+/** Tautan luar di footer; id sama dengan kunci di config/store.php. */
+export interface StoreExternalLink {
+    id: string;
+    url: string;
+}
+
 /** Props bersama dari HandleInertiaRequests untuk halaman storefront. */
 export interface StoreSharedProps {
     auth: { customer: { name: string } | null };
     flash: { success: string | null };
     /** pages: halaman CMS yang sudah tayang (footer, tautan persetujuan). */
-    store?: { categories: MenuCategory[]; pages?: StorePageLink[] } | null;
+    store?: { categories: MenuCategory[]; pages?: StorePageLink[]; social?: StoreExternalLink[]; apps?: StoreExternalLink[] } | null;
 }
