@@ -14,6 +14,10 @@ export default defineConfig({
         tailwindcss(),
         svelte(),
     ],
+    build: {
+        // CSP hanya mengizinkan font dari 'self': berkas font kecil tidak boleh disisipkan sebagai data URI.
+        assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+    },
     resolve: {
         alias: {
             '@': fileURLToPath(new URL('./resources/js', import.meta.url)),

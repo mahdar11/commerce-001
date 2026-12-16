@@ -9,6 +9,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Catalog\Domain\Contracts\CategoryMenu;
 use Modules\Catalog\Domain\Contracts\MenuCategory;
+use Modules\Catalog\Infrastructure\Queries\CategoryCoverQuery;
 use Modules\Catalog\Infrastructure\Queries\StorefrontListingQuery;
 use Modules\Catalog\Infrastructure\Queries\StorefrontTagQuery;
 use Modules\Cms\Domain\Contracts\HomeBanner;
@@ -18,11 +19,14 @@ final class HomeController
 {
     private const SHELF_SIZE = 8;
 
-    public function __invoke(Request $request, CategoryMenu $menu, StorefrontListingQuery $listing, StorefrontTagQuery $tags, HomeBanners $banners): Response
+    public function __invoke(Request $request, CategoryMenu $menu, StorefrontListingQuery $listing, StorefrontTagQuery $tags, CategoryCoverQuery $covers, HomeBanners $banners): Response
     {
         $customerId = StorefrontCustomer::id($request);
         $newest = $listing->shelf('newest', self::SHELF_SIZE, $customerId);
         $bestSellers = $listing->shelf('bestselling', self::SHELF_SIZE, $customerId);
+
+        $categories = $menu->tree();
+        $photos = $covers->forCategories(array_map(fn (MenuCategory $category) => $category->slug, $categories));
 
         // Rak tag pilihan admin, mis. "Koleksi Lebaran"; rak tanpa produk yang bisa dibeli dilewati.
         $tagShelves = [];
@@ -35,7 +39,11 @@ final class HomeController
 
         return Inertia::render('Catalog/Home', [
             'banners' => array_map(fn (HomeBanner $banner) => $banner->toArray(), $banners->live()),
-            'categories' => array_map(fn (MenuCategory $category) => ['name' => $category->name, 'slug' => $category->slug], $menu->tree()),
+            'categories' => array_map(fn (MenuCategory $category) => [
+                'name' => $category->name,
+                'slug' => $category->slug,
+                'image_url' => $photos[$category->slug] ?? null,
+            ], $categories),
             'new_arrivals' => $newest['cards'],
             'best_sellers' => $bestSellers['cards'],
             'tag_shelves' => $tagShelves,

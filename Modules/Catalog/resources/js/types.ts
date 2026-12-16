@@ -183,6 +183,11 @@ export interface CategoryLink {
     slug: string;
 }
 
+/** Kotak kategori di beranda; foto dari produk terbaru di kategori itu. */
+export interface CategoryTile extends CategoryLink {
+    image_url: string | null;
+}
+
 export interface ListingFilterValues {
     q: string | null;
     category: string | null;

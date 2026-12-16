@@ -1,14 +1,73 @@
 @import 'tailwindcss';
+/* Font toko disimpan di server sendiri; CSP hanya mengizinkan 'self'. */
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
 
 /* Kelas Tailwind dari komponen tiap modul ikut terpindai. */
 @source '../../Modules';
 @source '../js';
 
+/*
+ * Token toko dari docs/Design-system.md. Dipakai halaman storefront (di dalam .store);
+ * panel admin tetap memakai palet netral bawaan Tailwind.
+ */
 @theme {
-    /* Biru dari pita logo Velvet Muse (resources/brand), gelap ke terang. */
-    --color-brand-950: #0f203c;
-    --color-brand-900: #132f57;
-    --color-brand-800: #1d4374;
+    --color-primary: #001f47;
+    --color-on-primary: #ffffff;
+    --color-primary-container: #133465;
+    --color-on-primary-container: #d7e2ff;
+    --color-secondary: #545e74;
+    /* Latar turunan navy: bagian halaman, lalu kotak ikon dan label. */
+    --color-primary-soft: #e6eefc;
+    --color-primary-tint: #d7e2ff;
+    /* Perunggu hanya untuk garis penanda: kontras teksnya di atas putih cuma 3,2:1. */
+    --color-accent: #c38251;
+    --color-success: #1e6b52;
+    --color-success-soft: #e6f4ef;
+    --color-surface: #f5f8fe;
+    --color-surface-lowest: #ffffff;
+    --color-surface-low: #edf2fc;
+    --color-surface-container: #e4eaf5;
+    --color-on-surface: #1a1b1f;
+    --color-on-surface-variant: #43474f;
+    --color-outline: #747780;
+    --color-outline-variant: #c4c6d0;
+
+    --font-body: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+    --text-display: 2.75rem;
+    --text-display--line-height: 3.125rem;
+    --text-display--letter-spacing: -0.75px;
+    --text-display--font-weight: 600;
+    --text-display-mobile: 2rem;
+    --text-display-mobile--line-height: 2.375rem;
+    --text-display-mobile--letter-spacing: -0.4px;
+    --text-display-mobile--font-weight: 600;
+    --text-headline: 1.875rem;
+    --text-headline--line-height: 2.25rem;
+    --text-headline--letter-spacing: -0.4px;
+    --text-headline--font-weight: 600;
+    --text-headline-mobile: 1.375rem;
+    --text-headline-mobile--line-height: 1.75rem;
+    --text-headline-mobile--letter-spacing: -0.2px;
+    --text-headline-mobile--font-weight: 600;
+
+    --radius-control: 14px;
+    --radius-card: 20px;
+    --radius-panel: 28px;
+
+    --shadow-rest: 0 1px 2px rgb(19 52 101 / 0.04), 0 4px 16px rgb(19 52 101 / 0.06);
+    --shadow-lift: 0 2px 4px rgb(19 52 101 / 0.05), 0 12px 32px rgb(19 52 101 / 0.12);
+
+    --ease-state: cubic-bezier(0.2, 0, 0, 1);
+    --ease-card: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer components {
+    .store {
+        @apply bg-surface font-body text-on-surface;
+        /* Spasi bawaan Plus Jakarta Sans rapat di ukuran kecil. */
+        word-spacing: 0.06em;
+    }
 }
 
 /* Isi halaman CMS (Markdown yang dirender server). */
