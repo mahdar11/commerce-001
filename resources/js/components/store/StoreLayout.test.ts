@@ -22,9 +22,10 @@ interface State {
     pages?: { slug: string; title: string }[];
     social?: { id: string; url: string }[];
     apps?: { id: string; url: string }[];
+    cartCount?: number;
 }
 
-function show({ url = '/c/gamis?size=M', customer = null, pages = [], social = [], apps = [] }: State = {}) {
+function show({ url = '/c/gamis?size=M', customer = null, pages = [], social = [], apps = [], cartCount = 0 }: State = {}) {
     page.set({
         url,
         props: {
@@ -34,6 +35,7 @@ function show({ url = '/c/gamis?size=M', customer = null, pages = [], social = [
                 pages,
                 social,
                 apps,
+                cart_count: cartCount,
             },
         },
     });
@@ -71,6 +73,41 @@ describe('store layout', () => {
         await fireEvent.submit(box.closest('form') as HTMLFormElement);
 
         expect(routerGet).toHaveBeenCalledWith('/search?q=gamis%20hitam');
+    });
+
+    it('shows icons for a guest, named for screen readers, without a mark on an empty cart', () => {
+        show();
+        const menu = screen.getByRole('navigation', { name: 'Menu akun' });
+
+        const cart = within(menu).getByRole('link', { name: 'Keranjang' });
+        expect(cart.getAttribute('href')).toBe('/cart');
+        expect(cart.querySelector('svg')).toBeTruthy();
+        expect(cart.textContent?.trim()).toBe('');
+        expect(within(menu).getByRole('link', { name: 'Masuk' }).querySelector('svg')).toBeTruthy();
+    });
+
+    it('marks the cart with the number of pieces', () => {
+        show({ cartCount: 3 });
+
+        const cart = within(screen.getByRole('navigation', { name: 'Menu akun' })).getByRole('link', { name: 'Keranjang, 3 barang' });
+        expect(cart.textContent?.trim()).toBe('3');
+    });
+
+    it('shortens a large cart count', () => {
+        show({ cartCount: 120 });
+
+        const cart = screen.getByRole('link', { name: 'Keranjang, 120 barang' });
+        expect(cart.textContent?.trim()).toBe('99+');
+    });
+
+    it('gives a signed-in customer icons for wishlist, orders, and account', () => {
+        show({ customer: { name: 'Sari' }, url: '/account/wishlist' });
+        const menu = within(screen.getByRole('navigation', { name: 'Menu akun' }));
+
+        expect(menu.getByRole('link', { name: 'Wishlist' }).getAttribute('aria-current')).toBe('page');
+        expect(menu.getByRole('link', { name: 'Pesanan' }).getAttribute('href')).toBe('/account/orders');
+        expect(menu.getByRole('link', { name: 'Akun Sari' }).getAttribute('href')).toBe('/account');
+        expect(menu.queryByRole('link', { name: 'Masuk' })).toBeNull();
     });
 });
 

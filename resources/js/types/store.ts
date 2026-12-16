@@ -20,6 +20,6 @@ export interface StoreExternalLink {
 export interface StoreSharedProps {
     auth: { customer: { name: string } | null };
     flash: { success: string | null };
-    /** pages: halaman CMS yang sudah tayang (footer, tautan persetujuan). */
-    store?: { categories: MenuCategory[]; pages?: StorePageLink[]; social?: StoreExternalLink[]; apps?: StoreExternalLink[] } | null;
+    /** cart_count: jumlah barang di keranjang; pages: halaman CMS yang sudah tayang (footer, tautan persetujuan). */
+    store?: { categories: MenuCategory[]; cart_count?: number; pages?: StorePageLink[]; social?: StoreExternalLink[]; apps?: StoreExternalLink[] } | null;
 }

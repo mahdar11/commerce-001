@@ -2,6 +2,7 @@
     import { Link } from '@inertiajs/svelte';
     import StoreLayout from '@/components/store/StoreLayout.svelte';
     import { apiRequest, firstError } from '@/lib/api';
+    import { countCart } from '@/lib/cartCount.svelte';
     import { formatRupiah } from '@/lib/money';
     import WishlistToggle from '../../components/store/WishlistToggle.svelte';
     import {
@@ -84,6 +85,7 @@
         busy = false;
         if (result.ok) {
             added = true;
+            countCart(result.data);
         } else {
             error = result.status === 429 ? 'Terlalu banyak percobaan. Tunggu sebentar.' : firstError(result.data);
         }

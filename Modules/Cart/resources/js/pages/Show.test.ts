@@ -49,6 +49,7 @@ describe('cart page', () => {
         await fireEvent.change(screen.getByRole('combobox', { name: 'Jumlah' }), { target: { value: '3' } });
 
         expect(normalize((await screen.findByText(/Subtotal \(3 barang\)/)).nextElementSibling?.textContent ?? null)).toBe('Rp 450.000');
+        expect(screen.getByRole('link', { name: 'Keranjang, 3 barang' })).toBeTruthy();
         expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/cart/items/1');
         expect(fetchMock.mock.calls[0][1].method).toBe('PATCH');
         expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ qty: 3 });

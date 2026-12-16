@@ -15,8 +15,10 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
 use Modules\Cart\Console\PruneExpiredCarts;
+use Modules\Cart\Domain\Contracts\CurrentCart;
 use Modules\Cart\Domain\Contracts\CustomerCart;
 use Modules\Cart\Domain\Exceptions\CartItemRejected;
+use Modules\Cart\Http\RequestCart;
 use Modules\Cart\Infrastructure\Listeners\DeleteCartOfDeletedCustomer;
 use Modules\Cart\Infrastructure\Listeners\MergeGuestCartOnLogin;
 use Modules\Cart\Infrastructure\Services\CustomerCartSummaries;
@@ -27,6 +29,7 @@ final class CartServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(CustomerCart::class, CustomerCartSummaries::class);
+        $this->app->bind(CurrentCart::class, RequestCart::class);
     }
 
     public function boot(): void
