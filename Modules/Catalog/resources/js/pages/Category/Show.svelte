@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
+    import Breadcrumb from '@/components/store/Breadcrumb.svelte';
     import StoreLayout from '@/components/store/StoreLayout.svelte';
     import ListingView from '../../components/store/ListingView.svelte';
     import type { CategoryLink, ListingFacets, ListingFilterValues, ProductPage } from '../../types';
@@ -24,25 +25,15 @@
 
 <StoreLayout>
     <main class="grid gap-6">
-        <nav aria-label="Breadcrumb" class="text-sm text-neutral-600">
-            <ol class="flex flex-wrap items-center gap-1.5">
-                <li><Link href="/" class="hover:text-neutral-900 hover:underline">Beranda</Link></li>
-                {#each breadcrumbs as crumb (crumb.slug)}
-                    <li aria-hidden="true">/</li>
-                    <li><Link href={`/c/${crumb.slug}`} class="hover:text-neutral-900 hover:underline">{crumb.name}</Link></li>
-                {/each}
-                <li aria-hidden="true">/</li>
-                <li aria-current="page" class="text-neutral-900">{category.name}</li>
-            </ol>
-        </nav>
+        <Breadcrumb parents={breadcrumbs.map((crumb) => ({ href: `/c/${crumb.slug}`, label: crumb.name }))} current={category.name} />
 
-        <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">{category.name}</h1>
+        <h1 class="text-headline-mobile text-on-surface sm:text-headline">{category.name}</h1>
 
         {#if subcategories.length > 0}
             <ul class="flex flex-wrap gap-2 text-sm" aria-label="Subkategori">
                 {#each subcategories as child (child.slug)}
                     <li>
-                        <Link href={`/c/${child.slug}`} class="block rounded-full border border-neutral-300 px-3 py-1.5 text-neutral-800 hover:border-neutral-900">{child.name}</Link>
+                        <Link href={`/c/${child.slug}`} class="block rounded-full border border-outline-variant px-3 py-1.5 text-on-surface hover:border-primary">{child.name}</Link>
                     </li>
                 {/each}
             </ul>

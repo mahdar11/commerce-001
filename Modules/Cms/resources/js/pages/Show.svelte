@@ -13,10 +13,10 @@
 
 <StoreLayout>
     <main class="mx-auto grid max-w-3xl gap-4">
-        <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">{page.title}</h1>
+        <h1 class="text-headline-mobile text-on-surface sm:text-headline">{page.title}</h1>
         <!-- body_html dari MarkdownRenderer: HTML mentah dibuang dan tautan tidak aman diblokir di server (T7). -->
         <!-- eslint-disable-next-line svelte/no-at-html-tags -->
         <article class="cms-content">{@html page.body_html}</article>
-        <p class="text-xs text-neutral-500">Diperbarui {formatDate(page.updated_at)}</p>
+        <p class="text-xs text-on-surface-variant">Diperbarui {formatDate(page.updated_at)}</p>
     </main>
 </StoreLayout>

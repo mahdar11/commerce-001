@@ -4,7 +4,7 @@
     let { blockers }: { blockers: string[] } = $props();
 </script>
 
-<div class="grid gap-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+<div class="grid gap-2 rounded-card border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
     <p class="font-medium">Akun belum bisa dihapus.</p>
     {#each blockers as reason (reason)}
         <p>{reason}</p>

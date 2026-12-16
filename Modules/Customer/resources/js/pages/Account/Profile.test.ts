@@ -5,10 +5,12 @@ import Profile from './Profile.svelte';
 const { put } = vi.hoisted(() => ({ put: vi.fn() }));
 
 vi.mock('@inertiajs/svelte', async () => {
-    const { writable } = await import('svelte/store');
+    const { readable, writable } = await import('svelte/store');
 
     return {
         Link: (await import('@/test/LinkStub.svelte')).default,
+        page: readable({ url: '/account/profile', props: {} }),
+        router: { get: vi.fn() },
         useForm: (data: Record<string, string>) => {
             const form = writable<Record<string, unknown>>({});
             const state: Record<string, unknown> = {

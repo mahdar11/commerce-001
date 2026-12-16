@@ -1,9 +1,11 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
     import type { MenuCategory } from '@/types/store';
     import { filtersFromForm, genderOptions, listingQuery, sortOptions } from '../../lib/listing';
     import type { ListingFacets, ListingFilterValues, ProductPage } from '../../types';
     import Pagination from './Pagination.svelte';
+    import SelectInput from '@/components/store/SelectInput.svelte';
     import ProductGrid from './ProductGrid.svelte';
 
     interface Props {
@@ -55,22 +57,22 @@
     }
 </script>
 
-<div class="grid gap-6 lg:grid-cols-[14rem_1fr] lg:gap-10">
+<div class="grid gap-6 lg:grid-cols-[17rem_1fr] lg:gap-8">
     <div class="lg:hidden">
-        <button type="button" onclick={() => (filtersOpen = !filtersOpen)} aria-expanded={filtersOpen} aria-controls="filter-form"
-            class="rounded-md border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100">
+        <button type="button" onclick={() => (filtersOpen = !filtersOpen)} aria-expanded={filtersOpen} aria-controls="filter-form" class="btn-secondary">
+            <SlidersHorizontal class="size-4" strokeWidth={1.75} aria-hidden="true" />
             Filter{activeCount > 0 ? ` (${activeCount})` : ''}
         </button>
     </div>
 
     <form bind:this={form} id="filter-form" method="get" action={basePath} {onchange} {onsubmit} aria-label="Filter produk"
-        class="{filtersOpen ? 'grid' : 'hidden'} content-start gap-6 text-sm max-lg:animate-enter lg:grid">
+        class="{filtersOpen ? 'grid' : 'hidden'} store-card content-start gap-6 self-start text-sm max-lg:animate-enter lg:grid">
         {#if filters.q}<input type="hidden" name="q" value={filters.q} />{/if}
 
         {#if categories.length > 0}
-            <div class="grid gap-1.5">
-                <label for="filter-category" class="font-medium text-neutral-900">Kategori</label>
-                <select id="filter-category" name="category" class="rounded-md border border-neutral-300 px-2 py-2">
+            <div class="grid gap-2">
+                <label for="filter-category" class="font-semibold text-on-surface">Kategori</label>
+                <SelectInput id="filter-category" name="category">
                     <option value="" selected={!filters.category}>Semua kategori</option>
                     {#each categories as parent (parent.slug)}
                         <option value={parent.slug} selected={filters.category === parent.slug}>{parent.name}</option>
@@ -78,30 +80,30 @@
                             <option value={child.slug} selected={filters.category === child.slug}>— {child.name}</option>
                         {/each}
                     {/each}
-                </select>
+                </SelectInput>
             </div>
         {/if}
 
         {#if showGender}
-            <div class="grid gap-1.5">
-                <label for="filter-gender" class="font-medium text-neutral-900">Untuk</label>
-                <select id="filter-gender" name="gender" class="rounded-md border border-neutral-300 px-2 py-2">
+            <div class="grid gap-2">
+                <label for="filter-gender" class="font-semibold text-on-surface">Untuk</label>
+                <SelectInput id="filter-gender" name="gender">
                     <option value="" selected={!filters.gender}>Semua</option>
                     {#each genderOptions as option (option.value)}
                         <option value={option.value} selected={filters.gender === option.value}>{option.label}</option>
                     {/each}
-                </select>
+                </SelectInput>
             </div>
         {/if}
 
         {#if facets.sizes.length > 0}
-            <fieldset class="grid gap-2">
-                <legend class="mb-2 font-medium text-neutral-900">Ukuran</legend>
+            <fieldset class="grid gap-2.5">
+                <legend class="mb-3 font-semibold text-on-surface">Ukuran</legend>
                 <div class="flex flex-wrap gap-1.5">
                     {#each facets.sizes as size (size.value)}
                         <label class="cursor-pointer">
                             <input type="checkbox" name="size[]" value={size.value} checked={filters.size.includes(size.value)} class="peer sr-only" />
-                            <span class="flex h-9 min-w-9 items-center justify-center rounded-md border border-neutral-300 px-2 text-neutral-800 transition-[color,background-color,border-color] duration-150 ease-snappy peer-checked:border-neutral-900 peer-checked:bg-neutral-900 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-neutral-900 peer-focus-visible:ring-offset-2">
+                            <span class="flex h-10 min-w-10 items-center justify-center rounded-full border border-outline-variant px-2 text-on-surface transition-[color,background-color,border-color] duration-150 ease-snappy peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2">
                                 {size.label}
                             </span>
                         </label>
@@ -111,13 +113,13 @@
         {/if}
 
         {#if facets.colors.length > 0}
-            <fieldset class="grid gap-2">
-                <legend class="mb-2 font-medium text-neutral-900">Warna</legend>
+            <fieldset class="grid gap-2.5">
+                <legend class="mb-3 font-semibold text-on-surface">Warna</legend>
                 {#each facets.colors as color (color.value)}
                     <label class="flex cursor-pointer items-center gap-2">
-                        <input type="checkbox" name="color[]" value={color.value} checked={filters.color.includes(color.value)} class="h-4 w-4 rounded border-neutral-400" />
-                        <span aria-hidden="true" class="h-4 w-4 rounded-full border border-neutral-300" style:background-color={color.hex_color ?? '#e5e5e5'}></span>
-                        <span class="text-neutral-800">{color.label}</span>
+                        <input type="checkbox" name="color[]" value={color.value} checked={filters.color.includes(color.value)} class="h-4 w-4 rounded border-outline" />
+                        <span aria-hidden="true" class="h-4 w-4 rounded-full border border-outline-variant" style:background-color={color.hex_color ?? '#e5e5e5'}></span>
+                        <span class="text-on-surface">{color.label}</span>
                     </label>
                 {/each}
             </fieldset>
@@ -125,13 +127,13 @@
 
         <!-- Satu brand saja tidak perlu dipilih, kecuali sedang terpilih dan ingin dilepas. -->
         {#if facets.brands.length > 1 || (facets.brands.length > 0 && filters.brand.length > 0)}
-            <fieldset class="grid gap-2">
-                <legend class="mb-2 font-medium text-neutral-900">Brand</legend>
+            <fieldset class="grid gap-2.5">
+                <legend class="mb-3 font-semibold text-on-surface">Brand</legend>
                 <div class="grid max-h-56 gap-2 overflow-y-auto">
                     {#each facets.brands as brand (brand.value)}
                         <label class="flex cursor-pointer items-center gap-2">
-                            <input type="checkbox" name="brand[]" value={brand.value} checked={filters.brand.includes(brand.value)} class="h-4 w-4 rounded border-neutral-400" />
-                            <span class="text-neutral-800">{brand.label}</span>
+                            <input type="checkbox" name="brand[]" value={brand.value} checked={filters.brand.includes(brand.value)} class="h-4 w-4 rounded border-outline" />
+                            <span class="text-on-surface">{brand.label}</span>
                         </label>
                     {/each}
                 </div>
@@ -139,49 +141,49 @@
         {/if}
 
         <fieldset class="grid gap-2">
-            <legend class="mb-2 font-medium text-neutral-900">Harga (Rp)</legend>
-            <div class="grid grid-cols-2 gap-2">
+            <legend class="mb-3 font-semibold text-on-surface">Harga (Rp)</legend>
+            <div class="grid grid-cols-2 gap-3">
                 <label class="grid gap-1">
-                    <span class="text-neutral-600">Minimal</span>
-                    <input type="number" name="min_price" inputmode="numeric" min="0" step="1000" value={filters.min_price ?? ''} class="w-full rounded-md border border-neutral-300 px-2 py-1.5" />
+                    <span class="text-on-surface-variant">Minimal</span>
+                    <input type="number" name="min_price" inputmode="numeric" min="0" step="1000" value={filters.min_price ?? ''} class="w-full rounded-control border border-outline-variant px-3 py-2" />
                 </label>
                 <label class="grid gap-1">
-                    <span class="text-neutral-600">Maksimal</span>
-                    <input type="number" name="max_price" inputmode="numeric" min="0" step="1000" value={filters.max_price ?? ''} class="w-full rounded-md border border-neutral-300 px-2 py-1.5" />
+                    <span class="text-on-surface-variant">Maksimal</span>
+                    <input type="number" name="max_price" inputmode="numeric" min="0" step="1000" value={filters.max_price ?? ''} class="w-full rounded-control border border-outline-variant px-3 py-2" />
                 </label>
             </div>
-            <button type="submit" class="justify-self-start rounded-md border border-neutral-300 px-3 py-1.5 font-medium text-neutral-800 hover:bg-neutral-100">Terapkan</button>
+            <button type="submit" class="btn-secondary mt-1 w-full">Terapkan</button>
             {#if priceGroup !== 'retail'}
-                <p class="text-xs text-neutral-600">Filter harga memakai harga retail.</p>
+                <p class="text-xs text-on-surface-variant">Filter harga memakai harga retail.</p>
             {/if}
         </fieldset>
 
         <label class="flex cursor-pointer items-center gap-2">
-            <input type="checkbox" name="in_stock" value="1" checked={filters.in_stock} class="h-4 w-4 rounded border-neutral-400" />
-            <span class="text-neutral-800">Hanya yang tersedia</span>
+            <input type="checkbox" name="in_stock" value="1" checked={filters.in_stock} class="h-4 w-4 rounded border-outline" />
+            <span class="text-on-surface">Hanya yang tersedia</span>
         </label>
 
         {#if activeCount > 0}
-            <Link href={resetHref} class="justify-self-start text-neutral-700 underline underline-offset-2">Hapus semua filter</Link>
+            <Link href={resetHref} class="justify-self-start text-on-surface-variant underline underline-offset-2">Hapus semua filter</Link>
         {/if}
     </form>
 
     <section aria-labelledby="hasil" class="grid content-start gap-6" aria-busy={busy}>
         <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
-            <p id="hasil" class="text-neutral-700" aria-live="polite">
+            <p id="hasil" class="text-on-surface-variant" aria-live="polite">
                 {products.total} produk
                 {#if priceGroup !== 'retail'}
-                    <span class="ml-2 rounded-full bg-neutral-900 px-2 py-0.5 text-xs font-medium text-white">Harga reseller</span>
+                    <span class="ml-2 rounded-full bg-primary-tint px-2.5 py-0.5 text-xs font-medium text-primary">Harga reseller</span>
                 {/if}
             </p>
-            <label class="flex items-center gap-2">
-                <span class="text-neutral-600">Urutkan</span>
+            <label class="flex items-center gap-3">
+                <span class="text-on-surface-variant">Urutkan</span>
                 <!-- Di luar <form> secara tampilan, jadi perubahan tidak sampai ke onchange form. -->
-                <select name="sort" form="filter-form" onchange={() => form && apply(form)} class="rounded-md border border-neutral-300 px-2 py-1.5">
+                <SelectInput class="w-48" name="sort" form="filter-form" onchange={() => form && apply(form)}>
                     {#each sortOptions(Boolean(filters.q)) as option (option.value)}
                         <option value={option.value} selected={filters.sort === option.value}>{option.label}</option>
                     {/each}
-                </select>
+                </SelectInput>
             </label>
         </div>
 
@@ -191,11 +193,11 @@
             </div>
             <Pagination {basePath} {filters} current={products.current_page} last={products.last_page} />
         {:else}
-            <div class="grid justify-items-start gap-3 rounded-lg border border-dashed border-neutral-300 px-6 py-10 text-sm">
-                <p class="font-medium text-neutral-900">Tidak ada produk yang cocok.</p>
-                <p class="text-neutral-600">Coba kata lain atau kurangi filter.</p>
+            <div class="grid justify-items-start gap-3 rounded-card border border-dashed border-outline-variant px-6 py-10 text-sm">
+                <p class="font-medium text-on-surface">Tidak ada produk yang cocok.</p>
+                <p class="text-on-surface-variant">Coba kata lain atau kurangi filter.</p>
                 {#if activeCount > 0}
-                    <Link href={resetHref} class="text-neutral-800 underline underline-offset-2">Hapus semua filter</Link>
+                    <Link href={resetHref} class="text-on-surface underline underline-offset-2">Hapus semua filter</Link>
                 {/if}
             </div>
         {/if}

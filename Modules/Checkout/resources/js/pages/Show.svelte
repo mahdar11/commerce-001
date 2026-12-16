@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import BackLink from '@/components/store/BackLink.svelte';
     import StoreLayout from '@/components/store/StoreLayout.svelte';
     import { apiRequest, firstError, type ApiError } from '@/lib/api';
     import { formatRupiah } from '@/lib/money';
@@ -195,34 +196,34 @@
 <StoreLayout>
     <main class="grid gap-6">
         <header class="grid gap-1">
-            <Link href="/cart" class="text-sm text-neutral-600 underline underline-offset-2">← Keranjang</Link>
-            <h1 class="text-2xl font-semibold text-neutral-900">Checkout</h1>
+            <BackLink href="/cart" label="Keranjang" />
+            <h1 class="text-headline-mobile text-on-surface sm:text-headline">Checkout</h1>
         </header>
 
         <div class="grid gap-6 lg:grid-cols-[1fr_20rem]">
             <div class="grid content-start gap-6">
                 <section class="grid gap-3" aria-labelledby="judul-alamat">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h2 id="judul-alamat" class="text-lg font-semibold text-neutral-900">Alamat pengiriman</h2>
-                        <Link href="/account/addresses/create" class="text-sm font-medium text-neutral-900 underline underline-offset-2">Tambah alamat</Link>
+                        <h2 id="judul-alamat" class="text-lg font-semibold text-on-surface">Alamat pengiriman</h2>
+                        <Link href="/account/addresses/create" class="text-sm font-medium text-on-surface underline underline-offset-2">Tambah alamat</Link>
                     </div>
                     {#if addresses.length === 0}
-                        <p class="rounded-lg border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-700">
+                        <p class="rounded-card border border-dashed border-outline-variant bg-surface-lowest p-6 text-sm text-on-surface-variant">
                             Belum ada alamat. <Link href="/account/addresses/create" class="font-medium underline underline-offset-2">Tambahkan alamat</Link>, lalu kembali ke checkout.
                         </p>
                     {:else}
-                        <div class="grid gap-2" role="radiogroup" aria-labelledby="judul-alamat">
+                        <div class="grid gap-3" role="radiogroup" aria-labelledby="judul-alamat">
                             {#each addresses as address (address.id)}
-                                <label class="grid cursor-pointer grid-cols-[auto_1fr] gap-3 rounded-lg border bg-white p-4 text-sm transition-[border-color,box-shadow] duration-150 ease-snappy has-[:checked]:border-neutral-900 has-[:checked]:ring-1 has-[:checked]:ring-neutral-900 border-neutral-200">
+                                <label class="grid cursor-pointer grid-cols-[auto_1fr] gap-3 rounded-card border bg-surface-lowest p-5 text-sm transition-[border-color,box-shadow] duration-150 ease-snappy has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary border-surface-container">
                                     <input type="radio" name="address" value={address.id} bind:group={addressId} class="mt-1" />
                                     <span class="grid gap-0.5">
-                                        <span class="font-medium text-neutral-900">
+                                        <span class="font-medium text-on-surface">
                                             {address.label}
-                                            {#if address.is_default}<span class="ml-1 rounded-full bg-neutral-900 px-2 py-0.5 text-xs font-medium text-white">Utama</span>{/if}
+                                            {#if address.is_default}<span class="ml-1 rounded-full bg-primary-tint px-2.5 py-0.5 text-xs font-medium text-primary">Utama</span>{/if}
                                         </span>
-                                        <span class="text-neutral-900">{address.recipient_name} · {address.phone}</span>
-                                        <span class="text-neutral-700">{address.address_line}</span>
-                                        <span class="text-neutral-700">{address.location} {address.postal_code}</span>
+                                        <span class="text-on-surface">{address.recipient_name} · {address.phone}</span>
+                                        <span class="text-on-surface-variant">{address.address_line}</span>
+                                        <span class="text-on-surface-variant">{address.location} {address.postal_code}</span>
                                     </span>
                                 </label>
                             {/each}
@@ -231,28 +232,28 @@
                 </section>
 
                 <section class="grid gap-3" aria-labelledby="judul-kurir" aria-busy={quoteStatus === 'loading'}>
-                    <h2 id="judul-kurir" class="text-lg font-semibold text-neutral-900">Pengiriman JNE</h2>
+                    <h2 id="judul-kurir" class="text-lg font-semibold text-on-surface">Pengiriman JNE</h2>
                     {#if addressId === null}
-                        <p class="text-sm text-neutral-600">Pilih alamat untuk melihat ongkir.</p>
+                        <p class="text-sm text-on-surface-variant">Pilih alamat untuk melihat ongkir.</p>
                     {:else if quoteStatus === 'loading'}
-                        <p class="text-sm text-neutral-600" role="status">Menghitung ongkir…</p>
+                        <p class="text-sm text-on-surface-variant" role="status">Menghitung ongkir…</p>
                     {:else if quoteStatus === 'error'}
-                        <div class="flex animate-enter flex-wrap items-center gap-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+                        <div class="flex animate-enter flex-wrap items-center gap-3 rounded-control bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
                             {quoteError}
                             <button type="button" onclick={() => addressId !== null && loadQuotes(addressId)} class="font-medium underline underline-offset-2">Coba lagi</button>
                         </div>
                     {:else if quotes.length === 0}
-                        <p class="text-sm text-neutral-700">Belum ada layanan JNE ke alamat ini.</p>
+                        <p class="text-sm text-on-surface-variant">Belum ada layanan JNE ke alamat ini.</p>
                     {:else}
-                        <div class="grid gap-2" role="radiogroup" aria-labelledby="judul-kurir">
+                        <div class="grid gap-3" role="radiogroup" aria-labelledby="judul-kurir">
                             {#each quotes as quote (quote.service)}
-                                <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm transition-[border-color,box-shadow] duration-150 ease-snappy has-[:checked]:border-neutral-900 has-[:checked]:ring-1 has-[:checked]:ring-neutral-900">
+                                <label class="flex cursor-pointer items-center gap-3 rounded-card border border-surface-container bg-surface-lowest p-5 text-sm transition-[border-color,box-shadow] duration-150 ease-snappy has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary">
                                     <input type="radio" name="service" value={quote.service} bind:group={service} />
                                     <span class="grid flex-1 gap-0.5">
-                                        <span class="font-medium text-neutral-900">{quote.name}</span>
-                                        {#if estimate(quote)}<span class="text-neutral-600">Estimasi {estimate(quote)}</span>{/if}
+                                        <span class="font-medium text-on-surface">{quote.name}</span>
+                                        {#if estimate(quote)}<span class="text-on-surface-variant">Estimasi {estimate(quote)}</span>{/if}
                                     </span>
-                                    <span class="font-medium text-neutral-900">{formatRupiah(quote.cost)}</span>
+                                    <span class="font-medium text-on-surface">{formatRupiah(quote.cost)}</span>
                                 </label>
                             {/each}
                         </div>
@@ -260,31 +261,31 @@
                 </section>
 
                 <section class="grid gap-2">
-                    <label for="catatan" class="text-lg font-semibold text-neutral-900">Catatan <span class="text-sm font-normal text-neutral-600">(opsional)</span></label>
+                    <label for="catatan" class="text-lg font-semibold text-on-surface">Catatan <span class="text-sm font-normal text-on-surface-variant">(opsional)</span></label>
                     <textarea id="catatan" bind:value={notes} maxlength="500" rows="3" placeholder="Mis. warna cadangan, titip ke satpam"
-                        class="rounded-md border border-neutral-300 px-3 py-2 text-sm"></textarea>
+                        class="rounded-control border border-outline-variant px-3 py-2 text-sm"></textarea>
                 </section>
             </div>
 
-            <aside class="grid content-start gap-4 rounded-lg border border-neutral-200 bg-white p-4 text-sm" aria-label="Ringkasan pesanan">
-                <h2 class="text-lg font-semibold text-neutral-900">Ringkasan</h2>
+            <aside class="grid content-start self-start gap-4 store-card text-sm" aria-label="Ringkasan pesanan">
+                <h2 class="text-lg font-semibold text-on-surface">Ringkasan</h2>
                 <ul class="grid gap-3">
                     {#each cart.items as line (line.id)}
                         <li class="grid gap-0.5">
                             <div class="flex justify-between gap-2">
-                                <span class="text-neutral-900">{line.product_name} <span class="text-neutral-600">× {line.qty}</span></span>
-                                <span class="text-neutral-900">{formatRupiah(line.line_total)}</span>
+                                <span class="text-on-surface">{line.product_name} <span class="text-on-surface-variant">× {line.qty}</span></span>
+                                <span class="text-on-surface">{formatRupiah(line.line_total)}</span>
                             </div>
-                            <span class="text-neutral-600">{line.label}</span>
+                            <span class="text-on-surface-variant">{line.label}</span>
                             {#if line.price_changed}
                                 <span class="text-amber-800">Harga berubah dari {formatRupiah(line.added_unit_price)} menjadi {formatRupiah(line.unit_price)}.</span>
                             {/if}
                         </li>
                     {/each}
                 </ul>
-                <div class="border-t border-neutral-200 pt-3" aria-live="polite">
+                <div class="border-t border-surface-container pt-3" aria-live="polite">
                     {#if voucher}
-                        <div class="flex animate-enter items-center justify-between gap-2 rounded-md bg-green-50 px-3 py-2 text-green-900">
+                        <div class="flex animate-enter items-center justify-between gap-2 rounded-control bg-success-soft px-4 py-3 text-success">
                             <span>Voucher <strong class="font-semibold">{voucher.code}</strong> dipakai</span>
                             <button type="button" onclick={() => (voucher = null)} class="font-medium underline underline-offset-2">
                                 Lepas <span class="sr-only">voucher {voucher.code}</span>
@@ -292,13 +293,12 @@
                         </div>
                     {:else}
                         <form class="grid gap-1.5" onsubmit={applyVoucher} novalidate>
-                            <label for="voucher" class="font-medium text-neutral-800">Kode voucher</label>
+                            <label for="voucher" class="font-medium text-on-surface">Kode voucher</label>
                             <div class="flex gap-2">
                                 <input id="voucher" name="voucher_code" bind:value={voucherInput} maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"
                                     aria-invalid={voucherError ? 'true' : undefined} aria-describedby={voucherError ? 'voucher-error' : undefined}
-                                    class="min-w-0 flex-1 rounded-md border border-neutral-300 px-3 py-2 uppercase aria-[invalid=true]:border-red-600" />
-                                <button type="submit" disabled={checkingVoucher}
-                                    class="rounded-md border border-neutral-300 px-3 py-2 font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-60">
+                                    class="min-w-0 flex-1 rounded-control border border-outline-variant px-3 py-2 uppercase aria-[invalid=true]:border-red-600" />
+                                <button type="submit" disabled={checkingVoucher} class="btn-secondary">
                                     {checkingVoucher ? 'Mengecek…' : 'Pakai'}
                                 </button>
                             </div>
@@ -307,22 +307,22 @@
                     {/if}
                 </div>
 
-                <dl class="grid grid-cols-[1fr_auto] gap-2 border-t border-neutral-200 pt-3">
-                    <dt class="text-neutral-600">Subtotal ({cart.item_count} barang)</dt>
-                    <dd class="text-neutral-900">{formatRupiah(cart.subtotal)}</dd>
+                <dl class="grid grid-cols-[1fr_auto] gap-2 [&_dd]:text-right border-t border-surface-container pt-3">
+                    <dt class="text-on-surface-variant">Subtotal ({cart.item_count} barang)</dt>
+                    <dd class="text-on-surface">{formatRupiah(cart.subtotal)}</dd>
                     {#if voucher}
-                        <dt class="text-neutral-600">Diskon</dt>
-                        <dd class="text-green-800">−{formatRupiah(voucher.discount_total)}</dd>
+                        <dt class="text-on-surface-variant">Diskon</dt>
+                        <dd class="text-success">−{formatRupiah(voucher.discount_total)}</dd>
                     {/if}
-                    <dt class="text-neutral-600">Ongkir</dt>
-                    <dd class="text-neutral-900">{chosen ? formatRupiah(chosen.cost) : '—'}</dd>
-                    <dt class="font-semibold text-neutral-900">Total</dt>
-                    <dd class="font-semibold text-neutral-900">{chosen ? formatRupiah(total) : '—'}</dd>
+                    <dt class="text-on-surface-variant">Ongkir</dt>
+                    <dd class="text-on-surface">{chosen ? formatRupiah(chosen.cost) : '—'}</dd>
+                    <dt class="font-semibold text-on-surface">Total</dt>
+                    <dd class="font-semibold text-on-surface">{chosen ? formatRupiah(total) : '—'}</dd>
                 </dl>
 
                 <div aria-live="polite">
                     {#if error}
-                        <p role="alert" class="grid animate-enter gap-1 rounded-md bg-red-50 px-3 py-2 text-red-800">
+                        <p role="alert" class="grid animate-enter gap-1 rounded-control bg-red-50 px-4 py-3 text-red-800">
                             {error}
                             {#if backToCart}<Link href="/cart" class="font-medium underline underline-offset-2">Kembali ke keranjang</Link>{/if}
                             {#if toOrders}<Link href="/account/orders" class="font-medium underline underline-offset-2">Lihat pesanan saya</Link>{/if}
@@ -330,11 +330,10 @@
                     {/if}
                 </div>
 
-                <button type="button" onclick={placeOrder} disabled={!ready}
-                    class="rounded-md bg-neutral-900 px-4 py-2.5 font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-400">
+                <button type="button" onclick={placeOrder} disabled={!ready} class="btn-primary">
                     {placing ? 'Membuat pesanan…' : 'Buat pesanan & bayar'}
                 </button>
-                <p class="text-xs text-neutral-600">Anda akan diarahkan ke halaman pembayaran Xendit. Stok ditahan sampai batas waktu bayar.</p>
+                <p class="text-xs text-on-surface-variant">Anda akan diarahkan ke halaman pembayaran Xendit. Stok ditahan sampai batas waktu bayar.</p>
             </aside>
         </div>
     </main>

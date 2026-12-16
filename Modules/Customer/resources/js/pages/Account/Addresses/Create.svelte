@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import BackLink from '@/components/store/BackLink.svelte';
+    import StoreLayout from '@/components/store/StoreLayout.svelte';
     import AddressForm from '../../../components/AddressForm.svelte';
 </script>
 
@@ -7,16 +8,18 @@
     <title>Tambah alamat</title>
 </svelte:head>
 
-<main class="mx-auto grid max-w-2xl gap-6 px-4 py-10">
-    <header class="grid gap-1">
-        <Link href="/account/addresses" class="text-sm text-neutral-600 underline underline-offset-2">← Alamat saya</Link>
-        <h1 class="text-2xl font-semibold text-neutral-900">Tambah alamat</h1>
-    </header>
+<StoreLayout>
+    <main class="mx-auto grid w-full max-w-2xl gap-6">
+        <header class="grid gap-1">
+            <BackLink href="/account/addresses" label="Alamat saya" />
+            <h1 class="text-headline-mobile text-on-surface sm:text-headline">Tambah alamat</h1>
+        </header>
 
-    <AddressForm
-        initial={{ label: 'Rumah', recipient_name: '', phone: '', address_line: '', shipping_location_id: null, postal_code: '', is_default: false }}
-        locationLabel={null}
-        submitLabel="Simpan alamat"
-        onsubmit={(form) => form.post('/account/addresses')}
-    />
+        <AddressForm
+            initial={{ label: 'Rumah', recipient_name: '', phone: '', address_line: '', shipping_location_id: null, postal_code: '', is_default: false }}
+            locationLabel={null}
+            submitLabel="Simpan alamat"
+            onsubmit={(form) => form.post('/account/addresses')}
+        />
 </main>
+</StoreLayout>

@@ -10,11 +10,11 @@
 
 <div class="grid gap-3">
     {#if error}
-        <p role="alert" class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
+        <p role="alert" class="rounded-control bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
     {/if}
     <!-- Tautan biasa, bukan Link Inertia: tujuannya halaman Google di domain lain. -->
     <a href="/auth/google"
-        class="flex items-center justify-center gap-3 rounded-md border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium text-neutral-900 hover:bg-neutral-50">
+        class="flex items-center justify-center gap-3 btn-secondary">
         <svg aria-hidden="true" viewBox="0 0 48 48" class="size-5">
             <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
             <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
@@ -23,7 +23,7 @@
         </svg>
         {label}
     </a>
-    <p class="flex items-center gap-3 text-xs text-neutral-500" aria-hidden="true">
-        <span class="h-px flex-1 bg-neutral-200"></span>atau<span class="h-px flex-1 bg-neutral-200"></span>
+    <p class="flex items-center gap-3 text-xs text-on-surface-variant" aria-hidden="true">
+        <span class="h-px flex-1 bg-surface-container"></span>atau<span class="h-px flex-1 bg-surface-container"></span>
     </p>
 </div>

@@ -3,6 +3,7 @@
     import FormField from '@/components/FormField.svelte';
     import GoogleSignIn from '../../components/GoogleSignIn.svelte';
     import LegalConsent from '../../components/LegalConsent.svelte';
+    import AuthLayout from '../../components/AuthLayout.svelte';
 
     let { google_login = false }: { google_login?: boolean } = $props();
     let googleError = $derived(($page.props as { errors?: Record<string, string> }).errors?.google ?? null);
@@ -23,13 +24,8 @@
     <title>Daftar</title>
 </svelte:head>
 
-<main class="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-4 py-10">
-    <header class="grid gap-1">
-        <h1 class="text-2xl font-semibold text-neutral-900">Buat akun</h1>
-        <p class="text-sm text-neutral-600">
-            Sudah punya akun? <Link href="/login" class="font-medium text-neutral-900 underline underline-offset-2">Masuk</Link>
-        </p>
-    </header>
+<AuthLayout title="Buat akun">
+    {#snippet intro()}Sudah punya akun? <Link href="/login" class="font-semibold text-primary underline underline-offset-2">Masuk</Link>{/snippet}
 
     {#if google_login}
         <GoogleSignIn label="Daftar dengan Google" error={googleError} />
@@ -48,11 +44,10 @@
         <FormField id="password_confirmation" name="password_confirmation" label="Ulangi kata sandi" type="password" autocomplete="new-password" required
             value={$form.password_confirmation} oninput={(event) => ($form.password_confirmation = valueOf(event))} />
 
-        <button type="submit" disabled={$form.processing}
-            class="rounded-md bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60">
+        <button type="submit" disabled={$form.processing} class="btn-primary w-full">
             {$form.processing ? 'Memproses…' : 'Daftar'}
         </button>
     </form>
 
     <LegalConsent />
-</main>
+</AuthLayout>

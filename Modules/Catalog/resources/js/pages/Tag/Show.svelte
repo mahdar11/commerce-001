@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import Breadcrumb from '@/components/store/Breadcrumb.svelte';
     import StoreLayout from '@/components/store/StoreLayout.svelte';
     import ListingView from '../../components/store/ListingView.svelte';
     import type { ListingFacets, ListingFilterValues, ProductPage } from '../../types';
@@ -22,15 +22,9 @@
 
 <StoreLayout>
     <main class="grid gap-6">
-        <nav aria-label="Breadcrumb" class="text-sm text-neutral-600">
-            <ol class="flex flex-wrap items-center gap-1.5">
-                <li><Link href="/" class="hover:text-neutral-900 hover:underline">Beranda</Link></li>
-                <li aria-hidden="true">/</li>
-                <li aria-current="page" class="text-neutral-900">{tag.name}</li>
-            </ol>
-        </nav>
+        <Breadcrumb current={tag.name} />
 
-        <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">{tag.name}</h1>
+        <h1 class="text-headline-mobile text-on-surface sm:text-headline">{tag.name}</h1>
 
         <ListingView basePath={`/t/${tag.slug}`} {filters} {facets} {products} priceGroup={price_group} />
     </main>

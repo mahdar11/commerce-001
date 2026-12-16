@@ -47,9 +47,9 @@
     }
 </script>
 
-<form class="grid gap-4 rounded-lg border border-neutral-200 bg-white p-6" onsubmit={submit} novalidate>
+<form class="grid gap-4 store-card" onsubmit={submit} novalidate>
     {#if ($form.errors as Record<string, string>).address}
-        <p role="alert" class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{($form.errors as Record<string, string>).address}</p>
+        <p role="alert" class="rounded-control bg-red-50 px-4 py-3 text-sm text-red-800">{($form.errors as Record<string, string>).address}</p>
     {/if}
 
     <FormField id="label" name="label" label="Label alamat" hint="Mis. Rumah, Kantor, Kos" required
@@ -63,12 +63,12 @@
     <LocationPicker id="shipping_location" label="Kecamatan" {selected} error={$form.errors.shipping_location_id} onselect={pickLocation} />
 
     <div class="grid gap-1.5">
-        <label for="address_line" class="text-sm font-medium text-neutral-800">Alamat lengkap</label>
+        <label for="address_line" class="text-sm font-medium text-on-surface">Alamat lengkap</label>
         <textarea id="address_line" rows="3" maxlength="255" autocomplete="street-address" bind:value={$form.address_line}
             aria-invalid={$form.errors.address_line ? 'true' : undefined}
             aria-describedby={$form.errors.address_line ? 'address_line-error' : 'address_line-hint'}
-            class="rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/40 aria-[invalid=true]:border-red-600"></textarea>
-        <p id="address_line-hint" class="text-sm text-neutral-500">Nama jalan, nomor rumah, RT/RW, patokan.</p>
+            class="rounded-control border border-outline-variant bg-surface-lowest px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 aria-[invalid=true]:border-red-600"></textarea>
+        <p id="address_line-hint" class="text-sm text-on-surface-variant">Nama jalan, nomor rumah, RT/RW, patokan.</p>
         {#if $form.errors.address_line}<p id="address_line-error" role="alert" class="text-sm text-red-700">{$form.errors.address_line}</p>{/if}
     </div>
 
@@ -76,16 +76,16 @@
         value={$form.postal_code} error={$form.errors.postal_code} oninput={(e) => ($form.postal_code = valueOf(e))} />
 
     {#if defaultLocked}
-        <p class="text-sm text-neutral-700">Ini alamat utama Anda.</p>
+        <p class="text-sm text-on-surface-variant">Ini alamat utama Anda.</p>
     {:else}
-        <label class="flex items-center gap-2 text-sm text-neutral-800">
+        <label class="flex items-center gap-2 text-sm text-on-surface">
             <input type="checkbox" bind:checked={$form.is_default} class="size-4" />
             Jadikan alamat utama
         </label>
     {/if}
 
     <button type="submit" disabled={$form.processing}
-        class="justify-self-start rounded-md bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60">
+        class="justify-self-start btn-primary">
         {submitLabel}
     </button>
 </form>
