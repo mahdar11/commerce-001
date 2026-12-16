@@ -177,12 +177,84 @@ describe('activate', function () {
         expect($product->refresh()->status)->toBe('draft');
     });
 
-    it('refuses to activate a product that is not a draft', function () {
-        $product = Product::factory()->create(['status' => 'archived']);
+    it('refuses to activate a product that is already active', function () {
+        $product = Product::factory()->create(['status' => 'active']);
 
         $this->actingAs(adminWith(AdminRole::CatalogAdmin), 'admin')
             ->post("/admin/products/{$product->id}/activate")
             ->assertSessionHasErrors('activation');
+    });
+});
+
+describe('deactivate and activate again', function () {
+    beforeEach(function () {
+        $this->product = Product::factory()->create([
+            'status' => 'active',
+            'category_id' => Category::factory()->create()->id,
+            'size_chart_id' => SizeChart::factory()->create()->id,
+        ]);
+        ProductVariant::factory()->for($this->product)->create(['status' => 'active']);
+        ProductImage::factory()->for($this->product)->create();
+    });
+
+    it('deactivates an active product so it leaves the store', function () {
+        $this->actingAs(adminWith(AdminRole::CatalogAdmin), 'admin')
+            ->post("/admin/products/{$this->product->id}/deactivate")
+            ->assertRedirect("/admin/products/{$this->product->id}/edit")
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('flash.success', 'Produk dinonaktifkan dan tidak tampil lagi di toko.');
+
+        expect($this->product->refresh()->status)->toBe('archived');
+        $this->get("/p/{$this->product->slug}")->assertNotFound();
+    });
+
+    it('activates the deactivated product again with the same variants', function () {
+        $admin = adminWith(AdminRole::CatalogAdmin);
+        $this->actingAs($admin, 'admin')->post("/admin/products/{$this->product->id}/deactivate");
+
+        $this->actingAs($admin, 'admin')
+            ->post("/admin/products/{$this->product->id}/activate")
+            ->assertSessionHasNoErrors();
+
+        expect($this->product->refresh()->status)->toBe('active');
+        $this->get("/p/{$this->product->slug}")->assertOk();
+    });
+
+    it('refuses to deactivate a draft', function () {
+        $draft = Product::factory()->create(['status' => 'draft']);
+
+        $this->actingAs(adminWith(AdminRole::CatalogAdmin), 'admin')
+            ->post("/admin/products/{$draft->id}/deactivate")
+            ->assertSessionHasErrors('activation');
+
+        expect($draft->refresh()->status)->toBe('draft');
+    });
+
+    it('tells the edit page which status actions are available', function () {
+        $admin = adminWith(AdminRole::CatalogAdmin);
+
+        $this->actingAs($admin, 'admin')
+            ->get("/admin/products/{$this->product->id}/edit")
+            ->assertInertia(fn ($page) => $page
+                ->where('activation.can_activate', false)
+                ->where('activation.can_deactivate', true));
+
+        $this->actingAs($admin, 'admin')->post("/admin/products/{$this->product->id}/deactivate");
+
+        $this->actingAs($admin, 'admin')
+            ->get("/admin/products/{$this->product->id}/edit")
+            ->assertInertia(fn ($page) => $page
+                ->where('product.status_label', 'Nonaktif')
+                ->where('activation.can_activate', true)
+                ->where('activation.can_deactivate', false));
+    });
+
+    it('is closed to order admins', function () {
+        $this->actingAs(adminWith(AdminRole::OrderAdmin), 'admin')
+            ->post("/admin/products/{$this->product->id}/deactivate")
+            ->assertForbidden();
+
+        expect($this->product->refresh()->status)->toBe('active');
     });
 });
 

@@ -14,7 +14,7 @@ use Modules\Catalog\Domain\ValueObjects\ProductActivationFacts;
 use Modules\Catalog\Infrastructure\Models\Product;
 
 /**
- * Mengaktifkan produk draft bila semua syarat FSD bagian 2 terpenuhi.
+ * Mengaktifkan produk draf, atau produk nonaktif yang dijual lagi, bila semua syarat FSD bagian 2 terpenuhi.
  * Semua syarat yang belum terpenuhi dilaporkan sekaligus agar admin bisa melengkapinya.
  */
 final class ProductActivator
