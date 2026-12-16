@@ -54,6 +54,12 @@ describe('confirmation dialog', () => {
         document.body.innerHTML = '';
     });
 
+    it('shows a Lucide icon', async () => {
+        void confirmDialog({ title: 'Hapus alamat?', confirmText: 'Hapus alamat', danger: true });
+
+        expect((await openDialog()).querySelector('.swal2-icon svg.lucide-triangle-alert')).toBeTruthy();
+    });
+
     it('resolves true only when the specific action button is pressed', async () => {
         const answer = confirmDialog({ title: 'Hapus voucher HEMAT10?', text: 'Pesanan yang sudah memakainya tidak berubah.', confirmText: 'Hapus voucher', danger: true });
         const dialog = await openDialog();

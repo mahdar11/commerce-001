@@ -248,6 +248,8 @@ Component implementations live as individual HTML sticker sheet files in
 `components/`. Each file contains the canonical, styled HTML components with
 `<!-- COMPONENT: name -->` comment markers. Read each file before use.
 
+In the storefront code these are: `.btn-primary`, `.btn-secondary`, `.btn-danger`, and `.store-card` in `resources/css/app.css`; `SelectInput`, `BackLink`, and `Breadcrumb` in `resources/js/components/store/`; and `AuthLayout` (navy gradient with shopping icons) for sign-in pages. Icons always come from Lucide, except third-party brand logos.
+
 - **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`
 - **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
 - **Chip** → `@components/chip.html` — `chip-action`, `chip-input`, `chip-with-icon`

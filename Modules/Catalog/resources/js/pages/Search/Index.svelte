@@ -28,7 +28,7 @@
 
 <StoreLayout>
     <main class="grid gap-6">
-        <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">{heading}</h1>
+        <h1 class="text-headline-mobile text-on-surface sm:text-headline">{heading}</h1>
         <ListingView basePath="/search" {filters} {facets} {products} priceGroup={price_group} {categories} showGender />
     </main>
 </StoreLayout>

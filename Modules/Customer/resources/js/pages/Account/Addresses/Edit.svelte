@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import BackLink from '@/components/store/BackLink.svelte';
+    import StoreLayout from '@/components/store/StoreLayout.svelte';
     import AddressForm from '../../../components/AddressForm.svelte';
 
     interface Props {
@@ -23,25 +24,27 @@
     <title>Ubah alamat</title>
 </svelte:head>
 
-<main class="mx-auto grid max-w-2xl gap-6 px-4 py-10">
-    <header class="grid gap-1">
-        <Link href="/account/addresses" class="text-sm text-neutral-600 underline underline-offset-2">← Alamat saya</Link>
-        <h1 class="text-2xl font-semibold text-neutral-900">Ubah alamat</h1>
-    </header>
+<StoreLayout>
+    <main class="mx-auto grid w-full max-w-2xl gap-6">
+        <header class="grid gap-1">
+            <BackLink href="/account/addresses" label="Alamat saya" />
+            <h1 class="text-headline-mobile text-on-surface sm:text-headline">Ubah alamat</h1>
+        </header>
 
-    <AddressForm
-        initial={{
-            label: address.label,
-            recipient_name: address.recipient_name,
-            phone: address.phone,
-            address_line: address.address_line,
-            shipping_location_id: address.shipping_location_id,
-            postal_code: address.postal_code,
-            is_default: address.is_default,
-        }}
-        locationLabel={address.location}
-        submitLabel="Simpan perubahan"
-        defaultLocked={address.is_default}
-        onsubmit={(form) => form.put(`/account/addresses/${address.id}`)}
-    />
+        <AddressForm
+            initial={{
+                label: address.label,
+                recipient_name: address.recipient_name,
+                phone: address.phone,
+                address_line: address.address_line,
+                shipping_location_id: address.shipping_location_id,
+                postal_code: address.postal_code,
+                is_default: address.is_default,
+            }}
+            locationLabel={address.location}
+            submitLabel="Simpan perubahan"
+            defaultLocked={address.is_default}
+            onsubmit={(form) => form.put(`/account/addresses/${address.id}`)}
+        />
 </main>
+</StoreLayout>

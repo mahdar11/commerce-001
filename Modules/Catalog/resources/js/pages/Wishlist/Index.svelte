@@ -46,23 +46,23 @@
 <StoreLayout>
     <main class="grid gap-6">
         <header class="grid gap-1">
-            <h1 class="text-2xl font-semibold text-neutral-900">Wishlist</h1>
-            <p class="text-sm text-neutral-600">
+            <h1 class="text-headline-mobile text-on-surface sm:text-headline">Wishlist</h1>
+            <p class="text-sm text-on-surface-variant">
                 {items.length} produk tersimpan (maks. {limit}).
                 {#if price_group !== 'retail'}Harga yang tampil adalah harga reseller untuk 1 potong.{/if}
             </p>
         </header>
 
         <div aria-live="polite">
-            {#if notice}<p class="animate-enter rounded-md bg-neutral-100 px-3 py-2 text-sm text-neutral-800">{notice}</p>{/if}
-            {#if error}<p role="alert" class="animate-enter rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>{/if}
+            {#if notice}<p class="animate-enter rounded-control bg-surface-container px-4 py-3 text-sm text-on-surface">{notice}</p>{/if}
+            {#if error}<p role="alert" class="animate-enter rounded-control bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>{/if}
         </div>
 
         {#if items.length === 0}
-            <section class="grid justify-items-start gap-3 rounded-lg border border-neutral-200 bg-white p-6 text-sm">
-                <p class="text-neutral-900">Belum ada produk tersimpan.</p>
-                <p class="text-neutral-600">Tekan tombol <strong>Wishlist</strong> di halaman produk untuk menyimpannya di sini.</p>
-                <Link href="/" class="font-medium text-neutral-900 underline underline-offset-2">Lihat produk</Link>
+            <section class="grid justify-items-start gap-3 store-card text-sm">
+                <p class="text-on-surface">Belum ada produk tersimpan.</p>
+                <p class="text-on-surface-variant">Tekan tombol <strong>Wishlist</strong> di halaman produk untuk menyimpannya di sini.</p>
+                <Link href="/" class="font-medium text-on-surface underline underline-offset-2">Lihat produk</Link>
             </section>
         {:else}
             <ul class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
@@ -72,7 +72,7 @@
                         <!-- relative z-10: di atas tautan kartu (::after) agar tombol tetap bisa ditekan. -->
                         <button type="button" onclick={() => remove(card)} disabled={removing !== null}
                             aria-label={`Hapus ${card.name} dari wishlist`}
-                            class="relative z-10 justify-self-start text-sm font-medium text-neutral-700 underline underline-offset-2 hover:text-neutral-900 disabled:opacity-50">
+                            class="relative z-10 justify-self-start text-sm font-medium text-on-surface-variant underline underline-offset-2 hover:text-primary disabled:opacity-50">
                             {removing === card.slug ? 'Menghapus…' : 'Hapus'}
                         </button>
                     </li>

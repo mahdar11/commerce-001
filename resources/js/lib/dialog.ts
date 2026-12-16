@@ -5,6 +5,9 @@
  * - Aksi berbahaya memfokuskan "Batal" lebih dulu agar Enter tidak langsung menghapus.
  * - SweetAlert2 dimuat saat dialog pertama dibuka, tidak ikut ke muatan awal halaman maupun SSR.
  */
+import CircleQuestionMark from '@lucide/svelte/icons/circle-question-mark';
+import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+import { mount, unmount } from 'svelte';
 import type { SweetAlertOptions } from 'sweetalert2';
 
 export interface ConfirmOptions {
@@ -33,12 +36,23 @@ async function sweetAlert() {
     return Swal;
 }
 
+/** Ikon Lucide menggantikan gambar bawaan SweetAlert2. */
+function dialogIcon(danger: boolean): string {
+    const target = document.createElement('span');
+    const icon = mount(danger ? TriangleAlert : CircleQuestionMark, { target, props: { size: 28, strokeWidth: 1.75, 'aria-hidden': 'true' } });
+    const html = target.innerHTML;
+    void unmount(icon);
+
+    return html;
+}
+
 function baseOptions({ title, text, confirmText, cancelText = 'Batal', danger = false }: ConfirmOptions): SweetAlertOptions {
     return {
         titleText: title,
         text,
         icon: danger ? 'warning' : 'question',
-        iconColor: danger ? '#b91c1c' : '#0284c7',
+        iconHtml: dialogIcon(danger),
+        iconColor: danger ? '#b91c1c' : '#133465',
         showCancelButton: true,
         confirmButtonText: confirmText,
         cancelButtonText: cancelText,

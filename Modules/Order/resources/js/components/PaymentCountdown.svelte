@@ -43,29 +43,29 @@
     const pad = (value: number) => String(value).padStart(2, '0');
 </script>
 
-<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg bg-linear-to-r px-4 py-3 ring-1 transition-colors duration-150 ease-snappy
-    {urgent ? 'from-amber-50 to-orange-50 ring-amber-200' : 'from-sky-50 to-white ring-neutral-200'}">
+<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-card bg-linear-to-r px-4 py-3 ring-1 transition-colors duration-150 ease-snappy
+    {urgent ? 'from-amber-50 to-orange-50 ring-amber-200' : 'from-sky-50 to-white ring-surface-container'}">
     <div class="flex min-w-0 items-center gap-3">
-        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white ring-1 {urgent ? 'text-amber-600 ring-amber-200' : 'text-sky-600 ring-sky-100'}">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-lowest ring-1 {urgent ? 'text-amber-600 ring-amber-200' : 'text-sky-600 ring-sky-100'}">
             <Clock class="size-[1.125rem]" strokeWidth={1.75} />
         </span>
         <div class="grid min-w-0">
-            <p id="judul-sisa-waktu" class="font-medium text-neutral-900">Sisa waktu pembayaran</p>
-            <p class="text-xs text-neutral-600">Stok ditahan sampai waktu habis.</p>
+            <p id="judul-sisa-waktu" class="font-medium text-on-surface">Sisa waktu pembayaran</p>
+            <p class="text-xs text-on-surface-variant">Stok ditahan sampai waktu habis.</p>
         </div>
     </div>
 
     <!-- role="timer" dan aria-live="off": isinya berubah tiap detik, jadi tidak dibacakan otomatis oleh pembaca layar. -->
     <div role="timer" aria-live="off" aria-labelledby="judul-sisa-waktu" class="flex items-start gap-1.5 tabular-nums">
         {#if left.expired}
-            <p class="py-1.5 font-medium text-neutral-700">Waktu pembayaran habis</p>
+            <p class="py-1.5 font-medium text-on-surface-variant">Waktu pembayaran habis</p>
         {:else}
             {#each segments as segment, index (segment.unit)}
-                {#if index > 0}<span aria-hidden="true" class="pt-1.5 text-lg font-semibold text-neutral-400">:</span>{/if}
+                {#if index > 0}<span aria-hidden="true" class="pt-1.5 text-lg font-semibold text-outline">:</span>{/if}
                 <span class="grid justify-items-center gap-1">
-                    <span class="min-w-11 rounded-md bg-white px-2 py-1 text-center text-lg leading-7 font-semibold ring-1 ring-neutral-200
-                        {urgent ? 'text-amber-800' : 'text-neutral-900'}">{pad(segment.value)}</span>
-                    <span class="text-[11px] leading-none text-neutral-500">{segment.unit}</span>
+                    <span class="min-w-11 rounded-control bg-surface-lowest px-2 py-1 text-center text-lg leading-7 font-semibold ring-1 ring-surface-container
+                        {urgent ? 'text-amber-800' : 'text-on-surface'}">{pad(segment.value)}</span>
+                    <span class="text-[11px] leading-none text-on-surface-variant">{segment.unit}</span>
                 </span>
             {/each}
         {/if}

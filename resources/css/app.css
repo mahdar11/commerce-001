@@ -67,7 +67,59 @@
         @apply bg-surface font-body text-on-surface;
         /* Spasi bawaan Plus Jakarta Sans rapat di ukuran kecil. */
         word-spacing: 0.06em;
+        accent-color: var(--color-primary);
+
+        /* Komponen yang dipakai bersama admin (FormField) memakai palet netral; di toko palet itu ikut token. */
+        --color-neutral-900: var(--color-on-surface);
+        --color-neutral-800: var(--color-on-surface);
+        --color-neutral-700: var(--color-on-surface-variant);
+        --color-neutral-600: var(--color-on-surface-variant);
+        --color-neutral-500: var(--color-on-surface-variant);
+        --color-neutral-300: var(--color-outline-variant);
+        --color-neutral-200: var(--color-surface-container);
+        --color-neutral-100: var(--color-surface-low);
+        --radius-md: var(--radius-control);
     }
+    .store :where(input:not([type='checkbox'], [type='radio'])) {
+        min-height: 2.75rem;
+    }
+
+    .store :where(input:not([type='checkbox'], [type='radio']), textarea) {
+        background-color: var(--color-surface-lowest);
+    }
+
+    .btn-primary,
+    .btn-secondary,
+    .btn-danger {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 py-2.5 text-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+    .btn-primary {
+        @apply bg-primary text-on-primary not-disabled:hover:bg-primary-container focus-visible:outline-primary;
+    }
+    .btn-secondary {
+        @apply border border-outline-variant bg-surface-lowest text-primary not-disabled:hover:border-primary not-disabled:hover:bg-primary-soft focus-visible:outline-primary;
+    }
+    .btn-danger {
+        @apply bg-red-700 text-white not-disabled:hover:bg-red-800 focus-visible:outline-red-700;
+    }
+    .store-card {
+        @apply rounded-card bg-surface-lowest p-5 shadow-rest sm:p-6;
+    }
+}
+
+/* Di luar @layer agar menang atas kelas fokus netral di komponen bersama. */
+.store :is(input, select, textarea):focus:not([aria-invalid='true']) {
+    border-color: var(--color-primary);
+}
+/* Tombol hapus dan panah angka bawaan browser; ikon toko semuanya dari Lucide. */
+.store input[type='search']::-webkit-search-cancel-button,
+.store input[type='number']::-webkit-inner-spin-button,
+.store input[type='number']::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
+.store input[type='number'] {
+    appearance: textfield;
 }
 
 /* Isi halaman CMS (Markdown yang dirender server). */
@@ -219,4 +271,18 @@
 }
 .swal2-validation-message.dialog-validation::before {
     display: none;
+}
+
+/* Dialog yang dibuka dari halaman toko: tombol dan huruf ikut design system toko. */
+body:has(.store) .swal2-popup.dialog-popup {
+    @apply rounded-card font-body text-on-surface;
+}
+body:has(.store) .dialog-button {
+    @apply rounded-full px-6 font-semibold;
+}
+body:has(.store) .dialog-button-primary {
+    @apply bg-primary hover:bg-primary-container focus-visible:outline-primary;
+}
+body:has(.store) .dialog-button-secondary {
+    @apply border-outline-variant text-primary hover:bg-primary-soft focus-visible:outline-primary;
 }

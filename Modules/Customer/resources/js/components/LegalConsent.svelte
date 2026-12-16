@@ -9,11 +9,11 @@
 </script>
 
 {#if terms || privacy}
-    <p class="text-xs text-neutral-600">
+    <p class="text-xs text-on-surface-variant">
         Dengan mendaftar, termasuk lewat Google, Anda menyetujui
-        {#if terms}<Link href="/info/syarat-ketentuan" class="font-medium text-neutral-900 underline underline-offset-2">{terms.title}</Link>{/if}
+        {#if terms}<Link href="/info/syarat-ketentuan" class="font-medium text-on-surface underline underline-offset-2">{terms.title}</Link>{/if}
         {#if terms && privacy} dan {/if}
-        {#if privacy}<Link href="/info/kebijakan-privasi" class="font-medium text-neutral-900 underline underline-offset-2">{privacy.title}</Link>{/if}
+        {#if privacy}<Link href="/info/kebijakan-privasi" class="font-medium text-on-surface underline underline-offset-2">{privacy.title}</Link>{/if}
         kami.
     </p>
 {/if}

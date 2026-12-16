@@ -95,9 +95,9 @@
 </script>
 
 <div class="grid gap-1.5">
-    <label for={id} class="text-sm font-medium text-neutral-800">{label}</label>
+    <label for={id} class="text-sm font-medium text-on-surface">{label}</label>
     {#if selected}
-        <p class="text-sm text-neutral-900" id="{id}-selected">Terpilih: <strong>{selected.label}</strong></p>
+        <p class="text-sm text-on-surface" id="{id}-selected">Terpilih: <strong>{selected.label}</strong></p>
     {/if}
     <div class="relative">
         <input
@@ -115,14 +115,14 @@
             aria-activedescendant={open && active >= 0 ? `${id}-option-${options[active]?.id}` : undefined}
             aria-invalid={error ? 'true' : undefined}
             aria-describedby={[selected ? `${id}-selected` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined}
-            class="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/40 aria-[invalid=true]:border-red-600"
+            class="w-full rounded-control border border-outline-variant bg-surface-lowest px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 aria-[invalid=true]:border-red-600"
         />
         {#if open && options.length > 0}
             <ul id={listId} role="listbox" aria-label={label}
-                class="absolute z-10 mt-1 max-h-64 w-full origin-top animate-pop overflow-auto rounded-md border border-neutral-200 bg-white py-1 text-sm shadow-lg">
+                class="absolute z-10 mt-1 max-h-64 w-full origin-top animate-pop overflow-auto rounded-control border border-surface-container bg-surface-lowest py-1 text-sm shadow-lg">
                 {#each options as option, i (option.id)}
                     <li id="{id}-option-{option.id}" role="option" aria-selected={i === active}
-                        class="cursor-pointer px-3 py-2 aria-selected:bg-neutral-100"
+                        class="cursor-pointer px-3 py-2 aria-selected:bg-surface-container"
                         onmousedown={(e) => { e.preventDefault(); choose(option); }}>
                         {option.label}{option.postal_code ? ` · ${option.postal_code}` : ''}
                     </li>
