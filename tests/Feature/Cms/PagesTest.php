@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Cms\Infrastructure\Models\Page;
 use Modules\Identity\Database\Seeders\AdminRbacSeeder;
@@ -37,6 +38,33 @@ describe('legal pages ship as drafts (NFR-10)', function () {
             ->and($pages->every(fn (Page $page) => ! $page->is_published))->toBeTrue()
             ->and($pages['kebijakan-privasi']->body)->toContain('[ISI:')->toContain('Xendit')->toContain('JNE')->toContain('Google')
             ->and($pages['syarat-ketentuan']->body)->toContain('[ISI:');
+    });
+
+    it('leaves only the store contact for the owner to fill in', function () {
+        Page::all()->each(function (Page $page) {
+            expect(Page::placeholdersIn($page->body))->toBe(1)
+                ->and($page->body)->toContain('Velvet Muse')->toContain('[ISI: email atau nomor WhatsApp toko]');
+        });
+    });
+
+    it('replaces an untouched old draft but never text the owner edited or published', function () {
+        $migration = require base_path('Modules/Cms/Database/migrations/2026_12_17_100001_refresh_untouched_legal_drafts.php');
+        $terms = Page::where('slug', 'syarat-ketentuan')->sole();
+        $privacy = Page::where('slug', 'kebijakan-privasi')->sole();
+        $then = '2026-12-11 08:00:00+07';
+        $old = fn (Page $page, array $values) => DB::table('pages')->where('id', $page->id)
+            ->update(['body' => 'Draf lama', 'created_at' => $then, 'updated_at' => $then, ...$values]);
+
+        $old($terms, []);
+        $old($privacy, ['updated_at' => '2026-12-12 08:00:00+07']);
+        $migration->up();
+        expect($terms->refresh()->body)->toContain('## Komplain, penukaran, dan pengembalian dana')
+            ->and($terms->is_published)->toBeFalse()
+            ->and($privacy->refresh()->body)->toBe('Draf lama');
+
+        $old($terms, ['is_published' => true]);
+        $migration->up();
+        expect($terms->refresh()->body)->toBe('Draf lama');
     });
 
     it('counts the placeholders left before publishing', function () {

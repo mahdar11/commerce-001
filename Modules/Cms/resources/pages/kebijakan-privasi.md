@@ -1,10 +1,8 @@
-> **Draf.** Lengkapi setiap bagian bertanda [ISI: …] dan minta tinjauan konsultan hukum sebelum menayangkan halaman ini. Hapus kotak ini setelah selesai.
-
 Kebijakan ini menjelaskan data pribadi apa yang kami kumpulkan saat Anda berbelanja di toko ini, untuk apa data itu dipakai, dengan siapa dibagikan, dan hak Anda sesuai Undang-Undang No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
 
 ## Siapa kami
 
-Toko ini dikelola oleh [ISI: nama badan usaha atau pemilik], beralamat di [ISI: alamat lengkap], sebagai pengendali data pribadi Anda. Pertanyaan tentang data pribadi dapat dikirim ke [ISI: email kontak privasi].
+Toko ini dikelola oleh **Velvet Muse** sebagai pengendali data pribadi Anda. Pertanyaan dan permintaan tentang data pribadi dapat dikirim ke [ISI: email atau nomor WhatsApp toko].
 
 ## Data yang kami kumpulkan
 
@@ -25,7 +23,7 @@ Toko ini dikelola oleh [ISI: nama badan usaha atau pemilik], beralamat di [ISI: 
 - Menangani komplain dan pertanyaan Anda.
 - Memenuhi kewajiban hukum, termasuk pembukuan dan perpajakan.
 
-Dasar pemrosesannya adalah pelaksanaan perjanjian jual beli dengan Anda, kewajiban hukum, dan persetujuan Anda saat mendaftar. [ISI: sebutkan bila ada pemakaian lain, misalnya email promosi, beserta cara berhenti berlangganan.]
+Dasar pemrosesannya adalah pelaksanaan perjanjian jual beli dengan Anda, kewajiban hukum, dan persetujuan Anda saat mendaftar. Kami tidak mengirim email promosi.
 
 ## Pihak yang menerima data
 
@@ -34,8 +32,8 @@ Kami hanya membagikan data seperlunya kepada:
 - **Xendit:** memproses pembayaran. Menerima nomor pesanan, daftar barang, total tagihan, nama, dan email Anda.
 - **JNE:** mengirim paket. Menerima nama penerima, nomor telepon, dan alamat pengiriman. Isi paket di label ditulis secara umum.
 - **Google:** bila Anda masuk dengan Google, untuk memverifikasi identitas Anda.
-- **Penyedia email:** [ISI: nama layanan pengirim email, misalnya Brevo], untuk mengirim email transaksi.
-- **Penyedia server dan penyimpanan:** [ISI: nama penyedia hosting dan penyimpanan file beserta lokasi servernya].
+- **Penyedia layanan email:** mengirim email transaksi, misalnya konfirmasi pesanan dan nomor resi.
+- **Penyedia server:** menjalankan situs ini dan menyimpan datanya.
 
 Kami tidak menjual data pribadi Anda.
 
@@ -44,7 +42,7 @@ Kami tidak menjual data pribadi Anda.
 - Data akun disimpan selama akun aktif. Bila Anda menghapus akun, akun langsung dinonaktifkan dan Anda punya waktu 3 hari untuk membatalkan. Setelah itu data akun dihapus atau dianonimkan secara permanen.
 - Pesanan yang pernah dibayar, termasuk nama penerima, nomor telepon, dan alamat kirimnya, tetap disimpan setelah akun dihapus selama 10 tahun sejak akhir tahun pembayarannya, karena diwajibkan peraturan perpajakan. Selama itu aksesnya dibatasi. Setelahnya, data pribadi di dalamnya dihapus.
 - Data pribadi di pesanan yang tidak pernah dibayar dihapus bersama akun Anda.
-- Salinan cadangan (backup) yang masih memuat data yang dihapus hilang dengan sendirinya dalam [ISI: lama penyimpanan backup, mis. 14 hari].
+- Salinan cadangan (backup) yang masih memuat data yang dihapus ikut terhapus saat masa simpan cadangan itu berakhir.
 - Catatan teknis (log) aplikasi disimpan paling lama 90 hari, dan catatan aktivitas admin disimpan 1 tahun.
 
 ## Keamanan
@@ -61,10 +59,8 @@ Sesuai UU PDP, Anda berhak:
 - menghapus akun dan data Anda sendiri lewat menu **Akun → Hapus akun**, kecuali data pesanan yang wajib kami simpan menurut hukum;
 - menarik persetujuan.
 
-Kirim permintaan ke [ISI: email kontak privasi]. Kami akan menanggapinya dalam [ISI: jangka waktu tanggapan].
+Kirim permintaan ke kontak di bagian **Siapa kami**. Kami menanggapinya paling lambat 3 × 24 jam.
 
 ## Perubahan kebijakan
 
-Kami dapat memperbarui kebijakan ini. Versi terbaru selalu ada di halaman ini, dengan tanggal pembaruan di bawah.
-
-Terakhir diperbarui: [ISI: tanggal]
+Kami dapat memperbarui kebijakan ini. Versi terbaru selalu ada di halaman ini, dengan tanggal pembaruan di bagian bawah.

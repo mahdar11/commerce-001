@@ -241,7 +241,7 @@ Beranda menampilkan kategori, produk terbaru, dan terlaris (unit terjual 90 hari
 Modul `Cms` menyimpan halaman statis di tabel `pages` (FR-16). Admin dengan izin `cms.manage` (Super Admin, Admin Katalog) mengelolanya di `/admin/pages` (menu **Halaman**). Halaman yang tayang ada di `/info/{slug}` dan muncul di footer toko.
 
 - Isi ditulis dalam Markdown. HTML mentah dibuang dan tautan `javascript:` tidak dibuat saat dirender (T7).
-- **Kebijakan Privasi** (`/info/kebijakan-privasi`) dan **Syarat & Ketentuan** (`/info/syarat-ketentuan`) sudah dibuat sebagai **draf** oleh migrasi. Isinya disesuaikan dengan cara kerja toko ini (Xendit, JNE, Google, komplain 3 hari). Bagian yang harus diisi pemilik toko ditandai `[ISI: …]`, dan halaman tidak bisa ditayangkan sebelum semua penanda itu diganti. Minta tinjauan konsultan hukum sebelum menayangkannya.
+- **Kebijakan Privasi** (`/info/kebijakan-privasi`) dan **Syarat & Ketentuan** (`/info/syarat-ketentuan`) sudah dibuat sebagai **draf** oleh migrasi. Isinya disesuaikan dengan cara kerja toko ini (Xendit, JNE, Google, komplain 3 hari). Yang harus diisi pemilik toko hanya kontak toko, ditandai `[ISI: …]`; halaman tidak bisa ditayangkan sebelum penanda itu diganti. Migrasi `refresh_untouched_legal_drafts` memperbarui draf lama yang belum pernah diubah admin. Minta tinjauan konsultan hukum sebelum menayangkannya.
 - Kedua halaman itu tidak bisa dihapus dan slug-nya tetap, karena dipakai di form daftar ("Dengan mendaftar, Anda menyetujui …") dan di pengaturan OAuth consent screen Google.
 
 ### Brand
