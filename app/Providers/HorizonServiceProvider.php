@@ -1,36 +1,27 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Http\Request;
 use Laravel\Horizon\Horizon;
 use Laravel\Horizon\HorizonApplicationServiceProvider;
+use Modules\Identity\Domain\Enums\AdminPermission;
+use Modules\Identity\Infrastructure\Models\AdminUser;
 
+/**
+ * Dasbor antrean di /admin/horizon. Login dan 2FA dijaga middleware di config/horizon.php.
+ * Isi job memuat data pembeli, jadi izinnya sama di semua environment, termasuk local.
+ */
 class HorizonServiceProvider extends HorizonApplicationServiceProvider
 {
-    /**
-     * Bootstrap any application services.
-     */
-    public function boot(): void
+    protected function authorization(): void
     {
-        parent::boot();
+        Horizon::auth(function (Request $request): bool {
+            $admin = $request->user('admin');
 
-        // Horizon::routeSmsNotificationsTo('15556667777');
-        // Horizon::routeMailNotificationsTo('example@example.com');
-        // Horizon::routeSlackNotificationsTo('slack-webhook-url', '#channel');
-    }
-
-    /**
-     * Register the Horizon gate.
-     *
-     * This gate determines who can access Horizon in non-local environments.
-     */
-    protected function gate(): void
-    {
-        Gate::define('viewHorizon', function ($user = null) {
-            return in_array(optional($user)->email, [
-                //
-            ]);
+            return $admin instanceof AdminUser && $admin->hasPermissionTo(AdminPermission::IntegrationsManage->value, 'admin');
         });
     }
 }

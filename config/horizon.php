@@ -41,7 +41,7 @@ return [
     |
     */
 
-    'path' => env('HORIZON_PATH', 'horizon'),
+    'path' => env('HORIZON_PATH', 'admin/horizon'),
 
     /*
     |--------------------------------------------------------------------------
@@ -83,7 +83,8 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    // Izin per peran dicek di HorizonServiceProvider.
+    'middleware' => ['web', 'auth:admin', 'admin.2fa'],
 
     /*
     |--------------------------------------------------------------------------

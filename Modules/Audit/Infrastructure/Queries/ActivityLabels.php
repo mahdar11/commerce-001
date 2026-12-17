@@ -17,6 +17,7 @@ final class ActivityLabels
         'resellers' => ['Reseller', ['admin.resellers.']],
         'vouchers' => ['Voucher', ['admin.vouchers.']],
         'cms' => ['Konten', ['admin.cms.']],
+        'queues' => ['Antrean', ['horizon.']],
     ];
 
     private const EVENTS = [
@@ -82,6 +83,10 @@ final class ActivityLabels
         'admin.resellers.approve' => 'Setujui reseller',
         'admin.resellers.reject' => 'Tolak reseller',
         'admin.resellers.revoke' => 'Cabut status reseller',
+        'horizon.retry-jobs.show' => 'Ulangi job antrean',
+        'horizon.jobs-batches.retry' => 'Ulangi kelompok job antrean',
+        'horizon.monitoring.store' => 'Pantau tag antrean',
+        'horizon.monitoring-tag.destroy' => 'Berhenti memantau tag antrean',
     ];
 
     public static function has(string $event): bool
