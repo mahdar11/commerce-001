@@ -48,7 +48,8 @@
     }
 </script>
 
-<div class="store">
+<!-- Setinggi layar dan konten mengisi sisa ruang: footer tetap di dasar layar walau halamannya pendek. -->
+<div class="store flex min-h-dvh flex-col">
 <a href="#konten" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:text-on-primary">
     Lewati ke konten
 </a>
@@ -110,7 +111,7 @@
     {/if}
 </header>
 
-<div id="konten" class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+<div id="konten" class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
     {@render children()}
 </div>
 
