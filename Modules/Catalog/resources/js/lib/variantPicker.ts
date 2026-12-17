@@ -23,6 +23,8 @@ export interface PickerVariant {
 
 export interface PickerImage {
     url: string;
+    /** Versi kecil untuk deretan foto di bawah foto utama. */
+    thumb_url: string;
     alt: string;
     variant_id: number | null;
 }

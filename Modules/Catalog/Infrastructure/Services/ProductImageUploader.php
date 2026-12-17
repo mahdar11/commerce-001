@@ -32,6 +32,7 @@ final class ProductImageUploader implements ImageSanitizer
 
     public function __construct(
         private readonly ImageReencoder $reencoder,
+        private readonly ProductThumbnails $thumbnails,
         private readonly FilesystemManager $storage,
         private readonly Config $config,
     ) {}
@@ -52,8 +53,12 @@ final class ProductImageUploader implements ImageSanitizer
             throw new RuntimeException("Gagal menyimpan foto ke {$path}.");
         }
 
+        $thumbPath = null;
+
         try {
-            return DB::transaction(function () use ($product, $variantId, $path, $alt): ProductImage {
+            $thumbPath = $this->thumbnails->make($path, $bytes);
+
+            return DB::transaction(function () use ($product, $variantId, $path, $thumbPath, $alt): ProductImage {
                 // Kunci produk agar dua upload bersamaan tidak mendapat sort_order yang sama.
                 Product::query()->whereKey($product->id)->lockForUpdate()->first();
 
@@ -61,12 +66,13 @@ final class ProductImageUploader implements ImageSanitizer
                     'product_id' => $product->id,
                     'variant_id' => $variantId,
                     'path' => $path,
+                    'thumb_path' => $thumbPath,
                     'alt' => Str::limit(trim((string) $alt) !== '' ? trim((string) $alt) : $product->name, 160, ''),
                     'sort_order' => (int) ProductImage::query()->where('product_id', $product->id)->max('sort_order') + 1,
                 ]);
             });
         } catch (Throwable $e) {
-            $disk->delete($path);
+            $disk->delete(array_filter([$path, $thumbPath]));
 
             throw $e;
         }

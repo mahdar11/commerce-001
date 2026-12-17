@@ -149,7 +149,7 @@ Semua tabel memiliki `id`, `created_at`, `updated_at` kecuali disebut lain; kolo
 | Catalog | `attributes` | code (`size`, `color`), name, type (`select`, `swatch`) |  |
 | Catalog | `attribute_values` | attribute\_id, value, label, hex\_color, sort\_order | Mis. size=L, color=#000000 |
 | Catalog | `variant_attribute_values` | variant\_id, attribute\_value\_id | PK gabungan; unik per (variant, attribute) |
-| Catalog | `product_images` | product\_id, variant\_id (nullable, untuk foto per warna), path, alt, sort\_order | Disimpan di S3 |
+| Catalog | `product_images` | product\_id, variant\_id (nullable, untuk foto per warna), path, thumb\_path (versi kecil), alt, sort\_order | Disimpan di S3 |
 | Catalog | `size_charts` | name, unit (`cm`), columns (jsonb), rows (jsonb) | Dipakai banyak produk |
 | Inventory | `inventory_stocks` | variant\_id (PK), on\_hand, reserved, low\_stock\_threshold, version | `CHECK (reserved <= on_hand AND reserved >= 0)` |
 | Inventory | `stock_movements` | variant\_id, type (`in`,`out`,`reserve`,`release`,`adjust`), qty, reference\_type, reference\_id, note, admin\_user\_id | Append-only, tidak pernah di-update |

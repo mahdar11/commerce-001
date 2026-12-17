@@ -54,9 +54,9 @@ describe('initialSelection', () => {
 
 describe('galleryFor', () => {
     const images = [
-        { url: 'umum.webp', alt: 'Umum', variant_id: null },
-        { url: 'navy.webp', alt: 'Navy', variant_id: 102 },
-        { url: 'hitam.webp', alt: 'Hitam', variant_id: 100 },
+        { url: 'umum.webp', thumb_url: 'umum.webp', alt: 'Umum', variant_id: null },
+        { url: 'navy.webp', thumb_url: 'navy.webp', alt: 'Navy', variant_id: 102 },
+        { url: 'hitam.webp', thumb_url: 'hitam.webp', alt: 'Hitam', variant_id: 100 },
     ];
 
     it('shows the photos of the chosen color plus the general ones', () => {

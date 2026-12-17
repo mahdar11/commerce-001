@@ -496,8 +496,8 @@ final class StorefrontListingQuery
             ->orderBy('product_id')
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get(['product_id', 'path', 'alt']) as $image) {
-            $images[$image->product_id] ??= ['url' => $disk->url($image->path), 'alt' => $image->alt];
+            ->get(['product_id', 'path', 'thumb_path', 'alt']) as $image) {
+            $images[$image->product_id] ??= ['url' => $disk->url($image->smallPath()), 'alt' => $image->alt];
         }
 
         return $images;

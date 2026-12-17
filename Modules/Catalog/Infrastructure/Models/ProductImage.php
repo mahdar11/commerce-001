@@ -14,6 +14,7 @@ use Modules\Catalog\Database\Factories\ProductImageFactory;
  * @property int $product_id
  * @property int|null $variant_id
  * @property string $path
+ * @property string|null $thumb_path
  * @property string $alt
  * @property int $sort_order
  */
@@ -25,12 +26,18 @@ final class ProductImage extends Model
     protected $table = 'product_images';
 
     /** @var list<string> */
-    protected $fillable = ['product_id', 'variant_id', 'path', 'alt', 'sort_order'];
+    protected $fillable = ['product_id', 'variant_id', 'path', 'thumb_path', 'alt', 'sort_order'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
         return ['sort_order' => 'integer'];
+    }
+
+    /** Foto untuk tampilan kecil (kartu, keranjang, daftar); foto penuh bila versi kecilnya belum dibuat. */
+    public function smallPath(): string
+    {
+        return $this->thumb_path ?? $this->path;
     }
 
     /** @return BelongsTo<Product, $this> */

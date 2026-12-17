@@ -447,6 +447,13 @@ server {
         try_files $uri =404;
     }
 
+    # Foto unggahan: nama file acak dan isinya tidak pernah berubah, jadi browser boleh menyimpannya.
+    location /storage/ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
     location = /favicon.ico { access_log off; log_not_found off; }
     location = /robots.txt  { access_log off; log_not_found off; }
 

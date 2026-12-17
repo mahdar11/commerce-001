@@ -143,7 +143,7 @@ final class AdminProductQuery
             ->get()
             ->map(fn (ProductImage $image) => [
                 'id' => $image->id,
-                'url' => $disk->url($image->path),
+                'url' => $disk->url($image->smallPath()),
                 'alt' => $image->alt,
                 'variant_id' => $image->variant_id,
             ])

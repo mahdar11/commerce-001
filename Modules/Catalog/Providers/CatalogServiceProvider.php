@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
+use Modules\Catalog\Console\MakeThumbnails;
 use Modules\Catalog\Domain\Contracts\CategoryDirectory;
 use Modules\Catalog\Domain\Contracts\CategoryMenu;
 use Modules\Catalog\Domain\Contracts\PriceResolver;
@@ -51,6 +52,10 @@ final class CatalogServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../Http/admin.php');
 
         $this->mapDomainExceptionsToFormErrors();
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([MakeThumbnails::class]);
+        }
 
         RateLimiter::for('wishlist', fn (Request $request) => Limit::perMinute(60)->by(
             (string) ($request->user('web')?->getAuthIdentifier() ?? $request->ip()),

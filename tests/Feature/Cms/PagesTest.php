@@ -67,6 +67,23 @@ describe('legal pages ship as drafts (NFR-10)', function () {
         expect($terms->refresh()->body)->toBe('Draf lama');
     });
 
+    it('replaces drafts that still carry the old text, even after an admin saved them', function () {
+        $migration = require base_path('Modules/Cms/Database/migrations/2026_12_17_200001_replace_old_legal_drafts.php');
+        $terms = Page::where('slug', 'syarat-ketentuan')->sole();
+        $privacy = Page::where('slug', 'kebijakan-privasi')->sole();
+        $fresh = $terms->body;
+
+        $terms->update(['body' => "> **Draf.** Lengkapi\n\n[ISI: nama] [ISI: alamat]"]);
+        $privacy->update(['body' => 'Teks pemilik, kontak di [ISI: email]']);
+        $migration->up();
+        expect($terms->refresh()->body)->toBe($fresh)
+            ->and($privacy->refresh()->body)->toBe('Teks pemilik, kontak di [ISI: email]');
+
+        $terms->update(['body' => '[ISI: a] [ISI: b]', 'is_published' => true]);
+        $migration->up();
+        expect($terms->refresh()->body)->toBe('[ISI: a] [ISI: b]');
+    });
+
     it('counts the placeholders left before publishing', function () {
         $page = Page::where('slug', 'syarat-ketentuan')->sole();
         $count = substr_count($page->body, '[ISI:');

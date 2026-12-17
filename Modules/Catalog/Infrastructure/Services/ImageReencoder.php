@@ -15,8 +15,12 @@ final class ImageReencoder
 {
     public function toWebp(string $path, int $maxEdge, int $quality): string
     {
-        $contents = file_get_contents($path);
-        $image = $contents === false ? false : @imagecreatefromstring($contents);
+        return $this->bytesToWebp((string) file_get_contents($path), $maxEdge, $quality);
+    }
+
+    public function bytesToWebp(string $contents, int $maxEdge, int $quality): string
+    {
+        $image = $contents === '' ? false : @imagecreatefromstring($contents);
 
         if (! $image instanceof GdImage) {
             throw InvalidProductImage::unreadable();

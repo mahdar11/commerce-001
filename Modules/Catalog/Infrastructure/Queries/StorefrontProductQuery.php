@@ -24,7 +24,7 @@ use Modules\Inventory\Domain\Contracts\StockAvailability;
  *
  * @phpstan-type StorefrontVariant array{id: int, sku: string, label: string, value_ids: list<int>, price: int, compare_at_price: int|null, available: int, tiers: list<array{min_qty: int, price: int}>}
  * @phpstan-type StorefrontOption array{code: string, name: string, type: string, values: list<array{id: int, label: string, hex_color: string|null}>}
- * @phpstan-type StorefrontProduct array{product: array{name: string, slug: string, brand: array{name: string, slug: string}|null, tags: list<array{name: string, slug: string}>}, price_group: string, max_qty: int, variants: list<StorefrontVariant>, options: list<StorefrontOption>, images: list<array{url: string, alt: string, variant_id: int|null}>, size_chart: array{name: string, unit: string, columns: list<string>, rows: list<list<string>>}|null}
+ * @phpstan-type StorefrontProduct array{product: array{name: string, slug: string, brand: array{name: string, slug: string}|null, tags: list<array{name: string, slug: string}>}, price_group: string, max_qty: int, variants: list<StorefrontVariant>, options: list<StorefrontOption>, images: list<array{url: string, thumb_url: string, alt: string, variant_id: int|null}>, size_chart: array{name: string, unit: string, columns: list<string>, rows: list<list<string>>}|null}
  */
 final class StorefrontProductQuery
 {
@@ -161,7 +161,7 @@ final class StorefrontProductQuery
             ->values();
     }
 
-    /** @return list<array{url: string, alt: string, variant_id: int|null}> */
+    /** @return list<array{url: string, thumb_url: string, alt: string, variant_id: int|null}> */
     private function images(Product $product): array
     {
         $disk = $this->storage->disk((string) $this->config->get('catalog.images.disk'));
@@ -171,7 +171,7 @@ final class StorefrontProductQuery
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
-            ->map(fn (ProductImage $image) => ['url' => $disk->url($image->path), 'alt' => $image->alt, 'variant_id' => $image->variant_id])
+            ->map(fn (ProductImage $image) => ['url' => $disk->url($image->path), 'thumb_url' => $disk->url($image->smallPath()), 'alt' => $image->alt, 'variant_id' => $image->variant_id])
             ->all());
     }
 }

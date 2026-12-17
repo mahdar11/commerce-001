@@ -66,7 +66,7 @@ final class EloquentVariantDirectory implements VariantDirectory
                     && ! $variant->trashed()
                     && ! $product->trashed()
                     && $product->status === ProductStatus::Active->value,
-                imageUrl: $image === null ? null : $disk->url($image->path),
+                imageUrl: $image === null ? null : $disk->url($image->smallPath()),
             );
         }
 
