@@ -43,7 +43,7 @@ final class CategoryCoverQuery
             FROM subtree s
             JOIN products p ON p.category_id = s.id AND p.status = ? AND p.deleted_at IS NULL
             JOIN LATERAL (
-                SELECT path FROM product_images WHERE product_id = p.id ORDER BY sort_order, id LIMIT 1
+                SELECT coalesce(thumb_path, path) AS path FROM product_images WHERE product_id = p.id ORDER BY sort_order, id LIMIT 1
             ) photo ON true
             WHERE NOT s.is_cycle
               AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.status = 'active' AND v.deleted_at IS NULL)

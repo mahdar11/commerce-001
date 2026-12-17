@@ -63,7 +63,7 @@ final class ProductImageManager
         });
 
         // File dihapus setelah commit: bila transaksi gagal, baris dan file tetap utuh.
-        $this->storage->disk((string) $this->config->get('catalog.images.disk'))->delete($image->path);
+        $this->storage->disk((string) $this->config->get('catalog.images.disk'))->delete(array_values(array_filter([$image->path, $image->thumb_path])));
     }
 
     private function lockProduct(int $productId): Product

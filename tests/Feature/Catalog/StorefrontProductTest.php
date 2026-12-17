@@ -124,8 +124,8 @@ describe('product page data (FR-05, FR-06)', function () {
 
         $this->get('/p/gamis-katun')->assertInertia(fn (Assert $page) => $page
             ->where('images', [
-                ['url' => Storage::disk('public')->url('products/1/depan.webp'), 'alt' => 'Tampak depan', 'variant_id' => null],
-                ['url' => Storage::disk('public')->url('products/1/navy.webp'), 'alt' => 'Navy', 'variant_id' => $v['NVY-S']->id],
+                ['url' => Storage::disk('public')->url('products/1/depan.webp'), 'thumb_url' => Storage::disk('public')->url('products/1/depan.webp'), 'alt' => 'Tampak depan', 'variant_id' => null],
+                ['url' => Storage::disk('public')->url('products/1/navy.webp'), 'thumb_url' => Storage::disk('public')->url('products/1/navy.webp'), 'alt' => 'Navy', 'variant_id' => $v['NVY-S']->id],
             ])
             ->where('size_chart', ['name' => 'Gamis', 'unit' => 'cm', 'columns' => ['Ukuran', 'Lingkar dada'], 'rows' => [['S', '96'], ['M', '100']]]));
     });

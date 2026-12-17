@@ -157,6 +157,7 @@ jobs:
             npm run build # aset klien + bundle SSR
 
             php artisan migrate --force
+            php artisan catalog:make-thumbnails # lengkapi versi kecil foto lama; yang sudah ada dilewati
             php artisan optimize # cache config, route, event, view
 
             # Worker antrean dan server SSR memuat kode lama di memori: hentikan dengan rapi,

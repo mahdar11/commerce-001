@@ -14,6 +14,9 @@ return [
         'max_pixels' => 16_000_000,
         'max_edge' => 2000,
         'quality' => 85,
+        // Versi kecil untuk kartu, kategori, dan keranjang: tajam di layar retina, sekitar seperempat ukuran foto penuh.
+        'thumb_edge' => 1000,
+        'thumb_quality' => 75,
     ],
 
 ];

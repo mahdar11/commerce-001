@@ -106,7 +106,7 @@
                 {#if shownImage}
                     <!-- Foto baru memudar masuk saat thumbnail atau warna diganti. -->
                     {#key shownImage.url}
-                        <img src={shownImage.url} alt={shownImage.alt} class="h-full w-full animate-fade object-cover" />
+                        <img src={shownImage.url} alt={shownImage.alt} fetchpriority="high" class="h-full w-full animate-fade object-cover" />
                     {/key}
                 {:else}
                     <div class="flex h-full items-center justify-center text-sm text-on-surface-variant">Belum ada foto</div>
@@ -118,7 +118,7 @@
                         <li>
                             <button type="button" onclick={() => (activeImage = index)} aria-current={index === activeImage ? 'true' : undefined}
                                 class="block h-20 w-16 overflow-hidden rounded-control border-2 {index === activeImage ? 'border-primary' : 'border-transparent'}">
-                                <img src={image.url} alt="" loading="lazy" class="h-full w-full object-cover" />
+                                <img src={image.thumb_url} alt="" loading="lazy" class="h-full w-full object-cover" />
                                 <span class="sr-only">Lihat foto {index + 1}: {image.alt}</span>
                             </button>
                         </li>
