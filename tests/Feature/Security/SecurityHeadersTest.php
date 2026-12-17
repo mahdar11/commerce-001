@@ -88,7 +88,7 @@ describe('security headers (T7, T14)', function () {
     });
 
     it('leave the Horizon dashboard working', function () {
-        $response = app(SecurityHeaders::class)->handle(Request::create('/horizon/dashboard'), fn () => response('<html></html>', 200, ['Content-Type' => 'text/html']));
+        $response = app(SecurityHeaders::class)->handle(Request::create('/admin/horizon/dashboard'), fn () => response('<html></html>', 200, ['Content-Type' => 'text/html']));
 
         expect($response->headers->has('Content-Security-Policy'))->toBeFalse()
             ->and($response->headers->get('X-Frame-Options'))->toBe('DENY');

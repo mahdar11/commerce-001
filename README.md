@@ -519,6 +519,8 @@ sudo supervisorctl status            # keduanya RUNNING
 php artisan horizon:status           # running
 ```
 
+Antrean dilihat di panel admin, menu **Antrean** (`/admin/horizon`), khusus Super Admin dengan 2FA: **Pending Jobs** = menunggu, **Completed Jobs** = selesai, **Failed Jobs** = gagal, dengan pesan error dan tombol ulang. Dari terminal: `php artisan queue:monitor payments,shipping,notifications,default` dan `php artisan queue:failed`.
+
 Saat deploy, `horizon:terminate` dan `inertia:stop-ssr` menghentikan keduanya, lalu Supervisor menyalakannya lagi dengan kode baru.
 
 ### 7. Cron untuk scheduler

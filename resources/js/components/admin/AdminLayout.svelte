@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Link, page, router } from '@inertiajs/svelte';
+    import ExternalLink from '@lucide/svelte/icons/external-link';
     import type { Snippet } from 'svelte';
     import type { AdminSharedProps } from '@/types/admin';
 
@@ -35,6 +36,7 @@
     let admin = $derived(shared.auth?.admin ?? null);
     let flash = $derived(shared.flash?.success ?? null);
     let items = $derived(navigation.filter((item) => admin?.permissions.includes(item.permission)));
+    let showQueues = $derived(admin?.permissions.includes('settings.integrations') ?? false);
 
     function isCurrent(href: string): boolean {
         const path = $page.url.split('?')[0];
@@ -73,6 +75,19 @@
                         {item.label}
                     </Link>
                 {/each}
+                {#if showQueues}
+                    <!-- Dasbor Horizon bukan halaman Inertia, jadi dibuka dengan link biasa. -->
+                    <a
+                        href="/admin/horizon"
+                        target="_blank"
+                        rel="noopener"
+                        class="inline-flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
+                    >
+                        Antrean
+                        <ExternalLink class="size-3.5" aria-hidden="true" />
+                        <span class="sr-only">(tab baru)</span>
+                    </a>
+                {/if}
             </nav>
             <div class="flex grow items-center justify-between gap-3 text-sm whitespace-nowrap sm:grow-0">
                 {#if admin}
