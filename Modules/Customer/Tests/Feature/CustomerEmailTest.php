@@ -101,7 +101,8 @@ describe('password reset', function () {
 
         $this->post('/forgot-password', ['email' => 'SITI@example.com'])
             ->assertRedirect()
-            ->assertSessionHas('flash.success', 'Jika email terdaftar, link atur ulang kata sandi sudah dikirim.');
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('flash.success', 'Link atur ulang kata sandi sudah dikirim ke email Anda.');
 
         Notification::assertSentTo($customer, ResetCustomerPassword::class, function (ResetCustomerPassword $notification) use ($customer) {
             $mail = $notification->toMail($customer);
@@ -112,16 +113,34 @@ describe('password reset', function () {
         expect(new ResetCustomerPassword('t'))->toBeInstanceOf(ShouldQueue::class);
     });
 
-    it('answers the same way for an unknown email, and when asked again too soon', function () {
+    it('rejects an email that is not registered', function () {
         Customer::factory()->create(['email' => 'siti@example.com']);
 
-        $this->post('/forgot-password', ['email' => 'tidak-ada@example.com'])
-            ->assertSessionHas('flash.success', 'Jika email terdaftar, link atur ulang kata sandi sudah dikirim.')
-            ->assertSessionHasNoErrors();
-        $this->post('/forgot-password', ['email' => 'siti@example.com']);
+        $this->from('/forgot-password')
+            ->post('/forgot-password', ['email' => 'tidak-ada@example.com'])
+            ->assertRedirect('/forgot-password')
+            ->assertSessionHasErrors(['email' => 'Email ini belum terdaftar. Periksa kembali atau daftar akun baru.'])
+            ->assertSessionMissing('flash.success');
+
+        Notification::assertNothingSent();
+    });
+
+    it('rejects the email of a deleted account', function () {
+        Customer::factory()->create(['email' => 'siti@example.com'])->delete();
+
         $this->post('/forgot-password', ['email' => 'siti@example.com'])
-            ->assertSessionHas('flash.success', 'Jika email terdaftar, link atur ulang kata sandi sudah dikirim.')
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasErrors(['email' => 'Email ini belum terdaftar. Periksa kembali atau daftar akun baru.']);
+
+        Notification::assertNothingSent();
+    });
+
+    it('asks to wait when a link is requested again too soon', function () {
+        Customer::factory()->create(['email' => 'siti@example.com']);
+
+        $this->post('/forgot-password', ['email' => 'siti@example.com'])->assertSessionHasNoErrors();
+        $this->post('/forgot-password', ['email' => 'siti@example.com'])
+            ->assertSessionHasErrors(['email' => 'Link baru saja dikirim. Cek email Anda, atau tunggu 1 menit sebelum meminta lagi.'])
+            ->assertSessionMissing('flash.success');
 
         Notification::assertSentTimes(ResetCustomerPassword::class, 1);
     });
