@@ -18,7 +18,11 @@ use Modules\SharedKernel\Http\TextInput;
 
 final class PasswordResetController
 {
-    private const SENT = 'Jika email terdaftar, link atur ulang kata sandi sudah dikirim.';
+    private const SENT = 'Link atur ulang kata sandi sudah dikirim ke email Anda.';
+
+    private const NOT_REGISTERED = 'Email ini belum terdaftar. Periksa kembali atau daftar akun baru.';
+
+    private const TOO_SOON = 'Link baru saja dikirim. Cek email Anda, atau tunggu 1 menit sebelum meminta lagi.';
 
     public function create(): Response
     {
@@ -26,16 +30,21 @@ final class PasswordResetController
     }
 
     /**
-     * Jawaban selalu sama, apa pun hasilnya (terkirim, email tidak ada, atau diminta lagi terlalu
-     * cepat), agar halaman ini tidak bisa dipakai menebak email terdaftar.
+     * Email yang tidak terdaftar ditolak dengan pesan jelas. Form daftar sudah memberi tahu email
+     * terdaftar (risiko diterima di docs/SECURITY-2026-12-12.md), jadi halaman ini tidak menambah
+     * kebocoran; percobaannya dibatasi oleh throttle route.
      */
     public function store(Request $request): RedirectResponse
     {
         $request->validate(['email' => ['required', 'string', 'email']]);
 
-        Password::broker('users')->sendResetLink(['email' => (string) $request->input('email')]);
+        $status = Password::broker('users')->sendResetLink(['email' => (string) $request->input('email')]);
 
-        return back()->with('flash.success', self::SENT);
+        return match ($status) {
+            Password::RESET_LINK_SENT => back()->with('flash.success', self::SENT),
+            Password::RESET_THROTTLED => throw ValidationException::withMessages(['email' => self::TOO_SOON]),
+            default => throw ValidationException::withMessages(['email' => self::NOT_REGISTERED]),
+        };
     }
 
     public function edit(Request $request, string $token): Response
