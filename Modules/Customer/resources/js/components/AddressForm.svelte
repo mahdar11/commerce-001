@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { useForm } from '@inertiajs/svelte';
+    import { useForm, type InertiaForm } from '@inertiajs/svelte';
     import FormField from '@/components/FormField.svelte';
     import LocationPicker, { type LocationOption } from './LocationPicker.svelte';
 
@@ -19,7 +19,8 @@
         submitLabel: string;
         /** Alamat utama tidak bisa dilepas dari sini; pilih alamat lain sebagai utama. */
         defaultLocked?: boolean;
-        onsubmit: (form: ReturnType<typeof useForm<AddressFormValues>>) => void;
+        /** Menerima nilai $form: post/put hanya ada di nilai store, bukan di objek store. */
+        onsubmit: (form: InertiaForm<AddressFormValues>) => void;
     }
 
     let { initial, locationLabel, submitLabel, defaultLocked = false, onsubmit }: Props = $props();
@@ -43,7 +44,7 @@
 
     function submit(event: SubmitEvent) {
         event.preventDefault();
-        onsubmit(form);
+        onsubmit($form);
     }
 </script>
 
